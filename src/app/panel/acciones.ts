@@ -1,0 +1,68 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { exigirEquipo } from "@/lib/auth";
+import { almacenPanel } from "@/lib/datos";
+import { ESTADOS_COMERCIALES } from "@/lib/datos/tipos";
+import { configSchema } from "@/lib/diagnostico/puntaje";
+import { entorno, modoDemo } from "@/lib/entorno";
+import { clienteUsuario } from "@/lib/supabase/clientes";
+
+export async function cambiarEstado(empresaId: string, estado: string) {
+  await exigirEquipo();
+  const e = z.enum(ESTADOS_COMERCIALES).parse(estado);
+  await almacenPanel().actualizarProspecto(z.uuid().parse(empresaId), { estado: e });
+  refresh();
+}
+
+export async function guardarNotas(empresaId: string, form: FormData) {
+  await exigirEquipo();
+  const notas = z.string().max(5000).parse(form.get("notas") ?? "");
+  await almacenPanel().actualizarProspecto(z.uuid().parse(empresaId), { notas });
+  refresh();
+}
+
+export async function guardarAjustes(_prev: { mensaje: string; ok: boolean } | null, form: FormData) {
+  const yo = await exigirEquipo();
+  if (yo.rol !== "admin") return { ok: false, mensaje: "Solo un administrador puede cambiar los pesos." };
+  const num = (k: string) => Number(String(form.get(k) ?? "").replace(",", "."));
+  const pesosPreguntas: Record<string, number> = {};
+  const pesosPilares: Record<string, number> = {};
+  for (const [k] of form.entries()) {
+    if (k.startsWith("pq_")) pesosPreguntas[k.slice(3)] = num(k);
+    if (k.startsWith("pp_")) pesosPilares[k.slice(3)] = num(k);
+  }
+  const parsed = configSchema.safeParse({
+    pesosPreguntas,
+    pesosPilares,
+    reglas: {
+      umbralPilarDebil: num("umbralPilarDebil"),
+      umbralCalificado: num("umbralCalificado"),
+      tramosObjetivo: form.getAll("tramosObjetivo").map(String),
+    },
+  });
+  if (!parsed.success) return { ok: false, mensaje: "Revisa los valores: los pesos van de 0 a 10 y los umbrales dentro de su escala." };
+  try {
+    await almacenPanel().guardarConfig(parsed.data);
+  } catch (e) {
+    return { ok: false, mensaje: e instanceof Error ? e.message : "No se pudo guardar." };
+  }
+  refresh();
+  return { ok: true, mensaje: "Guardado. Los nuevos diagnósticos usan estos pesos; los anteriores conservan los suyos." };
+}
+
+export async function pedirEnlace(_prev: { mensaje: string } | null, form: FormData) {
+  const correo = z.email().safeParse(String(form.get("correo") ?? "").trim().toLowerCase());
+  if (!correo.success) return { mensaje: "Escribe un correo válido." };
+  if (modoDemo) redirect("/panel");
+  const sb = await clienteUsuario();
+  // shouldCreateUser: false → solo entran cuentas creadas por un administrador en Supabase.
+  await sb.auth.signInWithOtp({
+    email: correo.data,
+    options: { shouldCreateUser: false, emailRedirectTo: `${entorno.urlSitio}/auth/confirmar` },
+  });
+  // Misma respuesta exista o no la cuenta, para no revelar quién es del equipo.
+  return { mensaje: "Si tu correo está habilitado, te llegará un enlace para entrar." };
+}

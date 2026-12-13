@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Marca Arquivaloris (provisional): mismos valores que src/lib/marca.ts */
+@theme {
+  --color-tinta: #14213d;
+  --color-tinta-suave: #4a5568;
+  --color-papel: #f7f5f0;
+  --color-borde: #e2ded4;
+  --color-acento: #a8823f;
+  --color-financiable: #1f5f8b;
+  --color-operable: #2e7d5b;
+  --color-alerta: #b4472e;
+  --font-sans: var(--font-sans-app), system-ui, sans-serif;
+  --font-serif: var(--font-serif-app), Georgia, serif;
+}
+
+body {
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+}
