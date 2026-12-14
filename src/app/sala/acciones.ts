@@ -6,7 +6,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { entorno } from "@/lib/entorno";
-import { contextoSala, esEquipo, exigirUsuario, puedeEditar, type ContextoSala } from "@/lib/sala/acceso";
+import {
+  contextoSala,
+  esEquipo,
+  exigirUsuario,
+  puedeEditar,
+  type ContextoSala,
+} from "@/lib/sala/acceso";
 import { ETAPAS_RONDA, ORIGENES } from "@/lib/sala/calculos";
 import { invitarPorCorreo } from "@/lib/sala/invitar";
 import { leerResumenModelo } from "@/lib/sala/modelo";
@@ -45,20 +51,28 @@ const monto = z
   .trim()
   .transform((s) => s.replace(/\./g, "").replace(",", "."))
   .transform((s) => (s === "" ? null : Number(s)))
-  .refine((n) => n === null || (Number.isFinite(n) && n >= 0 && n < 1e15), "monto inválido");
+  .refine(
+    (n) => n === null || (Number.isFinite(n) && n >= 0 && n < 1e15),
+    "monto inválido",
+  );
 
 const campo = (form: FormData, k: string) => String(form.get(k) ?? "");
 
 function falla(e: unknown): Estado {
   const msg = e instanceof Error ? e.message : String(e);
   console.error("[sala]", msg);
-  if (/solo la consultora/.test(msg)) return { ok: false, mensaje: "Eso solo lo puede hacer la consultora." };
-  if (/row-level security|permission denied/.test(msg)) return { ok: false, mensaje: "No tienes permiso para hacer eso." };
-  if (/duplicate key/.test(msg)) return { ok: false, mensaje: "Ya existe un registro con esos datos." };
+  if (/solo la consultora/.test(msg))
+    return { ok: false, mensaje: "Eso solo lo puede hacer la consultora." };
+  if (/row-level security|permission denied/.test(msg))
+    return { ok: false, mensaje: "No tienes permiso para hacer eso." };
+  if (/duplicate key/.test(msg))
+    return { ok: false, mensaje: "Ya existe un registro con esos datos." };
   return { ok: false, mensaje: "No se pudo guardar. Intenta de nuevo." };
 }
 
-async function interno(salaId: string): Promise<Extract<ContextoSala, { sala: unknown }>> {
+async function interno(
+  salaId: string,
+): Promise<Extract<ContextoSala, { sala: unknown }>> {
   const ctx = await contextoSala(salaId);
   if (ctx.rol === "inversionista") throw new Error("permission denied");
   return ctx;
@@ -74,7 +88,10 @@ async function editor(salaId: string) {
   return ctx;
 }
 
-function ok<T>(r: { data: T; error: { message: string } | null }): NonNullable<T> {
+function ok<T>(r: {
+  data: T;
+  error: { message: string } | null;
+}): NonNullable<T> {
   if (r.error) throw new Error(r.error.message);
   return r.data as NonNullable<T>;
 }
@@ -83,13 +100,60 @@ function ok<T>(r: { data: T; error: { message: string } | null }): NonNullable<T
 // Salas
 // ---------------------------------------------------------------------------
 
-export async function crearSala(_prev: Estado, form: FormData): Promise<Estado> {
+export async function crearSala(
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   const yo = await exigirUsuario();
-  if (!(await esEquipo(yo.id))) return { ok: false, mensaje: "Solo la consultora crea salas." };
+  if (!(await esEquipo(yo.id)))
+    return { ok: false, mensaje: "Solo la consultora crea salas." };
   const datos = z
-    .object({ empresaId: uuid, nombre: texto(200).min(1), moneda: z.enum(["CLP", "UF", "USD"]), meta: monto })
-    .safeParse({ empresaId: campo(form, "empresaId"), nombre: campo(form, "nombre"), moneda: campo(form, "moneda"), meta: campo(form, "meta") });
-  if (!datos.success) return { ok: false, mensaje: "Elige la empresa y escribe un nombre para la sala." };
+    .object({
+      empresaId: z.union([uuid, z.literal("")]),
+      empresaNueva: texto(200),
+      rut: texto(20),
+      nombre: texto(200).min(1),
+      moneda: z.enum(["CLP", "UF", "USD"]),
+      meta: monto,
+    })
+    .refine((d) => d.empresaId !== "" || d.empresaNueva.length > 0)
+    .safeParse({
+      empresaId: campo(form, "empresaId"),
+      empresaNueva: campo(form, "empresaNueva"),
+      rut: campo(form, "rut"),
+      nombre: campo(form, "nombre"),
+      moneda: campo(form, "moneda"),
+      meta: campo(form, "meta"),
+    });
+  if (!datos.success)
+    return {
+      ok: false,
+      mensaje:
+        "Elige la empresa (o escribe el nombre de una nueva) y el nombre de la sala.",
+    };
+
+  let empresaId = datos.data.empresaId;
+  if (empresaId === "") {
+    // La ficha de empresa no admite inserciones con la sesión del usuario: se crea con la clave de servicio
+    // solo después de verificar arriba que quien la pide es del equipo.
+    try {
+      const empresa = ok(
+        await clienteServicio()
+          .from("empresas")
+          .insert({
+            nombre: datos.data.empresaNueva,
+            rut: datos.data.rut || null,
+            estado_comercial: "cliente",
+            origen: "sala",
+          })
+          .select("id")
+          .single(),
+      );
+      empresaId = empresa.id;
+    } catch (e) {
+      return falla(e);
+    }
+  }
 
   const sb = await clienteUsuario();
   let salaId: string;
@@ -98,7 +162,7 @@ export async function crearSala(_prev: Estado, form: FormData): Promise<Estado> 
       await sb
         .from("salas")
         .insert({
-          empresa_id: datos.data.empresaId,
+          empresa_id: empresaId,
           nombre: datos.data.nombre,
           moneda: datos.data.moneda,
           meta_monto: datos.data.meta,
@@ -112,13 +176,25 @@ export async function crearSala(_prev: Estado, form: FormData): Promise<Estado> 
     const carpetas = ok(
       await sb
         .from("sala_carpetas")
-        .insert(CARPETAS_INICIALES.map((c, i) => ({ sala_id: salaId, nombre: c.nombre, orden: i, de_consultora: c.deConsultora })))
+        .insert(
+          CARPETAS_INICIALES.map((c, i) => ({
+            sala_id: salaId,
+            nombre: c.nombre,
+            orden: i,
+            de_consultora: c.deConsultora,
+          })),
+        )
         .select("id, nombre"),
     );
     const idCarpeta = new Map(carpetas.map((c) => [c.nombre, c.id]));
     ok(
       await sb.from("sala_documentos").insert(
-        (Object.entries(DOCUMENTOS_FIJOS) as [TipoFijo, (typeof DOCUMENTOS_FIJOS)[TipoFijo]][]).map(([tipo, d]) => ({
+        (
+          Object.entries(DOCUMENTOS_FIJOS) as [
+            TipoFijo,
+            (typeof DOCUMENTOS_FIJOS)[TipoFijo],
+          ][]
+        ).map(([tipo, d]) => ({
           sala_id: salaId,
           carpeta_id: idCarpeta.get(d.carpeta),
           nombre: d.nombre,
@@ -145,7 +221,11 @@ export async function crearSala(_prev: Estado, form: FormData): Promise<Estado> 
   redirect(`/sala/${salaId}`);
 }
 
-export async function guardarSala(salaId: string, _prev: Estado, form: FormData): Promise<Estado> {
+export async function guardarSala(
+  salaId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   try {
     await equipo(salaId);
     const d = z
@@ -167,18 +247,31 @@ export async function guardarSala(salaId: string, _prev: Estado, form: FormData)
     ok(
       await sb
         .from("salas")
-        .update({ nombre: d.nombre, moneda: d.moneda, meta_monto: d.meta, fee_exito_pct: d.fee, umbral_apertura: d.umbral })
+        .update({
+          nombre: d.nombre,
+          moneda: d.moneda,
+          meta_monto: d.meta,
+          fee_exito_pct: d.fee,
+          umbral_apertura: d.umbral,
+        })
         .eq("id", salaId),
     );
   } catch (e) {
-    if (e instanceof z.ZodError) return { ok: false, mensaje: "Revisa los valores: fee y umbral van de 0 a 100." };
+    if (e instanceof z.ZodError)
+      return {
+        ok: false,
+        mensaje: "Revisa los valores: fee y umbral van de 0 a 100.",
+      };
     return falla(e);
   }
   refresh();
   return { ok: true, mensaje: "Guardado." };
 }
 
-export async function cambiarEstadoSala(salaId: string, estado: string): Promise<Estado> {
+export async function cambiarEstadoSala(
+  salaId: string,
+  estado: string,
+): Promise<Estado> {
   try {
     await equipo(salaId);
     const e = z.enum(["preparacion", "abierta", "cerrada"]).parse(estado);
@@ -196,23 +289,47 @@ export async function exigirNdaVigente(salaId: string): Promise<Estado> {
   try {
     await equipo(salaId);
     const sb = await clienteUsuario();
-    ok(await sb.from("salas").update({ nda_version: VERSION_NDA }).eq("id", salaId));
+    ok(
+      await sb
+        .from("salas")
+        .update({ nda_version: VERSION_NDA })
+        .eq("id", salaId),
+    );
   } catch (e) {
     return falla(e);
   }
   refresh();
-  return { ok: true, mensaje: "Listo: los inversionistas deberán aceptar el acuerdo vigente." };
+  return {
+    ok: true,
+    mensaje: "Listo: los inversionistas deberán aceptar el acuerdo vigente.",
+  };
 }
 
 /** Da acceso a una persona del cliente a la empresa de la sala (dueño, editor o lector). */
-export async function invitarMiembro(salaId: string, _prev: Estado, form: FormData): Promise<Estado> {
+export async function invitarMiembro(
+  salaId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   let mensaje: string;
   try {
     const ctx = await equipo(salaId);
     const d = z
-      .object({ correo: z.email(), nombre: texto(200).min(1), rol: z.enum(["dueno", "editor", "lector"]) })
-      .safeParse({ correo: campo(form, "correo").trim().toLowerCase(), nombre: campo(form, "nombre"), rol: campo(form, "rol") });
-    if (!d.success) return { ok: false, mensaje: "Escribe nombre, un correo válido y el rol." };
+      .object({
+        correo: z.email(),
+        nombre: texto(200).min(1),
+        rol: z.enum(["dueno", "editor", "lector"]),
+      })
+      .safeParse({
+        correo: campo(form, "correo").trim().toLowerCase(),
+        nombre: campo(form, "nombre"),
+        rol: campo(form, "rol"),
+      });
+    if (!d.success)
+      return {
+        ok: false,
+        mensaje: "Escribe nombre, un correo válido y el rol.",
+      };
     const inv = await invitarPorCorreo({
       correo: d.data.correo,
       nombre: d.data.nombre,
@@ -226,7 +343,14 @@ export async function invitarMiembro(salaId: string, _prev: Estado, form: FormDa
     ok(
       await clienteServicio()
         .from("miembros_empresa")
-        .upsert({ empresa_id: ctx.sala.empresaId, user_id: inv.userId, rol: d.data.rol }, { onConflict: "empresa_id,user_id" }),
+        .upsert(
+          {
+            empresa_id: ctx.sala.empresaId,
+            user_id: inv.userId,
+            rol: d.data.rol,
+          },
+          { onConflict: "empresa_id,user_id" },
+        ),
     );
     mensaje = inv.mensaje;
   } catch (e) {
@@ -236,10 +360,19 @@ export async function invitarMiembro(salaId: string, _prev: Estado, form: FormDa
   return { ok: true, mensaje };
 }
 
-export async function quitarMiembro(salaId: string, userId: string): Promise<Estado> {
+export async function quitarMiembro(
+  salaId: string,
+  userId: string,
+): Promise<Estado> {
   try {
     const ctx = await equipo(salaId);
-    ok(await clienteServicio().from("miembros_empresa").delete().eq("empresa_id", ctx.sala.empresaId).eq("user_id", uuid.parse(userId)));
+    ok(
+      await clienteServicio()
+        .from("miembros_empresa")
+        .delete()
+        .eq("empresa_id", ctx.sala.empresaId)
+        .eq("user_id", uuid.parse(userId)),
+    );
   } catch (e) {
     return falla(e);
   }
@@ -251,16 +384,25 @@ export async function quitarMiembro(salaId: string, userId: string): Promise<Est
 // Checklist
 // ---------------------------------------------------------------------------
 
-export async function guardarItem(salaId: string, itemId: string, _prev: Estado, form: FormData): Promise<Estado> {
+export async function guardarItem(
+  salaId: string,
+  itemId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   try {
     const ctx = await editor(salaId);
     const esEq = ctx.rol === "equipo";
-    const estados = esEq ? (Object.keys(ESTADOS_CHECKLIST) as [string, ...string[]]) : (ESTADOS_CLIENTE as [string, ...string[]]);
+    const estados = esEq
+      ? (Object.keys(ESTADOS_CHECKLIST) as [string, ...string[]])
+      : (ESTADOS_CLIENTE as [string, ...string[]]);
     const d = z
       .object({
         estado: z.enum(estados),
         responsable: opcional(120),
-        fecha: z.union([z.literal(""), z.iso.date()]).transform((s) => s || null),
+        fecha: z
+          .union([z.literal(""), z.iso.date()])
+          .transform((s) => s || null),
         documentoId: z.union([z.literal(""), uuid]).transform((s) => s || null),
         comentario: opcional(2000),
       })
@@ -278,20 +420,37 @@ export async function guardarItem(salaId: string, itemId: string, _prev: Estado,
       documento_id: d.documentoId,
     };
     // El cliente no toca un ítem ya revisado: su estado se queda como está
-    const { data: actual } = await sb.from("sala_checklist").select("estado").eq("id", uuid.parse(itemId)).eq("sala_id", salaId).single();
+    const { data: actual } = await sb
+      .from("sala_checklist")
+      .select("estado")
+      .eq("id", uuid.parse(itemId))
+      .eq("sala_id", salaId)
+      .single();
     if (!actual) return { ok: false, mensaje: "Ítem no encontrado." };
-    if (esEq || !["aprobado", "no_aplica"].includes(actual.estado)) cambios.estado = d.estado;
+    if (esEq || !["aprobado", "no_aplica"].includes(actual.estado))
+      cambios.estado = d.estado;
     if (esEq) cambios.comentario_revision = d.comentario;
-    ok(await sb.from("sala_checklist").update(cambios).eq("id", itemId).eq("sala_id", salaId));
+    ok(
+      await sb
+        .from("sala_checklist")
+        .update(cambios)
+        .eq("id", itemId)
+        .eq("sala_id", salaId),
+    );
   } catch (e) {
-    if (e instanceof z.ZodError) return { ok: false, mensaje: "Revisa los datos del ítem." };
+    if (e instanceof z.ZodError)
+      return { ok: false, mensaje: "Revisa los datos del ítem." };
     return falla(e);
   }
   refresh();
   return { ok: true, mensaje: "Guardado." };
 }
 
-export async function agregarItem(salaId: string, _prev: Estado, form: FormData): Promise<Estado> {
+export async function agregarItem(
+  salaId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   try {
     await equipo(salaId);
     const d = z
@@ -300,11 +459,20 @@ export async function agregarItem(salaId: string, _prev: Estado, form: FormData)
         tema: z.enum(Object.keys(TEMAS_SALA) as [string, ...string[]]),
         titulo: texto(300).min(1),
       })
-      .parse({ pilar: campo(form, "pilar"), tema: campo(form, "tema"), titulo: campo(form, "titulo") });
+      .parse({
+        pilar: campo(form, "pilar"),
+        tema: campo(form, "tema"),
+        titulo: campo(form, "titulo"),
+      });
     const sb = await clienteUsuario();
-    ok(await sb.from("sala_checklist").insert({ sala_id: salaId, ...d, orden: 10000 }));
+    ok(
+      await sb
+        .from("sala_checklist")
+        .insert({ sala_id: salaId, ...d, orden: 10000 }),
+    );
   } catch (e) {
-    if (e instanceof z.ZodError) return { ok: false, mensaje: "Escribe el ítem y elige pilar y tema." };
+    if (e instanceof z.ZodError)
+      return { ok: false, mensaje: "Escribe el ítem y elige pilar y tema." };
     return falla(e);
   }
   refresh();
@@ -316,26 +484,52 @@ export async function agregarItem(salaId: string, _prev: Estado, form: FormData)
 // ---------------------------------------------------------------------------
 
 const MAX_BYTES = 50 * 1024 * 1024;
-const EXTENSIONES = /\.(pdf|xlsx|xls|xlsm|csv|docx|doc|pptx|ppt|png|jpg|jpeg|txt|zip)$/i;
+const EXTENSIONES =
+  /\.(pdf|xlsx|xls|xlsm|csv|docx|doc|pptx|ppt|png|jpg|jpeg|txt|zip)$/i;
 
-export async function crearDocumento(salaId: string, _prev: Estado, form: FormData): Promise<Estado> {
+export async function crearDocumento(
+  salaId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   try {
     const ctx = await editor(salaId);
     const d = z
-      .object({ carpetaId: uuid, nombre: texto(200).min(1), descripcion: opcional(2000) })
-      .parse({ carpetaId: campo(form, "carpetaId"), nombre: campo(form, "nombre"), descripcion: campo(form, "descripcion") });
+      .object({
+        carpetaId: uuid,
+        nombre: texto(200).min(1),
+        descripcion: opcional(2000),
+      })
+      .parse({
+        carpetaId: campo(form, "carpetaId"),
+        nombre: campo(form, "nombre"),
+        descripcion: campo(form, "descripcion"),
+      });
     const sb = await clienteUsuario();
     ok(
       await sb
         .from("sala_documentos")
-        .insert({ sala_id: salaId, carpeta_id: d.carpetaId, nombre: d.nombre, descripcion: d.descripcion, created_by: ctx.usuario.id }),
+        .insert({
+          sala_id: salaId,
+          carpeta_id: d.carpetaId,
+          nombre: d.nombre,
+          descripcion: d.descripcion,
+          created_by: ctx.usuario.id,
+        }),
     );
   } catch (e) {
-    if (e instanceof z.ZodError) return { ok: false, mensaje: "Elige la carpeta y escribe el nombre del documento." };
+    if (e instanceof z.ZodError)
+      return {
+        ok: false,
+        mensaje: "Elige la carpeta y escribe el nombre del documento.",
+      };
     return falla(e);
   }
   refresh();
-  return { ok: true, mensaje: "Documento creado. Ahora sube su primera versión." };
+  return {
+    ok: true,
+    mensaje: "Documento creado. Ahora sube su primera versión.",
+  };
 }
 
 /**
@@ -346,12 +540,16 @@ export async function prepararSubida(
   salaId: string,
   documentoId: string,
   archivo: { nombre: string; bytes: number },
-): Promise<{ ok: true; ruta: string; url: string } | { ok: false; mensaje: string }> {
+): Promise<
+  { ok: true; ruta: string; url: string } | { ok: false; mensaje: string }
+> {
   try {
     const ctx = await editor(salaId);
     const nombre = z.string().min(1).max(255).parse(archivo.nombre);
-    if (!EXTENSIONES.test(nombre)) return { ok: false, mensaje: "Tipo de archivo no permitido." };
-    if (!(archivo.bytes > 0 && archivo.bytes <= MAX_BYTES)) return { ok: false, mensaje: "El archivo debe pesar menos de 50 MB." };
+    if (!EXTENSIONES.test(nombre))
+      return { ok: false, mensaje: "Tipo de archivo no permitido." };
+    if (!(archivo.bytes > 0 && archivo.bytes <= MAX_BYTES))
+      return { ok: false, mensaje: "El archivo debe pesar menos de 50 MB." };
     const sb = await clienteUsuario();
     const { data: doc } = await sb
       .from("sala_documentos")
@@ -360,13 +558,20 @@ export async function prepararSubida(
       .eq("sala_id", salaId)
       .maybeSingle();
     if (!doc) return { ok: false, mensaje: "Documento no encontrado." };
-    const deConsultora = (doc.sala_carpetas as unknown as { de_consultora: boolean } | null)?.de_consultora;
-    if (ctx.rol !== "equipo" && (deConsultora || (doc.tipo_fijo && doc.tipo_fijo !== "modelo"))) {
+    const deConsultora = (
+      doc.sala_carpetas as unknown as { de_consultora: boolean } | null
+    )?.de_consultora;
+    if (
+      ctx.rol !== "equipo" &&
+      (deConsultora || (doc.tipo_fijo && doc.tipo_fijo !== "modelo"))
+    ) {
       return { ok: false, mensaje: "Este documento lo sube la consultora." };
     }
     const extension = nombre.slice(nombre.lastIndexOf(".")).toLowerCase();
     const ruta = `${salaId}/${doc.id}/${randomUUID()}${extension}`;
-    const { data, error } = await clienteServicio().storage.from("sala").createSignedUploadUrl(ruta);
+    const { data, error } = await clienteServicio()
+      .storage.from("sala")
+      .createSignedUploadUrl(ruta);
     if (error || !data) throw new Error(error?.message ?? "sin URL");
     return { ok: true, ruta, url: data.signedUrl };
   } catch (e) {
@@ -392,19 +597,32 @@ export async function confirmarSubida(
     const nombre = z.string().min(1).max(255).parse(d.nombre);
     const nota = opcional(1000).parse(d.nota);
     const carpeta = ruta.slice(0, ruta.lastIndexOf("/"));
-    const { data: lista } = await svc.storage.from("sala").list(carpeta, { search: ruta.slice(ruta.lastIndexOf("/") + 1) });
+    const { data: lista } = await svc.storage
+      .from("sala")
+      .list(carpeta, { search: ruta.slice(ruta.lastIndexOf("/") + 1) });
     const obj = lista?.[0];
     const bytes = Number(obj?.metadata?.size ?? 0);
-    if (!obj || !bytes) return { ok: false, mensaje: "El archivo no llegó al almacenamiento. Intenta de nuevo." };
+    if (!obj || !bytes)
+      return {
+        ok: false,
+        mensaje: "El archivo no llegó al almacenamiento. Intenta de nuevo.",
+      };
     if (bytes > MAX_BYTES) throw new Error("archivo demasiado grande");
     const mime = String(obj.metadata?.mimetype ?? "application/octet-stream");
 
     const sb = await clienteUsuario();
-    const { data: doc } = await sb.from("sala_documentos").select("tipo_fijo").eq("id", docId).single();
+    const { data: doc } = await sb
+      .from("sala_documentos")
+      .select("tipo_fijo")
+      .eq("id", docId)
+      .single();
     let resumen = null;
     if (doc?.tipo_fijo === "modelo" && /\.(xlsx|xlsm)$/i.test(nombre)) {
       const { data: blob } = await svc.storage.from("sala").download(ruta);
-      if (blob) resumen = await leerResumenModelo(Buffer.from(await blob.arrayBuffer())).catch(() => null);
+      if (blob)
+        resumen = await leerResumenModelo(
+          Buffer.from(await blob.arrayBuffer()),
+        ).catch(() => null);
     }
     ok(
       await sb.from("sala_versiones").insert({
@@ -426,36 +644,72 @@ export async function confirmarSubida(
   return { ok: true, mensaje: "Versión subida." };
 }
 
-export async function publicarDocumento(salaId: string, documentoId: string, visible: boolean): Promise<Estado> {
+export async function publicarDocumento(
+  salaId: string,
+  documentoId: string,
+  visible: boolean,
+): Promise<Estado> {
   try {
     await equipo(salaId);
     const sb = await clienteUsuario();
-    ok(await sb.from("sala_documentos").update({ visible_inversionistas: visible }).eq("id", uuid.parse(documentoId)).eq("sala_id", salaId));
+    ok(
+      await sb
+        .from("sala_documentos")
+        .update({ visible_inversionistas: visible })
+        .eq("id", uuid.parse(documentoId))
+        .eq("sala_id", salaId),
+    );
   } catch (e) {
     return falla(e);
   }
   refresh();
-  return { ok: true, mensaje: visible ? "Publicado para inversionistas." : "Ya no lo ven los inversionistas." };
+  return {
+    ok: true,
+    mensaje: visible
+      ? "Publicado para inversionistas."
+      : "Ya no lo ven los inversionistas.",
+  };
 }
 
-export async function archivarDocumento(salaId: string, documentoId: string, archivado: boolean): Promise<Estado> {
+export async function archivarDocumento(
+  salaId: string,
+  documentoId: string,
+  archivado: boolean,
+): Promise<Estado> {
   try {
     await editor(salaId);
     const sb = await clienteUsuario();
-    ok(await sb.from("sala_documentos").update({ archivado }).eq("id", uuid.parse(documentoId)).eq("sala_id", salaId));
+    ok(
+      await sb
+        .from("sala_documentos")
+        .update({ archivado })
+        .eq("id", uuid.parse(documentoId))
+        .eq("sala_id", salaId),
+    );
   } catch (e) {
     return falla(e);
   }
   refresh();
-  return { ok: true, mensaje: archivado ? "Documento archivado." : "Documento restaurado." };
+  return {
+    ok: true,
+    mensaje: archivado ? "Documento archivado." : "Documento restaurado.",
+  };
 }
 
-export async function crearCarpeta(salaId: string, _prev: Estado, form: FormData): Promise<Estado> {
+export async function crearCarpeta(
+  salaId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   try {
     await equipo(salaId);
     const nombre = texto(120).min(1).parse(campo(form, "nombre"));
     const sb = await clienteUsuario();
-    ok(await sb.from("sala_carpetas").insert({ sala_id: salaId, nombre, orden: 100 }));
+    ok(
+      await sb
+        .from("sala_carpetas")
+        .insert({ sala_id: salaId, nombre, orden: 100 }),
+    );
   } catch (e) {
     return falla(e);
   }
@@ -491,7 +745,11 @@ function leerInversionista(form: FormData) {
   });
 }
 
-export async function agregarInversionista(salaId: string, _prev: Estado, form: FormData): Promise<Estado> {
+export async function agregarInversionista(
+  salaId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   try {
     const ctx = await equipo(salaId);
     const d = leerInversionista(form);
@@ -511,14 +769,20 @@ export async function agregarInversionista(salaId: string, _prev: Estado, form: 
       }),
     );
   } catch (e) {
-    if (e instanceof z.ZodError) return { ok: false, mensaje: "Revisa nombre, correo y montos." };
+    if (e instanceof z.ZodError)
+      return { ok: false, mensaje: "Revisa nombre, correo y montos." };
     return falla(e);
   }
   refresh();
   return { ok: true, mensaje: "Inversionista registrado." };
 }
 
-export async function guardarInversionista(salaId: string, invId: string, _prev: Estado, form: FormData): Promise<Estado> {
+export async function guardarInversionista(
+  salaId: string,
+  invId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   try {
     await equipo(salaId);
     const d = esquemaInversionista.omit({ correo: true }).parse({
@@ -547,18 +811,26 @@ export async function guardarInversionista(salaId: string, invId: string, _prev:
         .eq("sala_id", salaId),
     );
   } catch (e) {
-    if (e instanceof z.ZodError) return { ok: false, mensaje: "Revisa los montos." };
+    if (e instanceof z.ZodError)
+      return { ok: false, mensaje: "Revisa los montos." };
     return falla(e);
   }
   refresh();
   return { ok: true, mensaje: "Guardado." };
 }
 
-export async function guardarAccesoInversionista(salaId: string, invId: string, _prev: Estado, form: FormData): Promise<Estado> {
+export async function guardarAccesoInversionista(
+  salaId: string,
+  invId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   try {
     await equipo(salaId);
     const todas = form.get("todas") === "on";
-    const carpetas = todas ? null : z.array(uuid).max(100).parse(form.getAll("carpetas").map(String));
+    const carpetas = todas
+      ? null
+      : z.array(uuid).max(100).parse(form.getAll("carpetas").map(String));
     const sb = await clienteUsuario();
     ok(
       await sb
@@ -579,16 +851,28 @@ export async function guardarAccesoInversionista(salaId: string, invId: string, 
 }
 
 /** Crea la cuenta del inversionista si hace falta, la enlaza a su ficha y le envía el enlace. */
-export async function invitarInversionista(salaId: string, invId: string): Promise<Estado> {
+export async function invitarInversionista(
+  salaId: string,
+  invId: string,
+): Promise<Estado> {
   let mensaje: string;
   try {
     const ctx = await equipo(salaId);
     const sb = await clienteUsuario();
     const inv = ok(
-      await sb.from("sala_inversionistas").select("id, nombre, correo").eq("id", uuid.parse(invId)).eq("sala_id", salaId).single(),
+      await sb
+        .from("sala_inversionistas")
+        .select("id, nombre, correo")
+        .eq("id", uuid.parse(invId))
+        .eq("sala_id", salaId)
+        .single(),
     );
     if (ctx.sala.estado !== "abierta") {
-      return { ok: false, mensaje: "Abre la sala antes de invitar: con la sala en preparación el inversionista no ve nada." };
+      return {
+        ok: false,
+        mensaje:
+          "Abre la sala antes de invitar: con la sala en preparación el inversionista no ve nada.",
+      };
     }
     const r = await invitarPorCorreo({
       correo: inv.correo,
@@ -604,7 +888,11 @@ export async function invitarInversionista(salaId: string, invId: string): Promi
     ok(
       await clienteServicio()
         .from("sala_inversionistas")
-        .update({ user_id: r.userId, invitado_at: new Date().toISOString(), acceso_activo: true })
+        .update({
+          user_id: r.userId,
+          invitado_at: new Date().toISOString(),
+          acceso_activo: true,
+        })
         .eq("id", inv.id),
     );
     mensaje = r.mensaje;
@@ -619,16 +907,27 @@ export async function invitarInversionista(salaId: string, invId: string): Promi
 // Acuerdo de confidencialidad y preguntas
 // ---------------------------------------------------------------------------
 
-export async function aceptarNda(salaId: string, _prev: Estado, form: FormData): Promise<Estado> {
+export async function aceptarNda(
+  salaId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   const ctx = await contextoSala(salaId);
-  if (ctx.rol !== "inversionista") return { ok: false, mensaje: "Solo para inversionistas." };
+  if (ctx.rol !== "inversionista")
+    return { ok: false, mensaje: "Solo para inversionistas." };
   const nombre = texto(200).min(3).safeParse(campo(form, "nombre"));
   if (form.get("acepto") !== "on" || !nombre.success) {
-    return { ok: false, mensaje: "Escribe tu nombre completo y marca que aceptas el acuerdo." };
+    return {
+      ok: false,
+      mensaje: "Escribe tu nombre completo y marca que aceptas el acuerdo.",
+    };
   }
   const version = campo(form, "version");
   const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "desconocida";
+  const ip =
+    (h.get("x-forwarded-for") ?? "").split(",")[0].trim() ||
+    h.get("x-real-ip") ||
+    "desconocida";
   const { data, error } = await clienteServicio().rpc("sala_aceptar_nda", {
     p_sala: ctx.salaId,
     p_user: ctx.usuario.id,
@@ -636,12 +935,21 @@ export async function aceptarNda(salaId: string, _prev: Estado, form: FormData):
     p_nombre: nombre.data,
     p_ip: ip,
   });
-  if (error || data !== true) return { ok: false, mensaje: "El acuerdo cambió o tu acceso no está activo. Recarga la página." };
+  if (error || data !== true)
+    return {
+      ok: false,
+      mensaje:
+        "El acuerdo cambió o tu acceso no está activo. Recarga la página.",
+    };
   refresh();
   return { ok: true, mensaje: "Gracias. Ya puedes ver la sala." };
 }
 
-export async function preguntar(salaId: string, _prev: Estado, form: FormData): Promise<Estado> {
+export async function preguntar(
+  salaId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   try {
     const ctx = await contextoSala(salaId);
     const t = texto(4000).min(3).parse(campo(form, "texto"));
@@ -654,31 +962,60 @@ export async function preguntar(salaId: string, _prev: Estado, form: FormData): 
       if (!puedeEditar(ctx.rol)) throw new Error("permission denied");
       inversionistaId = uuid.parse(campo(form, "inversionistaId"));
     }
-    ok(await sb.from("sala_preguntas").insert({ sala_id: salaId, inversionista_id: inversionistaId, texto: t }));
+    ok(
+      await sb
+        .from("sala_preguntas")
+        .insert({
+          sala_id: salaId,
+          inversionista_id: inversionistaId,
+          texto: t,
+        }),
+    );
   } catch (e) {
-    if (e instanceof z.ZodError) return { ok: false, mensaje: "Escribe la pregunta." };
+    if (e instanceof z.ZodError)
+      return { ok: false, mensaje: "Escribe la pregunta." };
     return falla(e);
   }
   refresh();
   return { ok: true, mensaje: "Pregunta enviada." };
 }
 
-export async function responder(salaId: string, preguntaId: string, _prev: Estado, form: FormData): Promise<Estado> {
+export async function responder(
+  salaId: string,
+  preguntaId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
   try {
     await editor(salaId);
     const d = z
-      .object({ respuesta: opcional(8000), igualA: z.union([z.literal(""), uuid]).transform((s) => s || null) })
-      .parse({ respuesta: campo(form, "respuesta"), igualA: campo(form, "igualA") });
+      .object({
+        respuesta: opcional(8000),
+        igualA: z.union([z.literal(""), uuid]).transform((s) => s || null),
+      })
+      .parse({
+        respuesta: campo(form, "respuesta"),
+        igualA: campo(form, "igualA"),
+      });
     const sb = await clienteUsuario();
     let respuesta = d.respuesta;
     if (d.igualA && !respuesta) {
-      const { data: ref } = await sb.from("sala_preguntas").select("respuesta").eq("id", d.igualA).eq("sala_id", salaId).single();
+      const { data: ref } = await sb
+        .from("sala_preguntas")
+        .select("respuesta")
+        .eq("id", d.igualA)
+        .eq("sala_id", salaId)
+        .single();
       respuesta = ref?.respuesta ?? null;
     }
     ok(
       await sb
         .from("sala_preguntas")
-        .update({ respuesta, compartida: form.get("compartida") === "on", igual_a: d.igualA })
+        .update({
+          respuesta,
+          compartida: form.get("compartida") === "on",
+          igual_a: d.igualA,
+        })
         .eq("id", uuid.parse(preguntaId))
         .eq("sala_id", salaId),
     );
@@ -693,15 +1030,27 @@ export async function responder(salaId: string, preguntaId: string, _prev: Estad
 // Ingreso
 // ---------------------------------------------------------------------------
 
-export async function pedirEnlaceSala(_prev: Estado, form: FormData): Promise<Estado> {
-  const correo = z.email().safeParse(campo(form, "correo").trim().toLowerCase());
-  if (!correo.success) return { ok: false, mensaje: "Escribe un correo válido." };
+export async function pedirEnlaceSala(
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
+  const correo = z
+    .email()
+    .safeParse(campo(form, "correo").trim().toLowerCase());
+  if (!correo.success)
+    return { ok: false, mensaje: "Escribe un correo válido." };
   const sb = await clienteUsuario();
   // shouldCreateUser: false → solo entran personas invitadas
   await sb.auth.signInWithOtp({
     email: correo.data,
-    options: { shouldCreateUser: false, emailRedirectTo: `${entorno.urlSitio}/auth/confirmar?next=/sala` },
+    options: {
+      shouldCreateUser: false,
+      emailRedirectTo: `${entorno.urlSitio}/auth/confirmar?next=/sala`,
+    },
   });
   // Misma respuesta exista o no la cuenta, para no revelar quién está invitado
-  return { ok: true, mensaje: "Si tu correo está invitado, te llegará un enlace para entrar." };
+  return {
+    ok: true,
+    mensaje: "Si tu correo está invitado, te llegará un enlace para entrar.",
+  };
 }
