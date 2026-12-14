@@ -2026,7 +2026,7 @@
         <div class="closing-statement" data-reveal>
           <p>En Arquivaloris conectamos el problema con su solución económica y operacional.</p>
           <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
-            <a href="#contacto" class="btn btn--bright">Agendar una conversación</a>
+            <a href="https://calendar.app.google/K8Ly7DbQ4Lgwex1k9" target="_blank" rel="noopener noreferrer" class="btn btn--bright">Agendar una conversación</a>
             <a href="/diagnostico/inicio" class="btn btn--outline-dark">Haz el diagnóstico gratuito</a>
           </div>
         </div>
@@ -2545,12 +2545,12 @@
           </p>
 
           <div class="contact-ctas">
-            <a href="#contacto-form" class="btn btn--bright" id="btn-agendar">Agendar una conversación</a>
-            <a href="#contacto-form" class="btn btn--outline-dark" id="btn-contactar">Contactar a Arquivaloris</a>
+            <a href="https://calendar.app.google/K8Ly7DbQ4Lgwex1k9" target="_blank" rel="noopener noreferrer" class="btn btn--bright" id="btn-agendar">Agendar una conversación</a>
+            <a href="https://wa.me/56981372374?text=Hola%2C%20me%20gustar%C3%ADa%20agendar%20una%20conversaci%C3%B3n%20con%20ARQUIVALORIS." target="_blank" rel="noopener noreferrer" class="btn btn--outline-dark" id="btn-contactar">Contactar por WhatsApp</a>
           </div>
 
           <p class="contact-direct-note" id="contact-status-note">
-            Espacio preparado para conectar agenda ejecutiva, correo corporativo, WhatsApp o CRM desde la configuración centralizada del sitio.
+            También puedes llamarnos o escribirnos al <a href="tel:+56981372374" style="color: var(--color-teal-bright); font-weight: 600;">+56 9 8137 2374</a>.
           </p>
         </div>
 
@@ -2654,10 +2654,10 @@
      */
     const ARQUIVALORIS_CONFIG = {
       // Canales de conversión y backend (dejar vacío si aún no está configurado)
-      schedulingUrl: "",        // Ej: "https://calendly.com/arquivaloris/conversacion"
+      schedulingUrl: "https://calendar.app.google/K8Ly7DbQ4Lgwex1k9",        // Ej: "https://calendly.com/arquivaloris/conversacion"
       formEndpointUrl: "",      // Ej: endpoint de CRM, Formspree, Make o webhook propio
       contactEmail: "",         // Ej: "contacto@arquivaloris.com"
-      whatsappNumber: "",       // Ej: "569XXXXXXXX" (solo dígitos con código país)
+      whatsappNumber: "56981372374",       // Ej: "569XXXXXXXX" (solo dígitos con código país)
       linkedinUrl: "",          // Ej: "https://www.linkedin.com/company/arquivaloris"
       privacyPolicyUrl: "/privacidad",     // Ej: "/politica-de-privacidad.html"
 
@@ -2877,9 +2877,6 @@
       enableOptionalFooterLink(footerLinkedin, ARQUIVALORIS_CONFIG.linkedinUrl, "LinkedIn", true);
       enableOptionalFooterLink(footerPrivacidad, ARQUIVALORIS_CONFIG.privacyPolicyUrl, "Política de privacidad", false);
 
-      if (contactStatusNote && (ARQUIVALORIS_CONFIG.schedulingUrl || ARQUIVALORIS_CONFIG.contactEmail || ARQUIVALORIS_CONFIG.whatsappNumber)) {
-        contactStatusNote.textContent = "También puedes utilizar los accesos directos superiores o completar el formulario para coordinar una conversación.";
-      }
 
       // 9. Manejo honesto del formulario (sin simular envíos si no hay backend configurado)
       var form = document.getElementById("contacto-form");
