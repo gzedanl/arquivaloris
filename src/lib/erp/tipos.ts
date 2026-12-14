@@ -1,4 +1,5 @@
 import type { EstadoComercial } from "@/lib/datos/tipos";
+import type { ConfigCotizador, EstadoPropuesta, ItemPropuesta } from "./propuestas";
 
 export const TIPOS_TAREA = ["seguimiento", "llamada", "correo", "reunion", "otro"] as const;
 export type TipoTarea = (typeof TIPOS_TAREA)[number];
@@ -166,4 +167,72 @@ export interface AlmacenErp {
   crearCita(c: NuevaCita): Promise<void>;
   cerrarCita(citaId: string, estado: EstadoCita, resultado: string | null): Promise<void>;
   borrarCita(citaId: string): Promise<void>;
+}
+
+// ---------------------------------------------------------------------------
+// Propuestas (fase 2)
+// ---------------------------------------------------------------------------
+
+export interface Propuesta {
+  id: string;
+  numero: number;
+  empresaId: string;
+  empresa: string;
+  contactoId: string | null;
+  contacto: { nombre: string; correo: string } | null;
+  titulo: string;
+  servicio: string | null;
+  estado: EstadoPropuesta;
+  alcance: string | null;
+  condiciones: string | null;
+  validaHasta: string | null;
+  cotizador: unknown;
+  items: ItemPropuesta[];
+  enviadaAt: string | null;
+  vistaAt: string | null;
+  respondidaAt: string | null;
+  aceptada: { nombre: string; rut: string; cargo: string | null } | null;
+  motivoRechazo: string | null;
+  createdAt: string;
+}
+
+export interface DatosPropuesta {
+  empresaId: string;
+  contactoId: string | null;
+  titulo: string;
+  servicio: string | null;
+  alcance: string | null;
+  condiciones: string | null;
+  validaHasta: string | null;
+  cotizador: unknown;
+  items: ItemPropuesta[];
+}
+
+/** Operaciones del equipo sobre propuestas (sesión del usuario, con políticas de acceso). */
+export interface AlmacenPropuestas {
+  config(): Promise<ConfigCotizador>;
+  guardarConfig(c: ConfigCotizador, autorId: string): Promise<void>;
+  listar(filtro: { empresaId?: string }): Promise<Propuesta[]>;
+  obtener(id: string): Promise<Propuesta | null>;
+  crear(d: DatosPropuesta): Promise<string>;
+  guardar(id: string, d: Omit<DatosPropuesta, "empresaId">): Promise<void>;
+  marcarEnviada(id: string, tokenHash: string, validaHasta: string): Promise<void>;
+  volverABorrador(id: string): Promise<void>;
+  registrarRespuesta(id: string, acepta: boolean, motivo: string | null): Promise<void>;
+  borrar(id: string): Promise<void>;
+}
+
+/** Enlace público de la propuesta: corre en el servidor con privilegios de servicio, tras verificar el token. */
+export interface AlmacenPropuestaPublica {
+  obtener(id: string, tokenHash: string): Promise<Propuesta | null>;
+  responder(d: {
+    id: string;
+    tokenHash: string;
+    acepta: boolean;
+    nombre: string;
+    rut: string;
+    cargo: string | null;
+    motivo: string | null;
+    ip: string | null;
+  }): Promise<string>;
 }

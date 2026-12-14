@@ -8,6 +8,8 @@ const SECCIONES = [
   { href: "/erp", texto: "Pipeline" },
   { href: "/erp/tareas", texto: "Tareas" },
   { href: "/erp/agenda", texto: "Agenda" },
+  { href: "/erp/propuestas", texto: "Propuestas" },
+  { href: "/erp/ajustes", texto: "Parámetros" },
 ] as const;
 
 const OTROS = [
@@ -21,17 +23,9 @@ export default function LayoutErp({ children }: LayoutProps<"/erp">) {
     <>
       <Cabecera
         derecha={
-          <nav className="flex flex-wrap items-center gap-4 text-sm">
-            {SECCIONES.map((s) => (
-              <Link key={s.href} href={s.href} className="font-medium hover:underline">
-                {s.texto}
-              </Link>
-            ))}
-            <span className="text-borde" aria-hidden>
-              |
-            </span>
+          <nav className="flex flex-wrap items-center gap-4 text-sm text-tinta-suave">
             {OTROS.map((s) => (
-              <Link key={s.href} href={s.href} className="text-tinta-suave hover:underline">
+              <Link key={s.href} href={s.href} className="hover:underline">
                 {s.texto}
               </Link>
             ))}
@@ -41,6 +35,16 @@ export default function LayoutErp({ children }: LayoutProps<"/erp">) {
           </nav>
         }
       />
+      <nav aria-label="ERP" className="border-b border-borde bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap gap-5 px-5 py-2.5 text-sm">
+          <span className="font-semibold uppercase tracking-wider text-acento">ERP</span>
+          {SECCIONES.map((s) => (
+            <Link key={s.href} href={s.href} className="font-medium hover:underline">
+              {s.texto}
+            </Link>
+          ))}
+        </div>
+      </nav>
       {modoDemo && (
         <p className="bg-acento/15 px-5 py-2 text-center text-xs">
           Modo demostración: sin Supabase configurado, los datos viven en memoria y se pierden al reiniciar.

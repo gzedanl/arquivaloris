@@ -5,8 +5,10 @@ import { z } from "zod";
 import { Cargando } from "@/components/Cargando";
 import { exigirEquipo } from "@/lib/auth";
 import { NOMBRE_ESTADO, type EstadoComercial } from "@/lib/datos/tipos";
-import { almacenErp } from "@/lib/erp/datos";
-import { fechaHoraChile } from "@/lib/erp/pipeline";
+import { almacenErp, almacenPropuestas } from "@/lib/erp/datos";
+import { estadoVisible, NOMBRE_ESTADO_PROPUESTA, totalesPropuesta } from "@/lib/erp/propuestas";
+import { COLOR_ESTADO } from "../../_componentes/estilos";
+import { fechaHoraChile, formatoUf, hoyChile } from "@/lib/erp/pipeline";
 import { NOMBRE_INTERACCION, TIPOS_INTERACCION, type Actividad, type TipoInteraccion } from "@/lib/erp/tipos";
 import {
   borrarContacto,
@@ -34,7 +36,9 @@ export default function FichaEmpresa({ params }: PageProps<"/erp/empresas/[id]">
 }
 
 function textoActividad(a: Actividad): string {
-  const d = (a.detalle ?? {}) as { de?: EstadoComercial; a?: EstadoComercial; texto?: string; origen?: string };
+  const d = (a.detalle ?? {}) as { de?: EstadoComercial; a?: EstadoComercial; texto?: string; origen?: string; numero?: number; nombre?: string; motivo?: string };
+  if (a.tipo === "propuesta_aceptada") return `Aceptó en línea la propuesta N° ${d.numero}${d.nombre ? ` (${d.nombre})` : ""}`;
+  if (a.tipo === "propuesta_rechazada") return `Rechazó en línea la propuesta N° ${d.numero}${d.motivo ? `: ${d.motivo}` : ""}`;
   if (a.tipo === "estado" && d.a) return `Cambió de etapa: ${NOMBRE_ESTADO[d.de!] ?? d.de} → ${NOMBRE_ESTADO[d.a]}`;
   if (a.tipo === "diagnostico") return "Completó un diagnóstico en línea";
   if (a.tipo === "creada") return `Empresa creada a mano${d.origen ? ` (origen: ${d.origen})` : ""}`;
@@ -54,7 +58,7 @@ async function Contenido({ params }: { params: PageProps<"/erp/empresas/[id]">["
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const almacen = almacenErp();
-  const [f, equipo] = await Promise.all([almacen.ficha(id), almacen.equipo()]);
+  const [f, equipo, propuestas] = await Promise.all([almacen.ficha(id), almacen.equipo(), almacenPropuestas().listar({ empresaId: id })]);
   if (!f) notFound();
   const ahora = new Date().toISOString();
   const proximas = f.citas.filter((c) => c.inicio >= ahora).reverse();
@@ -102,6 +106,31 @@ async function Contenido({ params }: { params: PageProps<"/erp/empresas/[id]">["
                 <CamposTarea equipo={equipo} yo={yo.id} empresaId={f.empresaId} />
               </FormAccion>
             </details>
+          </Tarjeta>
+
+          <Tarjeta titulo="Propuestas">
+            {propuestas.length === 0 && <p className="text-sm text-tinta-suave">Sin propuestas.</p>}
+            <ul className="divide-y divide-borde text-sm">
+              {propuestas.map((p) => {
+                const e = estadoVisible(p, hoyChile());
+                const t = totalesPropuesta(p.items);
+                return (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <Link href={`/erp/propuestas/${p.id}`} className="hover:underline">
+                      N° {p.numero} · {p.titulo}
+                    </Link>
+                    <span className="flex items-center gap-2 text-xs">
+                      {formatoUf(t.contratoUf)}
+                      {t.exitoPct.length > 0 && ` + ${t.exitoPct.join(" + ")}% éxito`}
+                      <span className={`rounded px-2 py-0.5 font-medium ${COLOR_ESTADO[e]}`}>{NOMBRE_ESTADO_PROPUESTA[e]}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <Link href={`/erp/propuestas/nueva?empresa=${f.empresaId}`} className="mt-3 inline-block text-sm underline">
+              Nueva propuesta
+            </Link>
           </Tarjeta>
 
           <Tarjeta titulo="Reuniones">

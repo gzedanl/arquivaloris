@@ -114,4 +114,73 @@ describe("ERP: CRM", () => {
       /permission denied/,
     );
   });
+
 });
+
+describe("ERP: propuestas", () => {
+  let P: string;
+  beforeAll(async () => {
+    const [p] = await como<{ id: string }>(U.equipo, `insert into erp_propuestas (empresa_id, titulo) values ('${A}', 'Margen y Caja') returning id`);
+    P = p.id;
+    await como(U.equipo, `insert into erp_propuesta_items (propuesta_id, descripcion, modalidad, monto_uf) values ('${P}', 'Puesta en marcha', 'unico', 120)`);
+    await como(U.equipo, `insert into erp_propuesta_items (propuesta_id, descripcion, modalidad, pct_exito) values ('${P}', 'Éxito', 'exito', 7)`);
+  });
+
+  it("solo el equipo ve propuestas; el cliente no ve ni sus montos", async () => {
+    expect(await como(U.equipo, `select * from erp_propuestas`)).toHaveLength(1);
+    expect(await como(U.cliente, `select * from erp_propuestas`)).toHaveLength(0);
+    expect(await como(U.cliente, `select * from erp_propuesta_items`)).toHaveLength(0);
+    await expect(como(null, `select * from erp_propuestas`, "anon")).rejects.toThrow(/permission denied/);
+  });
+
+  it("un ítem mensual sin meses no se acepta", async () => {
+    await expect(
+      como(U.equipo, `insert into erp_propuesta_items (propuesta_id, descripcion, modalidad, monto_uf) values ('${P}', 'x', 'mensual', 10)`),
+    ).rejects.toThrow(/check constraint/);
+  });
+
+  it("solo un administrador cambia los parámetros del cotizador", async () => {
+    expect(await como(U.equipo, `update erp_config set config = '{"feeExitoPct": 5}' returning id`)).toHaveLength(0);
+  });
+
+  it("el cliente no puede responder la propuesta directo en la base de datos", async () => {
+    await expect(
+      como(U.cliente, `select erp_responder_propuesta('${P}', 'h', true, 'Ana', '1-9', '', '', '')`),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("una vez enviada, ni el texto ni los ítems cambian", async () => {
+    await como(U.equipo, `update erp_propuestas set estado = 'enviada', token_hash = 'hash', valida_hasta = '2099-01-01' where id = '${P}'`);
+    await expect(como(U.equipo, `update erp_propuestas set titulo = 'Otro' where id = '${P}'`)).rejects.toThrow(/ya fue enviada/);
+    await expect(como(U.equipo, `update erp_propuesta_items set monto_uf = 1 where propuesta_id = '${P}'`)).rejects.toThrow(/ya fue enviada/);
+    expect(await como(U.equipo, `delete from erp_propuestas where id = '${P}' returning id`)).toHaveLength(0);
+  });
+
+  it("con el token correcto, aceptar deja a la empresa como cliente y registra la actividad", async () => {
+    await expect(db.query(`select erp_responder_propuesta('${P}', 'otro', true, 'Ana', '76.1-9', '', '', '1.1.1.1')`)).rejects.toThrow(/no encontrada/);
+    await expect(db.query(`select erp_responder_propuesta('${P}', 'hash', true, '', '', '', '', '')`)).rejects.toThrow(/faltan nombre/);
+    const r = await db.query<{ r: string }>(`select erp_responder_propuesta('${P}', 'hash', true, 'Ana', '76.1-9', 'Gerenta', '', '1.1.1.1') as r`);
+    expect(r.rows[0].r).toBe("aceptada");
+    const e = await db.query<{ estado_comercial: string }>(`select estado_comercial from empresas where id = '${A}'`);
+    expect(e.rows[0].estado_comercial).toBe("cliente");
+    const act = await db.query(`select tipo from actividad_empresa where empresa_id = '${A}' and tipo in ('propuesta_aceptada', 'estado')`);
+    expect(act.rows).toHaveLength(2);
+    // Una segunda respuesta no cambia nada
+    const r2 = await db.query<{ r: string }>(`select erp_responder_propuesta('${P}', 'hash', false, '', '', '', 'no', '') as r`);
+    expect(r2.rows[0].r).toBe("aceptada");
+    await expect(como(U.equipo, `update erp_propuestas set estado = 'rechazada' where id = '${P}'`)).rejects.toThrow(/ya fue respondida/);
+  });
+
+  it("una propuesta vencida no se puede aceptar", async () => {
+    const [p] = await como<{ id: string }>(U.equipo, `insert into erp_propuestas (empresa_id, titulo) values ('${A}', 'Vieja') returning id`);
+    await como(U.equipo, `update erp_propuestas set estado = 'enviada', token_hash = 'h2', valida_hasta = '2020-01-01' where id = '${p.id}'`);
+    await expect(db.query(`select erp_responder_propuesta('${p.id}', 'h2', true, 'Ana', '1-9', '', '', '')`)).rejects.toThrow(/vencida/);
+  });
+
+  it("un borrador se borra con sus ítems", async () => {
+    const [p] = await como<{ id: string }>(U.equipo, `insert into erp_propuestas (empresa_id, titulo) values ('${A}', 'Borrador') returning id`);
+    await como(U.equipo, `insert into erp_propuesta_items (propuesta_id, descripcion, modalidad, monto_uf) values ('${p.id}', 'x', 'unico', 1)`);
+    expect(await como(U.equipo, `delete from erp_propuestas where id = '${p.id}' returning id`)).toHaveLength(1);
+  });
+});
+
