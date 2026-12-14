@@ -1,6 +1,7 @@
 import "server-only";
 import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { MARCA } from "@/lib/marca";
+import { LogotipoPdf } from "@/lib/informe/MarcaPdf";
 import type { Analisis } from "./calculos/analisis";
 import { avance, indicadoresMes, NOMBRE_INDICADOR, SENTIDO } from "./calculos/analisis";
 import { calcularAlertas } from "./calculos/alertas";
@@ -14,7 +15,6 @@ import type { DatosTablero, Indicadores } from "./tipos";
 const s = StyleSheet.create({
   pagina: { padding: 36, paddingBottom: 48, fontSize: 9, color: MARCA.tinta, fontFamily: "Helvetica", lineHeight: 1.35 },
   cabecera: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", borderBottomWidth: 2, borderBottomColor: MARCA.acento, paddingBottom: 6, marginBottom: 14 },
-  marca: { fontSize: 15, fontFamily: "Helvetica-Bold", letterSpacing: 1 },
   pequeno: { fontSize: 7.5, color: MARCA.tintaSuave },
   h1: { fontSize: 15, fontFamily: "Helvetica-Bold", marginBottom: 6 },
   h2: { fontSize: 10.5, fontFamily: "Helvetica-Bold", marginTop: 14, marginBottom: 5 },
@@ -58,7 +58,7 @@ function Cabecera({ empresa, mes }: { empresa: string; mes: string }) {
   return (
     <View style={s.cabecera} fixed>
       <View>
-        <Text style={s.marca}>ARQUIVALORIS</Text>
+        <LogotipoPdf alto={18} />
         <Text style={[s.pequeno, { marginTop: 4 }]}>Programa Margen y Caja · Tablero de Margen y Caja</Text>
       </View>
       <View style={{ alignItems: "flex-end" }}>
