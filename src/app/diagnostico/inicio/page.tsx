@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Cabecera, Pie } from "@/components/Marca";
 import { PILARES } from "@/lib/diagnostico/preguntas";
 
-export default function Inicio() {
+export const metadata = { title: "Arquivaloris · Diagnóstico en línea" };
+
+export default function InicioDiagnostico() {
   return (
     <>
       <Cabecera />

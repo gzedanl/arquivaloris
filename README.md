@@ -20,7 +20,8 @@ npm run dev        # http://localhost:3000
 Sin variables de Supabase corre en **modo demostración**: guarda todo en memoria y el panel (`/panel`) no pide ingreso.
 El modo demostración nunca se activa en producción.
 
-- `/` portada · `/diagnostico` cuestionario y resultado · `/privacidad` política (borrador)
+- `/` landing corporativa (HTML estático en `public/landing/`; en `diagnostico-arquivaloris.vercel.app` la raíz muestra la portada del Diagnóstico) · `/diagnostico/inicio` portada del Diagnóstico · `/diagnostico` cuestionario y resultado · `/privacidad` política (borrador)
+- Para publicar una versión nueva de la landing: reemplazar `public/landing/index.html` y sus imágenes en `public/landing/img/`. El ruteo de `/` por dominio está en `next.config.ts`.
 - `/panel` prospectos y medición · `/panel/prospectos/:id` ficha · `/panel/ajustes` pesos y reglas
 
 ```bash
