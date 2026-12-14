@@ -7,6 +7,7 @@ import { exigirEquipo } from "@/lib/auth";
 import { NOMBRE_ESTADO, type EstadoComercial } from "@/lib/datos/tipos";
 import { almacenEncargos, almacenErp, almacenPropuestas } from "@/lib/erp/datos";
 import { estadoVisible, NOMBRE_ESTADO_PROPUESTA, totalesPropuesta } from "@/lib/erp/propuestas";
+import { nombreDesafio } from "@/lib/erp/solicitud";
 import { COLOR_ESTADO } from "../../_componentes/estilos";
 import { fechaHoraChile, formatoUf, hoyChile } from "@/lib/erp/pipeline";
 import { NOMBRE_INTERACCION, TIPOS_INTERACCION, type Actividad, type TipoInteraccion } from "@/lib/erp/tipos";
@@ -41,6 +42,10 @@ function textoActividad(a: Actividad): string {
   if (a.tipo === "propuesta_rechazada") return `Rechazó en línea la propuesta N° ${d.numero}${d.motivo ? `: ${d.motivo}` : ""}`;
   if (a.tipo === "estado" && d.a) return `Cambió de etapa: ${NOMBRE_ESTADO[d.de!] ?? d.de} → ${NOMBRE_ESTADO[d.a]}`;
   if (a.tipo === "diagnostico") return "Completó un diagnóstico en línea";
+  if (a.tipo === "solicitud_web") {
+    const w = (a.detalle ?? {}) as { nombre?: string; desafio?: string; mensaje?: string | null };
+    return `Pidió una conversación desde la web (${w.nombre ?? ""}): ${nombreDesafio(w.desafio)}${w.mensaje ? `. «${w.mensaje}»` : ""}`;
+  }
   if (a.tipo === "creada") return `Empresa creada a mano${d.origen ? ` (origen: ${d.origen})` : ""}`;
   if ((TIPOS_INTERACCION as readonly string[]).includes(a.tipo)) return `${NOMBRE_INTERACCION[a.tipo as TipoInteraccion]}: ${d.texto ?? ""}`;
   return a.tipo;

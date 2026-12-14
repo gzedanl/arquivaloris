@@ -233,3 +233,48 @@ describe("ERP: encargos y cobranza", () => {
   });
 });
 
+
+describe("ERP: solicitudes del formulario de la landing", () => {
+  const llamar = (correo: string, empresa = "Web SpA", mensaje = "Queremos ordenar la caja") =>
+    db.query<{ empresa_id: string; nueva: boolean }>(
+      `select * from erp_solicitud_web('Carla Rojas', '${correo}', 'CFO', '${empresa}', 'margen-caja', 'margen_caja', '${mensaje}')`,
+    );
+
+  it("solo el servidor puede llamarla", async () => {
+    await expect(como(null, `select * from erp_solicitud_web('a','a@a.cl','c','E','integral','valorizacion','')`, "anon")).rejects.toThrow(/permission denied/);
+    await expect(como(U.equipo, `select * from erp_solicitud_web('a','a@a.cl','c','E','integral','valorizacion','')`)).rejects.toThrow(/permission denied/);
+  });
+
+  it("crea la oportunidad nueva con contacto, historial y una tarea para hoy", async () => {
+    const [r] = (await llamar("Carla@Web.cl")).rows;
+    expect(r.nueva).toBe(true);
+    const [e] = (await db.query<{ estado_comercial: string; origen: string; servicio_interes: string }>(
+      `select estado_comercial, origen, servicio_interes from empresas where id = '${r.empresa_id}'`,
+    )).rows;
+    expect(e).toEqual({ estado_comercial: "nuevo", origen: "landing", servicio_interes: "margen_caja" });
+    const c = (await db.query(`select correo, cargo from contactos where empresa_id = '${r.empresa_id}'`)).rows;
+    expect(c).toEqual([{ correo: "carla@web.cl", cargo: "CFO" }]);
+    const a = (await db.query<{ tipo: string }>(`select tipo from actividad_empresa where empresa_id = '${r.empresa_id}'`)).rows;
+    expect(a.map((x) => x.tipo)).toEqual(["solicitud_web"]);
+    const t = (await db.query<{ tipo: string; detalle: string }>(`select tipo, detalle from erp_tareas where empresa_id = '${r.empresa_id}'`)).rows;
+    expect(t).toEqual([{ tipo: "correo", detalle: "Queremos ordenar la caja" }]);
+  });
+
+  it("si el correo ya existe, se suma a la misma ficha sin duplicar la tarea abierta", async () => {
+    const [primera] = (await llamar("repite@web.cl")).rows;
+    const [segunda] = (await llamar("REPITE@web.cl", "Otro nombre SpA", "Segundo mensaje")).rows;
+    expect(segunda).toEqual({ empresa_id: primera.empresa_id, nueva: false });
+    const n = (await db.query<{ n: number }>(`select count(*)::int n from erp_tareas where empresa_id = '${primera.empresa_id}'`)).rows[0].n;
+    expect(n).toBe(1);
+    const s = (await db.query<{ n: number }>(`select count(*)::int n from actividad_empresa where empresa_id = '${primera.empresa_id}' and tipo = 'solicitud_web'`)).rows[0].n;
+    expect(s).toBe(2);
+  });
+
+  it("un prospecto descartado que vuelve a escribir vuelve a Nuevo", async () => {
+    const [r] = (await llamar("vuelve@web.cl")).rows;
+    await db.exec(`update empresas set estado_comercial = 'descartado', motivo_descarte = 'sin presupuesto' where id = '${r.empresa_id}'`);
+    await llamar("vuelve@web.cl");
+    const [e] = (await db.query(`select estado_comercial, motivo_descarte from empresas where id = '${r.empresa_id}'`)).rows;
+    expect(e).toEqual({ estado_comercial: "nuevo", motivo_descarte: null });
+  });
+});

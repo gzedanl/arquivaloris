@@ -6,6 +6,7 @@ import { almacenPropuestaPublicaMemoria, almacenPropuestasMemoria } from "./prop
 import { almacenPropuestaPublicaSupabase, almacenPropuestasSupabase } from "./propuestas-supabase";
 import { almacenEncargosMemoria } from "./encargos-memoria";
 import { almacenEncargosSupabase } from "./encargos-supabase";
+import { almacenSolicitudesMemoria, almacenSolicitudesSupabase, type AlmacenSolicitudes } from "./solicitudes";
 import type { AlmacenEncargos, AlmacenErp, AlmacenPropuestaPublica, AlmacenPropuestas } from "../tipos";
 
 export function almacenErp(): AlmacenErp {
@@ -27,4 +28,10 @@ export function almacenPropuestaPublica(): AlmacenPropuestaPublica {
 export function almacenEncargos(): AlmacenEncargos {
   exigirConfiguracion();
   return modoDemo ? almacenEncargosMemoria : almacenEncargosSupabase;
+}
+
+/** Solo para /api/contacto (formulario público de la landing), después de validar el formulario. */
+export function almacenSolicitudes(): AlmacenSolicitudes {
+  exigirConfiguracion();
+  return modoDemo ? almacenSolicitudesMemoria : almacenSolicitudesSupabase;
 }

@@ -2594,6 +2594,11 @@
               </div>
             </div>
 
+            <div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+              <label for="campo-sitio-web">No completar este campo</label>
+              <input type="text" id="campo-sitio-web" name="sitio_web" tabindex="-1" autocomplete="off" />
+            </div>
+
             <div class="form-actions">
               <button type="submit" class="btn btn--bright" style="width: 100%;">Solicitar conversación</button>
               <div class="form-feedback" id="form-feedback" role="status" aria-live="polite"></div>
@@ -2655,7 +2660,7 @@
     const ARQUIVALORIS_CONFIG = {
       // Canales de conversión y backend (dejar vacío si aún no está configurado)
       schedulingUrl: "https://calendar.app.google/K8Ly7DbQ4Lgwex1k9",        // Ej: "https://calendly.com/arquivaloris/conversacion"
-      formEndpointUrl: "",      // Ej: endpoint de CRM, Formspree, Make o webhook propio
+      formEndpointUrl: "/api/contacto",      // Crea la oportunidad en el pipeline del ERP (/erp)
       contactEmail: "",         // Ej: "contacto@arquivaloris.com"
       whatsappNumber: "56981372374",       // Ej: "569XXXXXXXX" (solo dígitos con código país)
       linkedinUrl: "",          // Ej: "https://www.linkedin.com/company/arquivaloris"
@@ -2915,7 +2920,7 @@
             fetch(ARQUIVALORIS_CONFIG.formEndpointUrl, {
               method: "POST",
               headers: { "Content-Type": "application/json", "Accept": "application/json" },
-              body: JSON.stringify({ nombre: nombre, empresa: empresa, cargo: cargo, correo: correo, desafio: desafio, mensaje: mensaje })
+              body: JSON.stringify({ nombre: nombre, empresa: empresa, cargo: cargo, correo: correo, desafio: desafio, mensaje: mensaje, sitio_web: document.getElementById("campo-sitio-web").value })
             })
               .then(function (res) {
                 if (!res.ok) throw new Error("Error de servidor");
