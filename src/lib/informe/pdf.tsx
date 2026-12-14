@@ -1,14 +1,14 @@
 import "server-only";
 import { Document, Page, Polygon, Rect, StyleSheet, Svg, Text, View, Circle, Line, renderToBuffer, G } from "@react-pdf/renderer";
 import { MARCA } from "@/lib/marca";
+import { LogotipoPdf } from "@/lib/informe/MarcaPdf";
 import { PILARES, TRIADAS, preguntaPorId, DATOS_BASICOS } from "@/lib/diagnostico/preguntas";
 import type { Respuestas, Resultado } from "@/lib/diagnostico/puntaje";
 import { geometriaRadar } from "@/lib/diagnostico/radar";
 
 const s = StyleSheet.create({
   pagina: { padding: 40, fontSize: 10, color: MARCA.tinta, fontFamily: "Helvetica", lineHeight: 1.4 },
-  cabecera: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", borderBottomWidth: 2, borderBottomColor: MARCA.acento, paddingBottom: 8, marginBottom: 18 },
-  marca: { fontSize: 18, fontFamily: "Helvetica-Bold", letterSpacing: 1 },
+  cabecera: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 2, borderBottomColor: MARCA.acento, paddingBottom: 8, marginBottom: 18 },
   pequeno: { fontSize: 8, color: MARCA.tintaSuave },
   h1: { fontSize: 16, fontFamily: "Helvetica-Bold", marginBottom: 4 },
   h2: { fontSize: 12, fontFamily: "Helvetica-Bold", marginTop: 16, marginBottom: 6 },
@@ -78,7 +78,7 @@ function Informe({ d }: { d: DatosInforme }) {
     <Document title={`Diagnóstico Arquivaloris · ${d.empresa}`} author="Arquivaloris">
       <Page size="A4" style={s.pagina}>
         <View style={s.cabecera}>
-          <Text style={s.marca}>ARQUIVALORIS</Text>
+          <LogotipoPdf />
           <Text style={s.pequeno}>Diagnóstico en línea · {fecha}</Text>
         </View>
 
@@ -137,7 +137,7 @@ function Informe({ d }: { d: DatosInforme }) {
 
       <Page size="A4" style={s.pagina}>
         <View style={s.cabecera} fixed>
-          <Text style={s.marca}>ARQUIVALORIS</Text>
+          <LogotipoPdf />
           <Text style={s.pequeno}>{d.empresa}</Text>
         </View>
         <Text style={s.h2}>Brechas detectadas</Text>
