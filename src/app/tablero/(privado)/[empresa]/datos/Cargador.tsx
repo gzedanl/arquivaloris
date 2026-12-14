@@ -81,7 +81,7 @@ export function Cargador({ empresaId, mapeos }: { empresaId: string; mapeos: Par
       }
       setEstado({ tipo: "progreso", texto: "Confirmando…" });
       const n = await confirmarCarga(empresaId, cargaId);
-      setEstado({ tipo: "ok", texto: `Listo: ${n} filas de ${NOMBRE_CARGA[tipo].toLowerCase()} cargadas. El tablero ya se recalculó.` });
+      setEstado({ tipo: "ok", texto: `Listo: ${n} filas cargadas (${NOMBRE_CARGA[tipo]}). El tablero ya se recalculó.` });
       setTabla(null);
       setArchivo(null);
       router.refresh();

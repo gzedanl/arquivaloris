@@ -5,7 +5,7 @@ Una sola plataforma con una ficha por empresa y tres módulos, según la propues
 | Módulo | Estado |
 | --- | --- |
 | **Diagnóstico en línea** (App 1) | Construido: cuestionario, puntaje, resultado, informe PDF, panel de prospectos |
-| Tablero de Margen y Caja (App 2) | Pendiente. Usará `empresas` y `miembros_empresa` |
+| **Tablero de Margen y Caja** (App 2) | Construido: cargas con mapeo, margen y costo de servir, cartera, caja 13 semanas, línea base, informe PDF, alertas |
 | Sala de inversionistas (App 3) | Pendiente |
 
 Stack: Next.js 16 (App Router) en Vercel + Supabase (Postgres y Auth). Informe PDF con `@react-pdf/renderer`; correo con Resend.
@@ -40,6 +40,36 @@ npm run typecheck
 | Informe PDF | `src/lib/informe/pdf.tsx` |
 
 **Borradores por validar:** las 8 preguntas de Caja, Riesgo y Evidencia (Fernando), las 7 de Dato, Flujo y Control (AXIS), la política de privacidad (abogado) y la regla de "calificado".
+
+## Tablero de Margen y Caja (App 2)
+
+Rutas: `/tablero` (lista), `/tablero/:empresa` con Resumen, Margen, Cartera, Caja 13 semanas, Línea base y metas, Datos y
+Supuestos; `/tablero/admin` (equipo: activar tableros, dar acceso a clientes, crear un tablero de ejemplo).
+En modo demostración aparece ya cargada la "Distribuidora Ejemplo SpA" (datos ficticios, `src/lib/tablero/ejemplo.ts`).
+
+| Qué | Archivo |
+| --- | --- |
+| Margen y costo de servir | `src/lib/tablero/calculos/margen.ts` |
+| Cartera, días de calle y orden de cobranza | `src/lib/tablero/calculos/cartera.ts` |
+| Caja a 13 semanas y escenarios | `src/lib/tablero/calculos/caja.ts` |
+| Conciliación con el SII | `src/lib/tablero/calculos/conciliacion.ts` |
+| Indicadores del programa y línea base | `src/lib/tablero/calculos/analisis.ts` |
+| Alertas | `src/lib/tablero/calculos/alertas.ts` y `src/app/api/tablero/alertas/route.ts` |
+| Columnas reconocidas en las planillas | `src/lib/tablero/importar/mapeo.ts` |
+| Supuestos por defecto | `src/lib/tablero/supuestos.ts` |
+| Informe mensual PDF | `src/lib/tablero/informe.tsx` |
+| Tablas y políticas de acceso | `supabase/migrations/20261214000000_tablero_margen_caja.sql` (todo con prefijo `tmc_`) |
+
+- **Datos:** ventas del ERP (detalle), cuentas por cobrar y por pagar, cartola y Registro de Compras y Ventas del SII, en
+  CSV o Excel. El navegador lee el archivo, el usuario confirma el mapeo de columnas (se recuerda para la próxima vez) y
+  el servidor valida y guarda por partes; `tmc_confirmar_carga` reemplaza el mismo tipo y período en una transacción.
+- **SII sin claves:** el cliente descarga el registro desde sii.cl y lo sube. No se guarda ninguna credencial
+  (decidido el 14-12-2026; la conexión automática queda para cuando se defina la custodia).
+- **Accesos:** el equipo ve todo; un cliente ve solo su empresa. Dueño y editor cargan datos, cambian supuestos y
+  registran compromisos; lector solo mira. La línea base y las metas las fija solo el equipo.
+- **Alertas:** Vercel Cron llama `/api/tablero/alertas` los lunes 8:00 (Chile) con `CRON_SECRET`; avisa una sola vez
+  cada cliente que pasa el umbral de atraso y cada semana con caja negativa.
+- Pruebas: `tests/tablero-calculos.test.ts` y `tests/tablero-rls.test.ts`.
 
 ## Puntaje
 

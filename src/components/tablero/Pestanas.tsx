@@ -30,7 +30,7 @@ export function Pestanas() {
             className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm ${activa ? "border-acento font-medium text-tinta" : "border-transparent text-tinta-suave hover:text-tinta"}`}
           >
             {p.nombre}
-            <span className="ml-1.5 hidden text-[10px] uppercase tracking-wider text-tinta-suave/70 lg:inline">{p.para}</span>
+            <span className="ml-1.5 hidden text-[10px] uppercase tracking-wider text-tinta-suave/70 2xl:inline">{p.para}</span>
           </Link>
         );
       })}

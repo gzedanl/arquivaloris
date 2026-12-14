@@ -2,7 +2,7 @@
  * Alertas semanales: clientes que pasaron a 60 días de atraso y semanas con caja negativa.
  * Cada alerta tiene una clave para no repetirla en el correo de la semana siguiente.
  */
-import { diasEntre } from "../fechas";
+import { diasEntre, fechaCorta } from "../fechas";
 import type { Supuestos } from "../supuestos";
 import type { DatosTablero } from "../tipos";
 import type { ProyeccionCaja } from "./caja";
@@ -54,7 +54,7 @@ export function calcularAlertas(
       clave: `caja:${corte}`,
       tipo: "caja_negativa",
       titulo: `Caja negativa en la semana ${w.n}`,
-      detalle: `En el escenario base el saldo queda bajo cero la semana del ${w.desde} al ${w.hasta}.`,
+      detalle: `En el escenario base el saldo queda bajo cero la semana del ${fechaCorta(w.desde)} al ${fechaCorta(w.hasta)}.`,
       monto: w.saldoFinal,
     });
   } else if (b.primeraBajoMinimo !== null && s.caja.saldoMinimo > 0) {
@@ -63,7 +63,7 @@ export function calcularAlertas(
       clave: `minimo:${corte}`,
       tipo: "caja_bajo_minimo",
       titulo: `Caja bajo el mínimo en la semana ${w.n}`,
-      detalle: `En el escenario base el saldo baja del mínimo definido la semana del ${w.desde} al ${w.hasta}.`,
+      detalle: `En el escenario base el saldo baja del mínimo definido la semana del ${fechaCorta(w.desde)} al ${fechaCorta(w.hasta)}.`,
       monto: w.saldoFinal,
     });
   }

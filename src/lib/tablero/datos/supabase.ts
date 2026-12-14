@@ -1,4 +1,5 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { clienteServicio, clienteUsuario } from "@/lib/supabase/clientes";
 import { entorno } from "@/lib/entorno";
 import { EMPRESA_EJEMPLO, corteEjemplo, generarEjemplo } from "../ejemplo";
@@ -7,7 +8,7 @@ import type { Carga, Compromiso, DatosTablero, DocumentoSii, Indicadores, LineaB
 import { FILAS_POR_ENVIO } from "../importar/esquemas";
 import type { AlmacenTablero, FichaTablero, Miembro } from "./tipos";
 
-type Sb = Awaited<ReturnType<typeof clienteUsuario>>;
+type Sb = SupabaseClient;
 
 function fallar(contexto: string, error: { message: string } | null): never {
   throw new Error(`${contexto}: ${error?.message ?? "error desconocido"}`);
@@ -40,6 +41,44 @@ async function todas<T>(sb: Sb, tabla: string, columnas: string, empresaId: stri
 }
 
 const n = (x: unknown) => Number(x ?? 0);
+
+/** Lee todos los datos confirmados de una empresa con el cliente dado (sesión del usuario o servicio). */
+export async function leerDatos(sb: Sb, empresaId: string): Promise<DatosTablero> {
+  type R = Record<string, unknown>;
+  const [ventas, cobros, pagos, banco, sii, comp] = await Promise.all([
+    todas<R>(sb, "tmc_ventas", "id, fecha, documento, cliente_codigo, cliente_nombre, producto, ruta, vendedor, cantidad, venta_neta, costo, descuento", empresaId),
+    todas<R>(sb, "tmc_cobros", "id, documento, cliente_codigo, cliente_nombre, emision, vencimiento, monto, saldo, fecha_pago", empresaId),
+    todas<R>(sb, "tmc_pagos", "id, documento, proveedor, emision, vencimiento, saldo", empresaId),
+    todas<R>(sb, "tmc_banco", "id, fecha, descripcion, monto, saldo, cuenta", empresaId),
+    todas<R>(sb, "tmc_sii", "id, libro, tipo_doc, folio, rut, razon_social, fecha, exento, neto, iva, total", empresaId),
+    sb.from("tmc_compromisos").select("id, cliente_codigo, cliente_nombre, monto, fecha, nota, cumplido, created_at").eq("empresa_id", empresaId).order("fecha"),
+  ]);
+  const d: DatosTablero = {
+    ventas: ventas.map((r) => ({
+      fecha: r.fecha as string, documento: r.documento as string, clienteCodigo: r.cliente_codigo as string, clienteNombre: r.cliente_nombre as string,
+      producto: r.producto as string, ruta: (r.ruta as string) ?? null, vendedor: (r.vendedor as string) ?? null, cantidad: n(r.cantidad),
+      ventaNeta: n(r.venta_neta), costo: n(r.costo), descuento: n(r.descuento),
+    })),
+    cobros: cobros.map((r) => ({
+      documento: r.documento as string, clienteCodigo: r.cliente_codigo as string, clienteNombre: r.cliente_nombre as string,
+      emision: r.emision as string, vencimiento: r.vencimiento as string, monto: n(r.monto), saldo: n(r.saldo), fechaPago: (r.fecha_pago as string) ?? null,
+    })),
+    pagos: pagos.map((r) => ({ documento: r.documento as string, proveedor: r.proveedor as string, emision: (r.emision as string) ?? null, vencimiento: r.vencimiento as string, saldo: n(r.saldo) })),
+    banco: banco.map((r) => ({ fecha: r.fecha as string, descripcion: r.descripcion as string, monto: n(r.monto), saldo: r.saldo === null ? null : n(r.saldo), cuenta: (r.cuenta as string) ?? null })),
+    sii: sii.map((r) => ({
+      libro: r.libro as DocumentoSii["libro"], tipoDoc: n(r.tipo_doc), folio: r.folio as string, rut: r.rut as string, razonSocial: r.razon_social as string,
+      fecha: r.fecha as string, exento: n(r.exento), neto: n(r.neto), iva: n(r.iva), total: n(r.total),
+    })),
+    compromisos: (comp.data ?? []).map(
+      (r): Compromiso => ({
+        id: r.id, clienteCodigo: r.cliente_codigo, clienteNombre: r.cliente_nombre, monto: n(r.monto), fecha: r.fecha, nota: r.nota,
+        cumplido: r.cumplido, autor: null, createdAt: r.created_at,
+      }),
+    ),
+  };
+  return d;
+}
+
 
 /** Convierte filas del navegador (camelCase) a columnas de la tabla. */
 function aFilasTabla(tipo: TipoCarga, empresaId: string, cargaId: string, filas: unknown[]) {
@@ -123,40 +162,7 @@ export const almacenTableroSupabase: AlmacenTablero = {
   },
 
   async datos(empresaId) {
-    const sb = await clienteUsuario();
-    type R = Record<string, unknown>;
-    const [ventas, cobros, pagos, banco, sii, comp] = await Promise.all([
-      todas<R>(sb, "tmc_ventas", "id, fecha, documento, cliente_codigo, cliente_nombre, producto, ruta, vendedor, cantidad, venta_neta, costo, descuento", empresaId),
-      todas<R>(sb, "tmc_cobros", "id, documento, cliente_codigo, cliente_nombre, emision, vencimiento, monto, saldo, fecha_pago", empresaId),
-      todas<R>(sb, "tmc_pagos", "id, documento, proveedor, emision, vencimiento, saldo", empresaId),
-      todas<R>(sb, "tmc_banco", "id, fecha, descripcion, monto, saldo, cuenta", empresaId),
-      todas<R>(sb, "tmc_sii", "id, libro, tipo_doc, folio, rut, razon_social, fecha, exento, neto, iva, total", empresaId),
-      sb.from("tmc_compromisos").select("id, cliente_codigo, cliente_nombre, monto, fecha, nota, cumplido, created_at").eq("empresa_id", empresaId).order("fecha"),
-    ]);
-    const d: DatosTablero = {
-      ventas: ventas.map((r) => ({
-        fecha: r.fecha as string, documento: r.documento as string, clienteCodigo: r.cliente_codigo as string, clienteNombre: r.cliente_nombre as string,
-        producto: r.producto as string, ruta: (r.ruta as string) ?? null, vendedor: (r.vendedor as string) ?? null, cantidad: n(r.cantidad),
-        ventaNeta: n(r.venta_neta), costo: n(r.costo), descuento: n(r.descuento),
-      })),
-      cobros: cobros.map((r) => ({
-        documento: r.documento as string, clienteCodigo: r.cliente_codigo as string, clienteNombre: r.cliente_nombre as string,
-        emision: r.emision as string, vencimiento: r.vencimiento as string, monto: n(r.monto), saldo: n(r.saldo), fechaPago: (r.fecha_pago as string) ?? null,
-      })),
-      pagos: pagos.map((r) => ({ documento: r.documento as string, proveedor: r.proveedor as string, emision: (r.emision as string) ?? null, vencimiento: r.vencimiento as string, saldo: n(r.saldo) })),
-      banco: banco.map((r) => ({ fecha: r.fecha as string, descripcion: r.descripcion as string, monto: n(r.monto), saldo: r.saldo === null ? null : n(r.saldo), cuenta: (r.cuenta as string) ?? null })),
-      sii: sii.map((r) => ({
-        libro: r.libro as DocumentoSii["libro"], tipoDoc: n(r.tipo_doc), folio: r.folio as string, rut: r.rut as string, razonSocial: r.razon_social as string,
-        fecha: r.fecha as string, exento: n(r.exento), neto: n(r.neto), iva: n(r.iva), total: n(r.total),
-      })),
-      compromisos: (comp.data ?? []).map(
-        (r): Compromiso => ({
-          id: r.id, clienteCodigo: r.cliente_codigo, clienteNombre: r.cliente_nombre, monto: n(r.monto), fecha: r.fecha, nota: r.nota,
-          cumplido: r.cumplido, autor: null, createdAt: r.created_at,
-        }),
-      ),
-    };
-    return d;
+    return leerDatos(await clienteUsuario(), empresaId);
   },
 
   async lineaBase(empresaId) {

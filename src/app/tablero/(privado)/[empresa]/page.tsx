@@ -46,7 +46,7 @@ async function Contenido({ params }: { params: Promise<{ empresa: string }> }) {
   const alertas = calcularAlertas(datos, ficha.supuestos, a.corte, a.caja);
   const p = periodo("ultimo", a.corte);
   const clientes = margenPor(a.lineas.filter((l) => l.fecha >= p.desde && l.fecha <= p.hasta), "cliente");
-  const negativos = clientes.filter((c) => c.margenContribucion < 0);
+  const negativos = clientes.filter((c) => c.margenContribucion < 0).sort((x, y) => x.margenContribucion - y.margenContribucion);
   const cb = a.caja.base;
   const ce = a.caja.estresado;
   const ultimaConciliacion = a.conciliacion[a.conciliacion.length - 1];

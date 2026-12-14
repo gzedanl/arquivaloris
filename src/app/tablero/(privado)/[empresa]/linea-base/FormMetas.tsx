@@ -4,14 +4,14 @@ import { useActionState } from "react";
 import { guardarMetas } from "@/app/tablero/acciones";
 import type { Metas } from "@/lib/tablero/tipos";
 
-const pctTxt = (n: number | undefined) => (n === undefined ? "" : String(Math.round(n * 1000) / 10).replace(".", ","));
+const pctTxt = (n: number | null | undefined) => (n === undefined || n === null ? "" : String(Math.round(n * 1000) / 10).replace(".", ","));
 
 export function FormMetas({ empresaId, metas }: { empresaId: string; metas: Metas }) {
   const [estado, accion, pendiente] = useActionState(guardarMetas.bind(null, empresaId), null);
   const campos = [
-    { k: "diasCalle", nombre: "Días de calle", sufijo: "días", valor: metas.diasCalle === undefined ? "" : String(metas.diasCalle) },
+    { k: "diasCalle", nombre: "Días de calle", sufijo: "días", valor: metas.diasCalle == null ? "" : String(metas.diasCalle) },
     { k: "carteraVencida30", nombre: "Cartera vencida a más de 30 días", sufijo: "%", valor: pctTxt(metas.carteraVencida30) },
-    { k: "montoRecuperado", nombre: "Monto recuperado al mes", sufijo: "$", valor: metas.montoRecuperado === undefined ? "" : String(metas.montoRecuperado) },
+    { k: "montoRecuperado", nombre: "Monto recuperado al mes", sufijo: "$", valor: metas.montoRecuperado == null ? "" : String(metas.montoRecuperado) },
     { k: "margenContribucion", nombre: "Margen de contribución", sufijo: "%", valor: pctTxt(metas.margenContribucion) },
   ];
   return (

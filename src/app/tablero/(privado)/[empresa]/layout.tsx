@@ -11,7 +11,9 @@ export default function LayoutEmpresa({ children, params }: LayoutProps<"/tabler
         <Suspense fallback={<div className="h-16" />}>
           <Encabezado params={params} />
         </Suspense>
-        <Pestanas />
+        <Suspense fallback={<div className="h-9" />}>
+          <Pestanas />
+        </Suspense>
       </div>
       {children}
     </div>

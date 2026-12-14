@@ -14,7 +14,7 @@ const NOMBRE = { base: "Base", estresado: "Estresado" };
 const compacto = (n: number) => {
   const a = Math.abs(n);
   const s = a >= 1e6 ? `${(a / 1e6).toFixed(a >= 1e8 ? 0 : 1).replace(".", ",")} M` : a >= 1e3 ? `${Math.round(a / 1e3)} mil` : `${Math.round(a)}`;
-  return `${n < 0 ? "−" : ""}$${s}`;
+  return `${n < 0 ? "-" : ""}$${s}`;
 };
 
 /** Ticks redondos que cubren el rango. */
@@ -24,7 +24,8 @@ function ticks(min: number, max: number) {
   const mag = 10 ** Math.floor(Math.log10(paso0));
   const paso = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((p) => p >= paso0)!;
   const r: number[] = [];
-  for (let v = Math.floor(min / paso) * paso; v <= max + paso * 0.01; v += paso) r.push(v);
+  const tope = Math.ceil(max / paso) * paso;
+  for (let v = Math.floor(min / paso) * paso; v <= tope + paso * 0.01; v += paso) r.push(v);
   return r;
 }
 
@@ -34,8 +35,8 @@ function ticks(min: number, max: number) {
  */
 export function GraficoCaja({ puntos, minimo, alto = 260 }: { puntos: PuntoCaja[]; minimo: number; alto?: number }) {
   const [hover, setHover] = useState<number | null>(null);
-  const ancho = 720;
-  const m = { izq: 64, der: 84, arr: 16, aba: 28 };
+  const ancho = 1100;
+  const m = { izq: 70, der: 150, arr: 16, aba: 28 };
   const valores = puntos.flatMap((p) => [p.base, p.estresado]).concat([0, minimo]);
   const t = ticks(Math.min(...valores), Math.max(...valores));
   const yMin = t[0];
@@ -126,7 +127,7 @@ export function GraficoCaja({ puntos, minimo, alto = 260 }: { puntos: PuntoCaja[
         {hover !== null && (
           <div
             className="pointer-events-none absolute top-2 rounded-md border border-borde bg-white px-3 py-2 text-xs shadow-sm"
-            style={{ left: `${Math.min(70, (x(hover) / ancho) * 100)}%` }}
+            style={{ left: `${Math.min(70, (x(hover) / ancho) * 100 + 1)}%` }}
           >
             <p className="font-medium text-tinta">{puntos[hover].etiqueta}</p>
             {(["base", "estresado"] as const).map((k) => (
