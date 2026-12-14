@@ -162,7 +162,7 @@ async function Contenido({ params }: { params: PageProps<"/panel/prospectos/[id]
           {p.actividad.map((a, i) => {
             const d = a.detalle as { de?: EstadoComercial; a?: EstadoComercial } | null;
             const texto =
-              a.tipo === "estado" && d?.a ? `Estado: ${NOMBRE_ESTADO[d.de!] ?? d.de} → ${NOMBRE_ESTADO[d.a]}` : a.tipo === "diagnostico" ? "Completó un diagnóstico" : a.tipo;
+              a.tipo === "estado" && d?.a ? `Estado: ${NOMBRE_ESTADO[d.de!] ?? d.de} → ${NOMBRE_ESTADO[d.a]}` : a.tipo === "diagnostico" ? "Completó un diagnóstico" : a.tipo === "solicitud_web" ? "Pidió una conversación desde la web" : a.tipo;
             return (
               <li key={i}>
                 {fecha(a.fecha)} · {texto}
