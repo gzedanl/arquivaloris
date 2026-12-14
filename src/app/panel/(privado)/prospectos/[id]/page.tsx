@@ -46,7 +46,12 @@ async function Contenido({ params }: { params: PageProps<"/panel/prospectos/[id]
             {p.rubro} · Ventas {ventas} · {clientes} clientes{p.sistema ? ` · Sistema: ${p.sistema}` : ""}
           </p>
         </div>
-        <SelectorEstado empresaId={p.empresaId} estado={p.estado} />
+        <div className="flex items-center gap-3">
+          <Link href={`/erp/empresas/${p.empresaId}`} className="text-sm underline">
+            Abrir en el ERP
+          </Link>
+          <SelectorEstado empresaId={p.empresaId} estado={p.estado} />
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">

@@ -7,6 +7,7 @@ Una sola plataforma con una ficha por empresa y tres módulos, según la propues
 | **Diagnóstico en línea** (App 1) | Construido: cuestionario, puntaje, resultado, informe PDF, panel de prospectos |
 | **Tablero de Margen y Caja** (App 2) | Construido: cargas con mapeo, margen y costo de servir, cartera, caja 13 semanas, línea base, informe PDF, alertas |
 | **Sala de inversionistas** (App 3) | Construido: checklist de evidencia, documentos con versiones, semáforo, modelo financiero, inversionistas con acuerdo de confidencialidad, visor con marca de agua y registro de vistas, ronda y fee de éxito, preguntas y respuestas. Ver [Sala de inversionistas](#sala-de-inversionistas) |
+| **ERP de la consultora** | Construido: pipeline comercial, tareas, agenda, propuestas con aceptación en línea, encargos con horas y cobranza con fee de éxito. Ver [ERP](#erp-de-la-consultora) |
 
 Stack: Next.js 16 (App Router) en Vercel + Supabase (Postgres y Auth). Informe PDF con `@react-pdf/renderer`; correo con Resend.
 
@@ -159,3 +160,43 @@ npx supabase db reset         # aplica las migraciones
 # copiar API URL, Publishable key y Secret key en .env.local
 npm run dev
 ```
+
+## ERP de la consultora
+
+Operación interna de Arquivaloris, adaptada del ERP de AXIS (Vantra) con solo lo que usa una consultora. Vive en `/erp`,
+con el mismo ingreso del equipo que el panel, y trabaja sobre la misma ficha de empresa que el Diagnóstico, el Tablero y la Sala.
+
+| Fase | Contenido | Estado |
+| --- | --- | --- |
+| 1. CRM | Pipeline por etapa con valor estimado y ponderado, empresas creadas a mano, responsable, contactos, historial de interacciones, tareas y agenda | Construida |
+| 2. Propuestas | Plantillas por servicio, cotizador (costo, piso y techo por valor), pago único, mensualidad y fee de éxito, enlace con aceptación en línea y PDF | Construida |
+| 3. Encargos y cobranza | Encargo desde la propuesta aceptada con sus cobros agendados, hitos, horas por consultor, cobranza con folio del SII y fee de éxito desde la ronda de la Sala | Construida |
+
+Rutas: `/erp` (pipeline; `?ver=mias` solo las propias), `/erp/empresas/nueva`, `/erp/empresas/:id` (ficha), `/erp/tareas`, `/erp/agenda`,
+`/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/ajustes` (parámetros del cotizador) y,
+para el cliente, `/propuesta/:id?t=…`.
+
+| Qué | Archivo |
+| --- | --- |
+| Probabilidad por etapa, plazos de tareas y hora de Chile | `src/lib/erp/pipeline.ts` |
+| Servicios que se pueden marcar como interés | `src/lib/erp/tipos.ts` (`SERVICIOS`) |
+| Cotizador, totales y plantillas por servicio | `src/lib/erp/propuestas.ts` |
+| PDF de la propuesta | `src/lib/erp/pdf.tsx` |
+| Plan de cobros, vencidos, resumen y fee de éxito | `src/lib/erp/cobranza.ts` |
+| Tablas y políticas de acceso | `supabase/migrations/20261215000000_erp_crm.sql` y `20261216000000_erp_propuestas.sql` (prefijo `erp_`) |
+
+- **Accesos:** todo el ERP es solo para el equipo. Los clientes con acceso a su Tablero o Sala no ven tareas, citas, contactos
+  ni datos comerciales, y no pueden cambiarlos.
+- Las etapas son las mismas de `empresas.estado_comercial`: mover una empresa en el ERP la mueve también en el panel de prospectos.
+- Al registrar el resultado de una reunión, queda también en el historial de la empresa.
+- **Propuestas:** se arman desde la plantilla del servicio; el cotizador es solo referencia interna. Al enviarla se genera un
+  enlace con token (se guarda solo su hash, igual que el informe del diagnóstico) válido por los días de `/erp/ajustes`; se
+  muestra una sola vez y, si se pierde, se genera otro que invalida el anterior. Una propuesta enviada no se edita: se vuelve a
+  borrador (el enlace deja de servir) o se duplica. Al aceptarla en línea, el cliente deja nombre, RUT y cargo, la empresa pasa a
+  "Cliente" y el equipo recibe un correo.
+- **Encargos y cobranza:** al abrir el encargo de una propuesta aceptada se agendan sus cobros (pagos únicos al inicio y una
+  cuota por mes de cada mensualidad), los pagos únicos quedan como hitos y las horas del cotizador como presupuesto. Cada
+  integrante registra sus horas (solo puede borrar las suyas). La factura se emite en el SII y aquí se anota el folio; un cobro
+  facturado no cambia de monto (se anula y se crea otro). El fee de éxito se calcula sobre lo cerrado (etapa "cierre") en la
+  ronda de la sala vinculada, en la moneda de la sala, descontando lo ya agendado.
+- Pruebas: `tests/erp-pipeline.test.ts`, `tests/erp-propuestas.test.ts`, `tests/erp-cobranza.test.ts` y `tests/erp-rls.test.ts`.
