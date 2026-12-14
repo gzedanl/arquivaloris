@@ -16,5 +16,9 @@ export async function GET(req: NextRequest) {
       ? await sb.auth.verifyOtp({ token_hash: tokenHash, type: tipo })
       : { error: new Error("enlace incompleto") };
 
-  return NextResponse.redirect(new URL(error ? "/panel/ingresar?error=enlace" : "/panel", url.origin));
+  // Destino después de entrar: solo rutas internas conocidas (evita redirecciones abiertas)
+  const siguiente = url.searchParams.get("next") ?? "";
+  const destino = /^\/(panel|sala)(\/[A-Za-z0-9/_-]*)?$/.test(siguiente) ? siguiente : "/panel";
+  const ingreso = destino.startsWith("/sala") ? "/sala/ingresar" : "/panel/ingresar";
+  return NextResponse.redirect(new URL(error ? `${ingreso}?error=enlace` : destino, url.origin));
 }

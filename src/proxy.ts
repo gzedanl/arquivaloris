@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Refresca la sesión de Supabase en las rutas del panel. No autoriza: la autorización
+ * Refresca la sesión de Supabase en las rutas del panel y de la sala. No autoriza: la autorización
  * ocurre en el servidor (exigirEquipo) y en las políticas de acceso de la base de datos.
  */
 export async function proxy(request: NextRequest) {
@@ -25,4 +25,4 @@ export async function proxy(request: NextRequest) {
   return respuesta;
 }
 
-export const config = { matcher: ["/panel/:path*"] };
+export const config = { matcher: ["/panel/:path*", "/sala/:path*", "/api/sala/:path*"] };

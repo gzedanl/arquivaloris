@@ -1,0 +1,125 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { Cargando } from "@/components/Cargando";
+import { esEquipo, exigirUsuario } from "@/lib/sala/acceso";
+import { listarEmpresas, listarSalas, misInvitaciones } from "@/lib/sala/datos";
+import { crearSala } from "./acciones";
+import { FormAccion, claseCampo, claseEtiqueta } from "./_componentes/Formularios";
+import { EstadoSala } from "./_componentes/Insignias";
+
+export default function Salas() {
+  return (
+    <div className="space-y-8">
+      <h1 className="font-serif text-3xl">Salas de inversionistas</h1>
+      <Suspense fallback={<Cargando />}>
+        <Contenido />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Contenido() {
+  const yo = await exigirUsuario();
+  const [equipo, salas, invitaciones] = await Promise.all([esEquipo(yo.id), listarSalas(), misInvitaciones()]);
+  const empresas = equipo ? await listarEmpresas() : [];
+
+  return (
+    <>
+      {salas.length > 0 && (
+        <section className="overflow-x-auto rounded-lg border border-borde bg-white">
+          <table className="w-full text-sm">
+            <thead className="border-b border-borde text-left text-xs uppercase tracking-wider text-tinta-suave">
+              <tr>
+                <th className="px-4 py-3">Sala</th>
+                <th className="px-4 py-3">Empresa</th>
+                <th className="px-4 py-3">Estado</th>
+                <th className="px-4 py-3">Creada</th>
+              </tr>
+            </thead>
+            <tbody>
+              {salas.map((s) => (
+                <tr key={s.id} className="border-b border-borde last:border-0">
+                  <td className="px-4 py-3">
+                    <Link href={`/sala/${s.id}`} className="font-medium underline-offset-2 hover:underline">
+                      {s.nombre}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3">{s.empresa}</td>
+                  <td className="px-4 py-3">
+                    <EstadoSala estado={s.estado} />
+                  </td>
+                  <td className="px-4 py-3 text-tinta-suave">{new Date(s.createdAt).toLocaleDateString("es-CL")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {invitaciones.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-sm font-medium uppercase tracking-wider text-tinta-suave">Salas a las que te invitaron</h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {invitaciones.map((i) => (
+              <li key={i.salaId} className="rounded-lg border border-borde bg-white p-4">
+                <Link href={`/sala/${i.salaId}/inversionista`} className="font-serif text-xl hover:underline">
+                  {i.empresa}
+                </Link>
+                <p className="text-sm text-tinta-suave">{i.sala}</p>
+                {!i.ndaAceptado && <p className="mt-2 text-xs text-acento">Falta aceptar el acuerdo de confidencialidad</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {salas.length === 0 && invitaciones.length === 0 && !equipo && (
+        <p className="rounded-lg border border-borde bg-white p-6 text-sm text-tinta-suave">
+          No tienes salas disponibles. Si te invitaron, puede que la sala aún no esté abierta o que tu acceso esté pausado.
+        </p>
+      )}
+
+      {equipo && (
+        <section className="rounded-lg border border-borde bg-white p-5">
+          <h2 className="font-serif text-xl">Nueva sala</h2>
+          <p className="mt-1 text-sm text-tinta-suave">
+            Una sala por ronda. Se crea con las carpetas por tema, el checklist de evidencia y los lugares fijos del Informe de
+            Valorización, la Hoja de Ruta y el modelo financiero.
+          </p>
+          {empresas.length === 0 ? (
+            <p className="mt-4 text-sm">Primero debe existir la ficha de la empresa (desde el diagnóstico o el panel).</p>
+          ) : (
+            <FormAccion accion={crearSala} boton="Crear sala" className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className={claseEtiqueta}>
+                Empresa
+                <select name="empresaId" required className={claseCampo}>
+                  {empresas.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={claseEtiqueta}>
+                Nombre de la sala
+                <input name="nombre" required maxLength={200} placeholder="Ronda semilla 2027" className={claseCampo} />
+              </label>
+              <label className={claseEtiqueta}>
+                Moneda
+                <select name="moneda" className={claseCampo}>
+                  <option value="CLP">CLP</option>
+                  <option value="UF">UF</option>
+                  <option value="USD">USD</option>
+                </select>
+              </label>
+              <label className={claseEtiqueta}>
+                Meta de la ronda
+                <input name="meta" inputMode="decimal" placeholder="60000000" className={claseCampo} />
+              </label>
+            </FormAccion>
+          )}
+        </section>
+      )}
+    </>
+  );
+}

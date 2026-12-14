@@ -657,3 +657,17 @@ grant execute on function public.sala_usuario_por_correo(text) to service_role;
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('sala', 'sala', false, 52428800)
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;
+
+-- Salas a las que el usuario está invitado como inversionista (sin datos de la ronda)
+create or replace function public.sala_mis_invitaciones()
+returns table (sala_id uuid, sala_nombre text, empresa_nombre text, nda_aceptado boolean)
+language sql stable security definer set search_path = '' as $$
+  select s.id, s.nombre, e.nombre, (i.nda_aceptado_at is not null and i.nda_version = s.nda_version)
+  from public.sala_inversionistas i
+  join public.salas s on s.id = i.sala_id
+  join public.empresas e on e.id = s.empresa_id
+  where i.user_id = auth.uid() and i.user_id is not null and i.acceso_activo and s.estado = 'abierta'
+  order by s.created_at desc;
+$$;
+revoke execute on function public.sala_mis_invitaciones() from public, anon;
+grant execute on function public.sala_mis_invitaciones() to authenticated;
