@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Cabecera } from "@/components/Marca";
+import { Cabecera, Isotipo } from "@/components/Marca";
 import { FormIngreso } from "./FormIngreso";
 
 export default function Ingresar({ searchParams }: PageProps<"/panel/ingresar">) {
@@ -7,6 +7,7 @@ export default function Ingresar({ searchParams }: PageProps<"/panel/ingresar">)
     <>
       <Cabecera />
       <main className="mx-auto w-full max-w-sm px-5 py-16">
+        <Isotipo className="mb-6 h-14 w-auto" />
         <h1 className="font-serif text-2xl">Panel de prospectos</h1>
         <p className="mt-1 text-sm text-tinta-suave">Solo para el equipo de Arquivaloris.</p>
         <Suspense>

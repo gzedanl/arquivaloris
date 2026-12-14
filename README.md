@@ -36,7 +36,7 @@ npm run typecheck
 | Fórmula, recomendaciones y "calificado" | `src/lib/diagnostico/puntaje.ts` |
 | Pesos y umbrales | En el panel, `/panel/ajustes` (solo administradores) |
 | Texto de consentimiento | `src/lib/diagnostico/consentimiento.ts` |
-| Colores de marca | `src/lib/marca.ts` y `src/app/globals.css` |
+| Colores, isotipo y fondo | `src/lib/marca.ts` y `src/app/globals.css` (logo web: `src/components/Isotipo.tsx`; logo PDF: `src/lib/informe/MarcaPdf.tsx`; favicon: `src/app/icon.svg`) |
 | Informe PDF | `src/lib/informe/pdf.tsx` |
 
 **Borradores por validar:** las 8 preguntas de Caja, Riesgo y Evidencia (Fernando), las 7 de Dato, Flujo y Control (AXIS), la política de privacidad (abogado) y la regla de "calificado".

@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { Logotipo } from "@/components/Isotipo";
+
+export { Isotipo, Logotipo } from "@/components/Isotipo";
 
 export function Cabecera({ derecha }: { derecha?: React.ReactNode }) {
   return (
-    <header className="border-b border-borde bg-white/70 backdrop-blur">
+    <header className="border-b border-borde bg-white/80 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-        <Link href="/" className="font-serif text-xl font-semibold tracking-wide text-tinta">
-          ARQUIVALORIS
+        <Link href="/" aria-label="Arquivaloris, inicio">
+          <Logotipo />
         </Link>
         {derecha}
       </div>
