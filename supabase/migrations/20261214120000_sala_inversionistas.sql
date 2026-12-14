@@ -308,6 +308,10 @@ begin
     perform privado.registrar_sala(v_sala, tg_table_name || '.alta', jsonb_build_object('id', new.id));
     return new;
   elsif tg_op = 'DELETE' then
+    -- Al borrar la sala completa (solo por SQL) el registro se va con ella
+    if tg_table_name = 'salas' or not exists (select 1 from public.salas where id = v_sala) then
+      return old;
+    end if;
     perform privado.registrar_sala(v_sala, tg_table_name || '.baja', to_jsonb(old));
     return old;
   end if;

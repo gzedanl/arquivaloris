@@ -20,7 +20,7 @@ export function VisorPdf({ versionId }: { versionId: string }) {
   useEffect(() => {
     let cancelado = false;
     let latido: ReturnType<typeof setInterval> | undefined;
-    let documento: { destroy: () => Promise<void> } | undefined;
+    let documento: { destroy: () => unknown } | undefined;
 
     (async () => {
       try {
@@ -35,8 +35,9 @@ export function VisorPdf({ versionId }: { versionId: string }) {
         pdfjs.GlobalWorkerOptions.workerPort = new Worker(new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url), {
           type: "module",
         });
-        const pdf = await pdfjs.getDocument({ data: datos, isEvalSupported: false }).promise;
-        documento = pdf;
+        const tarea = pdfjs.getDocument({ data: datos });
+        documento = tarea;
+        const pdf = await tarea.promise;
         if (cancelado) return;
         setEstado({ cargando: false, error: null, paginas: pdf.numPages });
 

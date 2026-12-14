@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Cabecera } from "@/components/Marca";
 import { supabaseConfigurado } from "@/lib/entorno";
@@ -40,6 +41,7 @@ export default function LayoutSala({ children }: LayoutProps<"/sala">) {
 }
 
 async function Usuario() {
+  await connection();
   if (!supabaseConfigurado) return null;
   // No exige sesión: la página de ingreso también usa este diseño
   const sb = await clienteUsuario();

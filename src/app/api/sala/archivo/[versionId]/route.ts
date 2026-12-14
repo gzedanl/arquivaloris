@@ -14,7 +14,13 @@ import { clienteServicio, clienteUsuario } from "@/lib/supabase/clientes";
  *   ?modo=descargar  equipo y cliente: el original; inversionista: solo si tiene descarga habilitada,
  *                    y los PDF salen con marca de agua
  */
-const sinCache = { "Cache-Control": "private, no-store, max-age=0", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex" };
+const sinCache = {
+  "Cache-Control": "private, no-store, max-age=0",
+  "X-Content-Type-Options": "nosniff",
+  "X-Robots-Tag": "noindex",
+  // Si alguien abre el archivo directo en el navegador, no corre ningún script incrustado
+  "Content-Security-Policy": "sandbox; default-src 'none'",
+};
 const error = (status: number, mensaje: string) => NextResponse.json({ error: mensaje }, { status, headers: sinCache });
 
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/sala/archivo/[versionId]">) {

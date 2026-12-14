@@ -74,9 +74,9 @@ async function editor(salaId: string) {
   return ctx;
 }
 
-function ok<T>(r: { data: T; error: { message: string } | null }): T {
+function ok<T>(r: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (r.error) throw new Error(r.error.message);
-  return r.data;
+  return r.data as NonNullable<T>;
 }
 
 // ---------------------------------------------------------------------------

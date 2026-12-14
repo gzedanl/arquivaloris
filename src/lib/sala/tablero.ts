@@ -7,6 +7,7 @@ import type { Indicador } from "./modelo";
  * indicadores (con la sesión del usuario, para que apliquen las políticas por empresa) y devolverlos
  * con los mismos nombres que usa la hoja "Resumen" del modelo.
  */
-export async function cifrasTablero(_empresaId: string): Promise<Indicador[] | null> {
+export async function cifrasTablero(empresaId: string): Promise<Indicador[] | null> {
+  void empresaId;
   return null;
 }
