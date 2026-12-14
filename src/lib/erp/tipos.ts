@@ -1,0 +1,169 @@
+import type { EstadoComercial } from "@/lib/datos/tipos";
+
+export const TIPOS_TAREA = ["seguimiento", "llamada", "correo", "reunion", "otro"] as const;
+export type TipoTarea = (typeof TIPOS_TAREA)[number];
+export const NOMBRE_TIPO_TAREA: Record<TipoTarea, string> = {
+  seguimiento: "Seguimiento",
+  llamada: "Llamada",
+  correo: "Correo",
+  reunion: "Reunión",
+  otro: "Otro",
+};
+
+/** Interacciones que el equipo registra a mano en la ficha (quedan en actividad_empresa). */
+export const TIPOS_INTERACCION = ["nota", "llamada", "correo", "reunion"] as const;
+export type TipoInteraccion = (typeof TIPOS_INTERACCION)[number];
+export const NOMBRE_INTERACCION: Record<TipoInteraccion, string> = {
+  nota: "Nota",
+  llamada: "Llamada",
+  correo: "Correo",
+  reunion: "Reunión",
+};
+
+export const ESTADOS_CITA = ["agendada", "realizada", "cancelada"] as const;
+export type EstadoCita = (typeof ESTADOS_CITA)[number];
+
+/** Servicios de Arquivaloris que se pueden marcar como interés del prospecto. */
+export const SERVICIOS = [
+  { id: "margen_caja", nombre: "Tablero de Margen y Caja" },
+  { id: "valorizacion", nombre: "Valorización Defendible y Hoja de Ruta" },
+  { id: "sala", nombre: "Sala de inversionistas (levantamiento)" },
+  { id: "ley_21719", nombre: "Ley 21.719 con DPOnet 360" },
+  { id: "otro", nombre: "Otro" },
+] as const;
+export const nombreServicio = (id: string | null) => SERVICIOS.find((s) => s.id === id)?.nombre ?? null;
+
+export interface Persona {
+  id: string;
+  nombre: string;
+}
+
+export interface Tarea {
+  id: string;
+  empresaId: string | null;
+  empresa: string | null;
+  titulo: string;
+  detalle: string | null;
+  tipo: TipoTarea;
+  /** AAAA-MM-DD */
+  vence: string;
+  asignado: Persona | null;
+  hechaAt: string | null;
+}
+
+export interface Cita {
+  id: string;
+  empresaId: string | null;
+  empresa: string | null;
+  titulo: string;
+  inicio: string;
+  duracionMin: number;
+  lugar: string | null;
+  notas: string | null;
+  estado: EstadoCita;
+  resultado: string | null;
+}
+
+export interface Contacto {
+  id: string;
+  nombre: string;
+  correo: string;
+  telefono: string | null;
+  cargo: string | null;
+}
+
+export interface FilaPipeline {
+  empresaId: string;
+  nombre: string;
+  rubro: string | null;
+  estado: EstadoComercial;
+  calificado: boolean;
+  origen: string | null;
+  responsable: Persona | null;
+  valorEstimadoUf: number | null;
+  servicioInteres: string | null;
+  contacto: string | null;
+  /** Menor puntaje del último diagnóstico (Financiable u Operable), si hizo uno. */
+  puntajeMenor: number | null;
+  creadaAt: string;
+}
+
+export interface Actividad {
+  tipo: string;
+  detalle: unknown;
+  fecha: string;
+  autor: string | null;
+}
+
+export interface FichaErp extends FilaPipeline {
+  rut: string | null;
+  notas: string | null;
+  motivoDescarte: string | null;
+  contactos: Contacto[];
+  actividad: Actividad[];
+  tareas: Tarea[];
+  citas: Cita[];
+  tieneDiagnostico: boolean;
+  tieneTablero: boolean;
+  salas: { id: string; nombre: string; estado: string }[];
+}
+
+export interface CambiosEmpresa {
+  nombre?: string;
+  rut?: string | null;
+  rubro?: string | null;
+  origen?: string | null;
+  responsableId?: string | null;
+  valorEstimadoUf?: number | null;
+  servicioInteres?: string | null;
+  motivoDescarte?: string | null;
+}
+
+export interface NuevaEmpresa {
+  nombre: string;
+  rut: string | null;
+  rubro: string | null;
+  origen: string | null;
+  responsableId: string | null;
+  valorEstimadoUf: number | null;
+  servicioInteres: string | null;
+  contacto: { nombre: string; correo: string; telefono: string | null; cargo: string | null } | null;
+}
+
+export interface NuevaTarea {
+  empresaId: string | null;
+  titulo: string;
+  detalle: string | null;
+  tipo: TipoTarea;
+  vence: string;
+  asignadoId: string | null;
+}
+
+export interface NuevaCita {
+  empresaId: string | null;
+  titulo: string;
+  inicio: string;
+  duracionMin: number;
+  lugar: string | null;
+  notas: string | null;
+}
+
+/** Operaciones del ERP. Corren con la sesión del usuario: las políticas de acceso aplican. */
+export interface AlmacenErp {
+  equipo(): Promise<Persona[]>;
+  pipeline(): Promise<FilaPipeline[]>;
+  ficha(empresaId: string): Promise<FichaErp | null>;
+  crearEmpresa(d: NuevaEmpresa, autorId: string): Promise<string>;
+  actualizarEmpresa(empresaId: string, cambios: CambiosEmpresa): Promise<void>;
+  guardarContacto(empresaId: string, c: Omit<Contacto, "id"> & { id?: string }): Promise<void>;
+  borrarContacto(contactoId: string): Promise<void>;
+  registrarInteraccion(empresaId: string, tipo: TipoInteraccion, texto: string, autorId: string): Promise<void>;
+  tareas(filtro: { empresaId?: string; pendientes?: boolean }): Promise<Tarea[]>;
+  crearTarea(t: NuevaTarea): Promise<void>;
+  marcarTarea(tareaId: string, hecha: boolean): Promise<void>;
+  borrarTarea(tareaId: string): Promise<void>;
+  citas(filtro: { empresaId?: string; desde?: string; hasta?: string }): Promise<Cita[]>;
+  crearCita(c: NuevaCita): Promise<void>;
+  cerrarCita(citaId: string, estado: EstadoCita, resultado: string | null): Promise<void>;
+  borrarCita(citaId: string): Promise<void>;
+}

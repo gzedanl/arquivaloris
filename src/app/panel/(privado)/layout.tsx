@@ -10,6 +10,9 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
       <Cabecera
         derecha={
           <nav className="flex items-center gap-5 text-sm">
+            <Link href="/erp" className="font-medium hover:underline">
+              ERP
+            </Link>
             <Link href="/panel" className="hover:underline">
               Prospectos
             </Link>

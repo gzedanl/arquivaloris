@@ -7,6 +7,7 @@ Una sola plataforma con una ficha por empresa y tres módulos, según la propues
 | **Diagnóstico en línea** (App 1) | Construido: cuestionario, puntaje, resultado, informe PDF, panel de prospectos |
 | **Tablero de Margen y Caja** (App 2) | Construido: cargas con mapeo, margen y costo de servir, cartera, caja 13 semanas, línea base, informe PDF, alertas |
 | **Sala de inversionistas** (App 3) | Construido: checklist de evidencia, documentos con versiones, semáforo, modelo financiero, inversionistas con acuerdo de confidencialidad, visor con marca de agua y registro de vistas, ronda y fee de éxito, preguntas y respuestas. Ver [Sala de inversionistas](#sala-de-inversionistas) |
+| **ERP de la consultora** | Fase 1 construida: pipeline comercial, tareas, agenda e historial por empresa. Ver [ERP](#erp-de-la-consultora) |
 
 Stack: Next.js 16 (App Router) en Vercel + Supabase (Postgres y Auth). Informe PDF con `@react-pdf/renderer`; correo con Resend.
 
@@ -159,3 +160,28 @@ npx supabase db reset         # aplica las migraciones
 # copiar API URL, Publishable key y Secret key en .env.local
 npm run dev
 ```
+
+## ERP de la consultora
+
+Operación interna de Arquivaloris, adaptada del ERP de AXIS (Vantra) con solo lo que usa una consultora. Vive en `/erp`,
+con el mismo ingreso del equipo que el panel, y trabaja sobre la misma ficha de empresa que el Diagnóstico, el Tablero y la Sala.
+
+| Fase | Contenido | Estado |
+| --- | --- | --- |
+| 1. CRM | Pipeline por etapa con valor estimado y ponderado, empresas creadas a mano, responsable, contactos, historial de interacciones, tareas y agenda | Construida |
+| 2. Propuestas | Cotizador por servicio, aceptación en línea y PDF | Pendiente |
+| 3. Encargos y cobranza | Hitos, horas por consultor, retainer, fee de éxito desde la ronda de la Sala | Pendiente |
+
+Rutas: `/erp` (pipeline; `?ver=mias` solo las propias), `/erp/empresas/nueva`, `/erp/empresas/:id` (ficha), `/erp/tareas`, `/erp/agenda`.
+
+| Qué | Archivo |
+| --- | --- |
+| Probabilidad por etapa, plazos de tareas y hora de Chile | `src/lib/erp/pipeline.ts` |
+| Servicios que se pueden marcar como interés | `src/lib/erp/tipos.ts` (`SERVICIOS`) |
+| Tablas y políticas de acceso | `supabase/migrations/20261215000000_erp_crm.sql` (prefijo `erp_`) |
+
+- **Accesos:** todo el ERP es solo para el equipo. Los clientes con acceso a su Tablero o Sala no ven tareas, citas, contactos
+  ni datos comerciales, y no pueden cambiarlos.
+- Las etapas son las mismas de `empresas.estado_comercial`: mover una empresa en el ERP la mueve también en el panel de prospectos.
+- Al registrar el resultado de una reunión, queda también en el historial de la empresa.
+- Pruebas: `tests/erp-pipeline.test.ts` y `tests/erp-rls.test.ts`.

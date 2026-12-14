@@ -27,8 +27,14 @@ interface Empresa {
   calificado: boolean;
   notas: string | null;
   createdAt: string;
+  // Campos del ERP (fase CRM)
+  origen?: string | null;
+  responsableId?: string | null;
+  valorEstimadoUf?: number | null;
+  servicioInteres?: string | null;
+  motivoDescarte?: string | null;
 }
-interface Contacto { empresaId: string; nombre: string; correo: string; telefono: string; cargo: string | null }
+interface Contacto { id?: string; empresaId: string; nombre: string; correo: string; telefono: string | null; cargo: string | null }
 interface Diag {
   id: string;
   empresaId: string | null;
@@ -50,6 +56,10 @@ const g = globalThis as unknown as {
   };
 };
 const db = (g.__arqDemo ??= { config: CONFIG_POR_DEFECTO, empresas: [], contactos: [], diags: [], eventos: [], actividad: [] });
+
+/** Estado en memoria compartido con el ERP en modo demostración. */
+export const demoDb = () => db;
+export type EmpresaDemo = Empresa;
 
 const aGuardado = (d: Diag): DiagnosticoGuardado => ({
   id: d.id,
