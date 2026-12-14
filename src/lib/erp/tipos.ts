@@ -1,5 +1,6 @@
 import type { EstadoComercial } from "@/lib/datos/tipos";
 import type { ConfigCotizador, EstadoPropuesta, ItemPropuesta } from "./propuestas";
+import type { CobroNuevo, EstadoCobro, Moneda, OrigenCobro } from "./cobranza";
 
 export const TIPOS_TAREA = ["seguimiento", "llamada", "correo", "reunion", "otro"] as const;
 export type TipoTarea = (typeof TIPOS_TAREA)[number];
@@ -235,4 +236,105 @@ export interface AlmacenPropuestaPublica {
     motivo: string | null;
     ip: string | null;
   }): Promise<string>;
+}
+
+// ---------------------------------------------------------------------------
+// Encargos y cobranza (fase 3)
+// ---------------------------------------------------------------------------
+
+export type EstadoEncargo = "activo" | "pausado" | "terminado";
+
+export interface Cobro {
+  id: string;
+  encargoId: string;
+  encargo: string;
+  empresaId: string;
+  empresa: string;
+  concepto: string;
+  origen: OrigenCobro;
+  moneda: Moneda;
+  monto: number;
+  vence: string;
+  estado: EstadoCobro;
+  folioSii: string | null;
+  facturadoEl: string | null;
+  pagadoEl: string | null;
+  baseExito: number | null;
+  pctExito: number | null;
+}
+
+export interface Hito {
+  id: string;
+  nombre: string;
+  fecha: string | null;
+  hechoAt: string | null;
+}
+
+export interface RegistroHoras {
+  id: string;
+  persona: Persona;
+  fecha: string;
+  horas: number;
+  descripcion: string | null;
+}
+
+export interface Encargo {
+  id: string;
+  empresaId: string;
+  empresa: string;
+  propuestaId: string | null;
+  salaId: string | null;
+  nombre: string;
+  servicio: string | null;
+  estado: EstadoEncargo;
+  inicio: string;
+  fin: string | null;
+  responsable: Persona | null;
+  horasPresupuestadas: number | null;
+  feeExitoPct: number | null;
+  notas: string | null;
+  horasRegistradas: number;
+}
+
+export interface DetalleEncargo extends Encargo {
+  hitos: Hito[];
+  horas: RegistroHoras[];
+  cobros: Cobro[];
+  /** Ronda de la sala vinculada: lo cerrado (etapa "cierre") y su moneda. */
+  ronda: { salaNombre: string; moneda: Moneda; cerrado: number; comprometido: number } | null;
+}
+
+export interface NuevoEncargo {
+  empresaId: string;
+  propuestaId: string | null;
+  salaId: string | null;
+  nombre: string;
+  servicio: string | null;
+  inicio: string;
+  responsableId: string | null;
+  horasPresupuestadas: number | null;
+  feeExitoPct: number | null;
+  cobros: CobroNuevo[];
+  hitos: string[];
+}
+
+export interface AlmacenEncargos {
+  listar(filtro: { empresaId?: string }): Promise<Encargo[]>;
+  obtener(id: string): Promise<DetalleEncargo | null>;
+  porPropuesta(propuestaId: string): Promise<string | null>;
+  crear(e: NuevoEncargo): Promise<string>;
+  actualizar(id: string, c: { estado?: EstadoEncargo; salaId?: string | null; responsableId?: string | null; horasPresupuestadas?: number | null; fin?: string | null; notas?: string | null }): Promise<void>;
+  agregarHito(encargoId: string, nombre: string, fecha: string | null): Promise<void>;
+  marcarHito(hitoId: string, hecho: boolean): Promise<void>;
+  borrarHito(hitoId: string): Promise<void>;
+  registrarHoras(encargoId: string, r: { fecha: string; horas: number; descripcion: string | null }): Promise<void>;
+  borrarHoras(id: string): Promise<void>;
+  cobros(filtro: { encargoId?: string; abiertos?: boolean }): Promise<Cobro[]>;
+  crearCobro(encargoId: string, c: CobroNuevo & { baseExito?: number | null; pctExito?: number | null }): Promise<void>;
+  facturarCobro(id: string, folio: string, fecha: string): Promise<void>;
+  pagarCobro(id: string, fecha: string): Promise<void>;
+  anularCobro(id: string): Promise<void>;
+  borrarCobro(id: string): Promise<void>;
+  /** Salas de la empresa, para vincular la ronda del fee de éxito. */
+  salasDeEmpresa(empresaId: string): Promise<{ id: string; nombre: string }[]>;
 }

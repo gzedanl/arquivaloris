@@ -184,3 +184,52 @@ describe("ERP: propuestas", () => {
   });
 });
 
+describe("ERP: encargos y cobranza", () => {
+  let E: string;
+  const OTRO = "00000000-0000-0000-0000-0000000000e2";
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users values ('${OTRO}', 'o@x.cl'); insert into equipo (user_id, nombre, correo) values ('${OTRO}', 'Otro', 'o@x.cl');`);
+    const [e] = await como<{ id: string }>(U.equipo, `insert into erp_encargos (empresa_id, nombre) values ('${A}', 'Margen y Caja') returning id`);
+    E = e.id;
+  });
+
+  it("solo el equipo ve encargos, horas y cobros", async () => {
+    await como(U.equipo, `insert into erp_cobros (encargo_id, concepto, monto, vence) values ('${E}', 'Puesta en marcha', 120, '2026-12-14')`);
+    for (const t of ["erp_encargos", "erp_cobros", "erp_horas", "erp_hitos"]) {
+      expect(await como(U.cliente, `select * from ${t}`)).toHaveLength(0);
+      await expect(como(null, `select * from ${t}`, "anon")).rejects.toThrow(/permission denied/);
+    }
+    await expect(como(U.cliente, `insert into erp_cobros (encargo_id, concepto, monto, vence) values ('${E}', 'x', 1, '2026-12-14')`)).rejects.toThrow(
+      /row-level security/,
+    );
+  });
+
+  it("cada uno registra y borra solo sus horas", async () => {
+    const [h] = await como<{ id: string; user_id: string }>(U.equipo, `insert into erp_horas (encargo_id, fecha, horas) values ('${E}', '2026-12-14', 3) returning id, user_id`);
+    expect(h.user_id).toBe(U.equipo);
+    await expect(como(U.equipo, `insert into erp_horas (encargo_id, fecha, horas, user_id) values ('${E}', '2026-12-14', 3, '${OTRO}')`)).rejects.toThrow(
+      /permission denied/,
+    );
+    expect(await como(OTRO, `select * from erp_horas`)).toHaveLength(1);
+    expect(await como(OTRO, `delete from erp_horas where id = '${h.id}' returning id`)).toHaveLength(0);
+    expect(await como(OTRO, `update erp_horas set horas = 9 where id = '${h.id}' returning id`)).toHaveLength(0);
+    await expect(como(U.equipo, `insert into erp_horas (encargo_id, fecha, horas) values ('${E}', '2026-12-14', 30)`)).rejects.toThrow(/check constraint/);
+  });
+
+  it("un cobro facturado necesita folio y ya no cambia de monto; solo se borran pendientes", async () => {
+    const [c] = await como<{ id: string }>(U.equipo, `insert into erp_cobros (encargo_id, concepto, monto, vence) values ('${E}', 'Mes 1', 40, '2026-12-14') returning id`);
+    await expect(como(U.equipo, `update erp_cobros set estado = 'facturado' where id = '${c.id}'`)).rejects.toThrow(/check constraint/);
+    await como(U.equipo, `update erp_cobros set estado = 'facturado', folio_sii = '1234', facturado_el = '2026-12-14' where id = '${c.id}'`);
+    await expect(como(U.equipo, `update erp_cobros set monto = 1 where id = '${c.id}'`)).rejects.toThrow(/ya fue facturado/);
+    expect(await como(U.equipo, `delete from erp_cobros where id = '${c.id}' returning id`)).toHaveLength(0);
+    await como(U.equipo, `update erp_cobros set estado = 'anulado' where id = '${c.id}'`);
+    await expect(como(U.equipo, `update erp_cobros set estado = 'pendiente' where id = '${c.id}'`)).rejects.toThrow(/anulado/);
+  });
+
+  it("una propuesta abre a lo más un encargo", async () => {
+    const [p] = await como<{ id: string }>(U.equipo, `insert into erp_propuestas (empresa_id, titulo) values ('${A}', 'Única') returning id`);
+    await como(U.equipo, `insert into erp_encargos (empresa_id, propuesta_id, nombre) values ('${A}', '${p.id}', 'Uno')`);
+    await expect(como(U.equipo, `insert into erp_encargos (empresa_id, propuesta_id, nombre) values ('${A}', '${p.id}', 'Dos')`)).rejects.toThrow(/duplicate key/);
+  });
+});
+

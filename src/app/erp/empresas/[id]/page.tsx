@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Cargando } from "@/components/Cargando";
 import { exigirEquipo } from "@/lib/auth";
 import { NOMBRE_ESTADO, type EstadoComercial } from "@/lib/datos/tipos";
-import { almacenErp, almacenPropuestas } from "@/lib/erp/datos";
+import { almacenEncargos, almacenErp, almacenPropuestas } from "@/lib/erp/datos";
 import { estadoVisible, NOMBRE_ESTADO_PROPUESTA, totalesPropuesta } from "@/lib/erp/propuestas";
 import { COLOR_ESTADO } from "../../_componentes/estilos";
 import { fechaHoraChile, formatoUf, hoyChile } from "@/lib/erp/pipeline";
@@ -58,7 +58,12 @@ async function Contenido({ params }: { params: PageProps<"/erp/empresas/[id]">["
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const almacen = almacenErp();
-  const [f, equipo, propuestas] = await Promise.all([almacen.ficha(id), almacen.equipo(), almacenPropuestas().listar({ empresaId: id })]);
+  const [f, equipo, propuestas, encargos] = await Promise.all([
+    almacen.ficha(id),
+    almacen.equipo(),
+    almacenPropuestas().listar({ empresaId: id }),
+    almacenEncargos().listar({ empresaId: id }),
+  ]);
   if (!f) notFound();
   const ahora = new Date().toISOString();
   const proximas = f.citas.filter((c) => c.inicio >= ahora).reverse();
@@ -132,6 +137,23 @@ async function Contenido({ params }: { params: PageProps<"/erp/empresas/[id]">["
               Nueva propuesta
             </Link>
           </Tarjeta>
+
+          {encargos.length > 0 && (
+            <Tarjeta titulo="Encargos">
+              <ul className="divide-y divide-borde text-sm">
+                {encargos.map((e) => (
+                  <li key={e.id} className="flex justify-between gap-2 py-2">
+                    <Link href={`/erp/encargos/${e.id}`} className="hover:underline">
+                      {e.nombre}
+                    </Link>
+                    <span className="text-xs text-tinta-suave">
+                      {e.horasRegistradas.toLocaleString("es-CL")} h · {e.estado}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Tarjeta>
+          )}
 
           <Tarjeta titulo="Reuniones">
             {f.citas.length === 0 && <p className="text-sm text-tinta-suave">Sin reuniones agendadas.</p>}

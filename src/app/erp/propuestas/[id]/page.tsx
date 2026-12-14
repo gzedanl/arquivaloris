@@ -5,7 +5,8 @@ import { z } from "zod";
 import { Cargando } from "@/components/Cargando";
 import { VistaPropuesta } from "@/components/erp/VistaPropuesta";
 import { exigirEquipo } from "@/lib/auth";
-import { almacenErp, almacenPropuestas } from "@/lib/erp/datos";
+import { almacenEncargos, almacenErp, almacenPropuestas } from "@/lib/erp/datos";
+import { abrirEncargo } from "../../encargos/acciones";
 import { fechaHoraChile, hoyChile } from "@/lib/erp/pipeline";
 import { estadoVisible, NOMBRE_ESTADO_PROPUESTA, type EntradaCotizador } from "@/lib/erp/propuestas";
 import { borrarPropuesta, duplicarPropuesta, enviarPropuesta, registrarRespuesta, volverABorrador } from "../acciones";
@@ -34,7 +35,7 @@ async function Contenido({ params }: { params: PageProps<"/erp/propuestas/[id]">
   const almacen = almacenPropuestas();
   const [p, config] = await Promise.all([almacen.obtener(id), almacen.config()]);
   if (!p) notFound();
-  const ficha = await almacenErp().ficha(p.empresaId);
+  const [ficha, encargoId] = await Promise.all([almacenErp().ficha(p.empresaId), almacenEncargos().porPropuesta(p.id)]);
   const e = estadoVisible(p, hoyChile());
   const abierta = p.estado === "borrador" || p.estado === "enviada";
 
@@ -71,6 +72,14 @@ async function Contenido({ params }: { params: PageProps<"/erp/propuestas/[id]">
           <a href={`/api/erp/propuestas/${p.id}/pdf`} className="rounded-md border border-borde bg-white px-3 py-1.5 text-xs font-medium">
             Descargar PDF
           </a>
+          {p.estado === "aceptada" &&
+            (encargoId ? (
+              <Link href={`/erp/encargos/${encargoId}`} className="rounded-md bg-tinta px-3 py-1.5 text-xs font-medium text-white">
+                Ver encargo
+              </Link>
+            ) : (
+              <BotonResultado accion={abrirEncargo.bind(null, p.id)}>Abrir encargo y agendar cobros</BotonResultado>
+            ))}
           <BotonResultado accion={duplicarPropuesta.bind(null, p.id)}>Duplicar como borrador</BotonResultado>
           {p.estado === "enviada" && (
             <BotonResultado accion={volverABorrador.bind(null, p.id)} confirmar="El enlace enviado dejará de funcionar. ¿Seguro?">
