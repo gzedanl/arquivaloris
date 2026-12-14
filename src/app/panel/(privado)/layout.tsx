@@ -16,6 +16,9 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
             <Link href="/panel/ajustes" className="hover:underline">
               Pesos y reglas
             </Link>
+            <Link href="/sala" className="hover:underline">
+              Salas
+            </Link>
             <Suspense>
               <Usuario />
             </Suspense>

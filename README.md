@@ -6,7 +6,7 @@ Una sola plataforma con una ficha por empresa y tres módulos, según la propues
 | --- | --- |
 | **Diagnóstico en línea** (App 1) | Construido: cuestionario, puntaje, resultado, informe PDF, panel de prospectos |
 | **Tablero de Margen y Caja** (App 2) | Construido: cargas con mapeo, margen y costo de servir, cartera, caja 13 semanas, línea base, informe PDF, alertas |
-| Sala de inversionistas (App 3) | Pendiente |
+| **Sala de inversionistas** (App 3) | Construido: checklist de evidencia, documentos con versiones, semáforo, modelo financiero, inversionistas con acuerdo de confidencialidad, visor con marca de agua y registro de vistas, ronda y fee de éxito, preguntas y respuestas. Ver [Sala de inversionistas](#sala-de-inversionistas) |
 
 Stack: Next.js 16 (App Router) en Vercel + Supabase (Postgres y Auth). Informe PDF con `@react-pdf/renderer`; correo con Resend.
 
@@ -104,3 +104,57 @@ diagnóstico guarda la configuración y la versión de preguntas con que se calc
 4. **Vercel**: importar este repositorio y cargar las variables de `.env.example` (la clave secreta solo como variable de servidor).
 5. Antes de abrirlo al público: revisar la política de privacidad, correr las pruebas y revisar los avisos de seguridad de
    Supabase (Advisors).
+
+## Sala de inversionistas
+
+Rutas: `/sala` (salas e invitaciones), `/sala/ingresar`, `/sala/:id` (resumen y semáforo), `/checklist`, `/documentos`,
+`/modelo`, `/preguntas`, `/ronda`, `/registro`, `/ver/:versionId` (visor) y `/inversionista` (portal del inversionista).
+No tiene modo demostración: necesita Supabase (Auth, base de datos y almacenamiento).
+
+**Quién ve qué**
+
+| | Equipo | Dueño (cliente) | Editor | Lector | Inversionista |
+| --- | --- | --- | --- | --- | --- |
+| Crear salas, abrir y cerrar, publicar documentos, aprobar ítems | Sí | No | No | No | No |
+| Subir documentos y versiones, avanzar el checklist | Sí | Sí | Sí | No | No |
+| Documentos, checklist, modelo, preguntas | Todo | Todo | Todo | Todo | Solo lo publicado, versión vigente, de sus carpetas, con marca de agua |
+| Ronda, montos, fee y registro de accesos | Sí | Solo lectura | No | No | No |
+
+Un inversionista ve algo solo si su acceso está activo, la sala está **abierta** y aceptó la **versión vigente** del
+acuerdo de confidencialidad. Cerrar la sala, pausar su acceso o cambiar la versión del acuerdo le corta el acceso al tiempo.
+
+**Seguridad**
+
+- Todo pasa por políticas de acceso (`supabase/migrations/20261214120000_sala_inversionistas.sql`); las pantallas solo
+  deciden qué mostrar. Los inversionistas no leen las tablas de la sala ni de la ronda: reciben lo suyo por funciones.
+- Los archivos están en el bucket privado `sala`, **sin políticas**: ni la clave pública ni la sesión de un usuario
+  pueden leerlos, listarlos ni subirlos. Las subidas usan una URL firmada de un solo uso que entrega el servidor tras
+  verificar el permiso; las descargas pasan por `/api/sala/archivo/:id`, que pide la versión con la sesión del usuario
+  (si las políticas no la devuelven, no existe), registra la vista y estampa la marca de agua.
+- Cada vista y descarga queda en `sala_vistas` (con duración medida por latidos del visor); los cambios de la ronda,
+  documentos, checklist y acuerdo quedan en `sala_registro`, que nadie puede editar ni borrar desde la app.
+- Solo la consultora aprueba ítems, publica documentos, escribe en su carpeta y registra inversionistas (reglas en
+  disparadores además de las políticas).
+- `tests/sala-rls.test.ts` prueba estas reglas contra la migración real.
+
+**Pendiente antes de abrirla a inversionistas reales**
+
+1. Un abogado debe revisar el acuerdo de confidencialidad (`src/lib/sala/nda.ts`, subir `VERSION_NDA` si cambia).
+2. Fernando debe validar el checklist (`src/lib/sala/plantilla.ts`).
+3. Revisión de seguridad independiente, como pide la propuesta.
+4. Configurar Resend: las invitaciones con enlace propio lo necesitan. Sin Resend, a una persona nueva le llega la
+   invitación estándar de Supabase; para que funcione, cambia la plantilla *Invite user* en Authentication → Emails a
+   `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=invite`.
+5. En Authentication → URL Configuration, agregar `<sitio>/auth/confirmar**` a Redirect URLs (el ingreso lleva `?next=`).
+
+**Modelo financiero.** El Excel debe tener una hoja `Resumen` con columnas indicador, valor y unidad. La columna de cifras
+reales se llenará cuando exista el Tablero de Margen y Caja (`src/lib/sala/tablero.ts`).
+
+**Probar en local**
+
+```bash
+npx supabase start            # requiere Docker
+npx supabase db reset         # aplica las migraciones
+# copiar API URL, Publishable key y Secret key en .env.local
+npm run dev
+```
