@@ -29,7 +29,9 @@ describe("formulario de contacto de la landing", () => {
     const select = html.slice(html.indexOf('id="campo-desafio"'), html.indexOf("</select>", html.indexOf('id="campo-desafio"')));
     const valores = [...select.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
     expect(valores.sort()).toEqual(Object.keys(DESAFIOS_LANDING).sort());
-    expect(html).toContain('formEndpointUrl: "/api/contacto"');
+    // El formulario envía a /api/contacto; bajo axistech.cl/arquivaloris se antepone el prefijo.
+    expect(html).toContain('formEndpointUrl: PREFIJO + "/api/contacto"');
+    expect(html).toContain('const PREFIJO = BAJO_PREFIJO ? "/arquivaloris" : "";');
     expect(nombreDesafio("margen-caja")).toMatch(/Margen y Caja/);
   });
 });

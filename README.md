@@ -200,3 +200,30 @@ para el cliente, `/propuesta/:id?t=…`.
   facturado no cambia de monto (se anula y se crea otro). El fee de éxito se calcula sobre lo cerrado (etapa "cierre") en la
   ronda de la sala vinculada, en la moneda de la sala, descontando lo ya agendado.
 - Pruebas: `tests/erp-pipeline.test.ts`, `tests/erp-propuestas.test.ts`, `tests/erp-cobranza.test.ts` y `tests/erp-rls.test.ts`.
+
+## Landing bajo axistech.cl (temporal) y cómo pasarla al dominio propio
+
+Mientras no exista el dominio propio, la landing se ve en **https://www.axistech.cl/arquivaloris**. No es una copia: el sitio de Axis
+reenvía (rewrite) solo tres rutas a este proyecto, así que la landing sigue teniendo una única versión, la de aquí.
+
+| Ruta bajo axistech.cl | Qué es |
+| --- | --- |
+| `/arquivaloris` | la landing (`public/landing/index.html`) |
+| `/arquivaloris/landing/*` | sus imágenes (`public/landing/img/*`) |
+| `/arquivaloris/api/contacto` | el formulario, que sigue creando la oportunidad en el pipeline del ERP |
+
+Este proyecto responde esas rutas con prefijo en `next.config.ts` (bloque "Landing publicada bajo www.axistech.cl/arquivaloris").
+Las páginas de la plataforma (`/privacidad`, el Diagnóstico) no pasan por el proxy: desde `/arquivaloris` la landing enlaza a
+`https://arquivaloris.vercel.app/...` (ver `BAJO_PREFIJO` y `ORIGEN_PLATAFORMA` en el script de `index.html`).
+
+**Al tener el dominio propio:**
+
+1. Agregar el dominio al proyecto de Vercel de ARQUIVALORIS (Settings → Domains) y apuntar el DNS.
+2. En `public/landing/index.html`, reemplazar `https://www.axistech.cl/arquivaloris` por la URL nueva en las 4 líneas marcadas con
+   `(URL)`: `canonical`, `og:url`, `og:image` y `twitter:image`.
+3. Nada más es obligatorio: en el dominio propio la landing detecta que no está bajo `/arquivaloris` y el formulario, la
+   privacidad y el Diagnóstico usan rutas normales. Las imágenes del HTML llevan el prefijo (`/arquivaloris/landing/img/...`), así
+   que las rutas con prefijo de `next.config.ts` deben quedarse. Si algún día se quieren quitar, primero reemplazar
+   `/arquivaloris/landing/` por `/landing/` en `index.html`.
+4. En el repo de Axis, quitar el bloque `rewrites()` de `/arquivaloris` de `next.config.ts` y, si se quiere conservar el enlace
+   viejo, dejar una redirección permanente de `/arquivaloris` al dominio nuevo.

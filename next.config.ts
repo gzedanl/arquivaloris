@@ -27,6 +27,13 @@ const nextConfig: NextConfig = {
         { source: "/", has: [{ type: "host", value: HOST_DIAGNOSTICO }], destination: "/diagnostico/inicio" },
         // Cualquier otro dominio (arquivaloris.vercel.app y vistas previas): la landing corporativa.
         { source: "/", missing: [{ type: "host", value: HOST_DIAGNOSTICO }], destination: "/landing/index.html" },
+        // Landing publicada bajo www.axistech.cl/arquivaloris (temporal, mientras llega el dominio propio).
+        // Axis reenvía estas tres rutas tal cual (rewrite en el next.config de Axis), así que este proyecto
+        // también las responde con el prefijo. Son las únicas que la landing necesita: la página, sus
+        // imágenes y el formulario al ERP. Al migrar al dominio propio se pueden dejar o quitar sin riesgo.
+        { source: "/arquivaloris", destination: "/landing/index.html" },
+        { source: "/arquivaloris/landing/:path*", destination: "/landing/:path*" },
+        { source: "/arquivaloris/api/contacto", destination: "/api/contacto" },
       ],
       afterFiles: [],
       fallback: [],

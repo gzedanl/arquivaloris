@@ -3,22 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ARQUIVALORIS — Architecting Business Value</title>
+  <title>ARQUIVALORIS — Construimos empresas que valen más</title>
   <meta name="description" content="ARQUIVALORIS integra estrategia, finanzas corporativas, tecnología e inteligencia artificial para construir empresas que valen más. Diseñamos valor. Ejecutamos resultados." />
   <meta name="robots" content="noindex, nofollow" />
 
-  <!-- Open Graph (preparado para futura configuración pública) -->
+  <!-- ======================================================================
+       DIRECCIÓN PÚBLICA DE LA LANDING (canonical, Open Graph, imagen para compartir)
+       Hoy se publica temporalmente en https://www.axistech.cl/arquivaloris.
+       AL MIGRAR AL DOMINIO PROPIO: reemplazar "https://www.axistech.cl/arquivaloris" por la URL
+       nueva en las 4 líneas marcadas con (URL) y listo; ver el README ("Landing bajo axistech.cl").
+       ====================================================================== -->
+  <link rel="canonical" href="https://www.axistech.cl/arquivaloris" /> <!-- (URL) -->
+
+  <!-- Open Graph y tarjeta para compartir (WhatsApp, LinkedIn, Facebook, X) -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="ARQUIVALORIS — Construimos empresas que valen más." />
   <meta property="og:description" content="Integramos estrategia, finanzas, tecnología e inteligencia artificial para transformar el potencial de tu empresa en resultados económicos medibles." />
   <meta property="og:locale" content="es_CL" />
   <meta property="og:site_name" content="ARQUIVALORIS" />
-  <!-- <meta property="og:url" content="https://www.arquivaloris.com" /> -->
-  <!-- <meta property="og:image" content="https://www.arquivaloris.com/og-image.png" /> -->
+  <meta property="og:url" content="https://www.axistech.cl/arquivaloris" /> <!-- (URL) -->
+  <meta property="og:image" content="https://www.axistech.cl/arquivaloris/landing/img/og-arquivaloris.png" /> <!-- (URL) -->
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="ARQUIVALORIS — Architecting Business Value. Construimos empresas que valen más." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ARQUIVALORIS — Construimos empresas que valen más." />
+  <meta name="twitter:description" content="Integramos estrategia, finanzas, tecnología e inteligencia artificial para transformar el potencial de tu empresa en resultados económicos medibles." />
+  <meta name="twitter:image" content="https://www.axistech.cl/arquivaloris/landing/img/og-arquivaloris.png" /> <!-- (URL) -->
 
-  <!-- Favicon oficial (Isotipo original PNG embebido en Base64) -->
-  <link rel="icon" type="image/png" href="/landing/img/isotipo.png" />
-  <link rel="apple-touch-icon" href="/landing/img/isotipo.png" />
+  <!-- Favicon oficial. Las rutas llevan el prefijo /arquivaloris porque la landing se sirve también
+       bajo www.axistech.cl/arquivaloris; este proyecto responde ambas formas (ver next.config.ts). -->
+  <link rel="icon" type="image/png" href="/arquivaloris/landing/img/isotipo.png" />
+  <link rel="apple-touch-icon" href="/arquivaloris/landing/img/isotipo.png" />
 
   <!-- Tipografía editorial y corporativa (con fallbacks de sistema) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1864,7 +1881,7 @@
     <div class="container header-inner">
       <a href="#inicio" class="brand-link" aria-label="ARQUIVALORIS — Inicio">
         <img
-          src="/landing/img/logo-principal.png"
+          src="/arquivaloris/landing/img/logo-principal.png"
           alt="ARQUIVALORIS — Architecting Business Value"
           class="brand-logo-img"
           data-brand-asset="logoPrincipal"
@@ -1927,7 +1944,7 @@
         <div class="hero-content">
           <div class="hero-brand-strip">
             <img
-              src="/landing/img/logo-monocromo.png"
+              src="/arquivaloris/landing/img/logo-monocromo.png"
               alt="ARQUIVALORIS"
               class="hero-logo-dark"
               data-brand-asset="logoMonocromo"
@@ -1953,7 +1970,7 @@
             <div class="hero-diagram-top">
               <div class="hero-isotipo-frame">
                 <img
-                  src="/landing/img/isotipo.png"
+                  src="/arquivaloris/landing/img/isotipo.png"
                   alt="Isotipo oficial ARQUIVALORIS"
                   data-brand-asset="isotipo"
                 />
@@ -2076,7 +2093,7 @@
               <span class="diff-label">ARQUIVALORIS</span>
               <div class="diff-seal">
                 <img
-                  src="/landing/img/isotipo.png"
+                  src="/arquivaloris/landing/img/isotipo.png"
                   alt="Isotipo ARQUIVALORIS"
                   data-brand-asset="isotipo"
                 />
@@ -2156,7 +2173,7 @@
         <div class="convergence-box" data-reveal>
           <div class="convergence-isotipo">
             <img
-              src="/landing/img/isotipo.png"
+              src="/arquivaloris/landing/img/isotipo.png"
               alt="Isotipo ARQUIVALORIS"
               data-brand-asset="isotipo"
             />
@@ -2431,7 +2448,7 @@
           <article class="founder-card" data-reveal>
             <div class="founder-portrait-wrap">
               <img
-                src="/landing/img/fernando-perez-del-valle.jpg"
+                src="/arquivaloris/landing/img/fernando-perez-del-valle.jpg"
                 alt="Retrato profesional de Fernando Pérez del Valle"
                 class="founder-photo"
                 id="photo-fernando"
@@ -2453,7 +2470,7 @@
           <article class="founder-card" data-reveal>
             <div class="founder-portrait-wrap">
               <img
-                src="/landing/img/guillermo-zedan-leon.jpg"
+                src="/arquivaloris/landing/img/guillermo-zedan-leon.jpg"
                 alt="Retrato profesional de Guillermo Zedan León"
                 class="founder-photo"
                 id="photo-guillermo"
@@ -2618,7 +2635,7 @@
       <div class="footer-top">
         <div>
           <img
-            src="/landing/img/logo-monocromo.png"
+            src="/arquivaloris/landing/img/logo-monocromo.png"
             alt="ARQUIVALORIS — Architecting Business Value"
             class="footer-logo"
             data-brand-asset="logoMonocromo"
@@ -2657,14 +2674,25 @@
      * Completa estos parámetros cuando los canales definitivos estén disponibles.
      * Mientras permanezcan vacíos, el sitio opera con transparencia sin simular envíos.
      */
+    /**
+     * DÓNDE ESTÁ PUBLICADA LA LANDING (temporal: www.axistech.cl/arquivaloris).
+     * Bajo /arquivaloris la página llega por un proxy de Axis, que solo reenvía la página, las imágenes
+     * (/arquivaloris/landing/*) y el formulario (/arquivaloris/api/contacto). Las páginas de la plataforma
+     * (privacidad, diagnóstico) no pasan por el proxy, así que desde ahí se enlazan a su dominio.
+     * En el dominio propio (o en arquivaloris.vercel.app) estas rutas quedan relativas y no hay que tocar nada.
+     */
+    const BAJO_PREFIJO = location.pathname.indexOf("/arquivaloris") === 0;
+    const PREFIJO = BAJO_PREFIJO ? "/arquivaloris" : "";
+    const ORIGEN_PLATAFORMA = BAJO_PREFIJO ? "https://arquivaloris.vercel.app" : "";
+
     const ARQUIVALORIS_CONFIG = {
       // Canales de conversión y backend (dejar vacío si aún no está configurado)
       schedulingUrl: "https://calendar.app.google/K8Ly7DbQ4Lgwex1k9",        // Ej: "https://calendly.com/arquivaloris/conversacion"
-      formEndpointUrl: "/api/contacto",      // Crea la oportunidad en el pipeline del ERP (/erp)
+      formEndpointUrl: PREFIJO + "/api/contacto",      // Crea la oportunidad en el pipeline del ERP (/erp)
       contactEmail: "",         // Ej: "contacto@arquivaloris.com"
       whatsappNumber: "56981372374",       // Ej: "569XXXXXXXX" (solo dígitos con código país)
       linkedinUrl: "",          // Ej: "https://www.linkedin.com/company/arquivaloris"
-      privacyPolicyUrl: "/privacidad",     // Ej: "/politica-de-privacidad.html"
+      privacyPolicyUrl: ORIGEN_PLATAFORMA + "/privacidad",     // Ej: "/politica-de-privacidad.html"
 
       // Fotografías reales de los fundadores (ruta local, URL o Data URI Base64)
       foundersPhotos: {
@@ -2843,6 +2871,14 @@
       var footerLinkedin = document.getElementById("footer-linkedin");
       var footerPrivacidad = document.getElementById("footer-privacidad");
       var contactStatusNote = document.getElementById("contact-status-note");
+
+      // El Diagnóstico es una página de la plataforma: bajo /arquivaloris se abre en su dominio.
+      // Aplica a todos los enlaces a /diagnostico/inicio de la página (menú, hero, secciones y pie).
+      if (ORIGEN_PLATAFORMA) {
+        document.querySelectorAll('a[href="/diagnostico/inicio"]').forEach(function (a) {
+          a.href = ORIGEN_PLATAFORMA + "/diagnostico/inicio";
+        });
+      }
 
       if (btnAgendar && ARQUIVALORIS_CONFIG.schedulingUrl) {
         btnAgendar.href = ARQUIVALORIS_CONFIG.schedulingUrl;
