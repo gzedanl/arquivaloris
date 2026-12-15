@@ -1,5 +1,6 @@
 import "server-only";
 import { clienteUsuario } from "@/lib/supabase/clientes";
+import { terminosDeFila, type TerminosRonda } from "./acceso";
 import type { EtapaRonda, Origen } from "./calculos";
 import type { ResumenModelo } from "./modelo";
 import type { EstadoChecklist, PilarSala, TemaSala, TipoFijo } from "./plantilla";
@@ -306,4 +307,14 @@ export async function nombresEquipo(): Promise<Map<string, string>> {
   const sb = await clienteUsuario();
   const { data } = await sb.from("equipo").select("user_id, nombre");
   return new Map((data ?? []).map((e) => [e.user_id as string, e.nombre as string]));
+}
+
+/** Términos de la ronda para el inversionista habilitado (vía función: el inversionista no lee la tabla salas). */
+export async function terminosParaInversionista(salaId: string): Promise<{ moneda: string; terminos: TerminosRonda } | null> {
+  const sb = await clienteUsuario();
+  const { data, error } = await sb.rpc("sala_terminos", { p_sala: salaId });
+  if (error) fallar("términos de la ronda", error);
+  const f = (data as Record<string, unknown>[] | null)?.[0];
+  if (!f) return null;
+  return { moneda: String(f.moneda), terminos: terminosDeFila(f) };
 }

@@ -19,12 +19,15 @@ import { leerResumenModelo } from "@/lib/sala/modelo";
 import { VERSION_NDA } from "@/lib/sala/nda";
 import {
   CARPETAS_INICIALES,
-  CHECKLIST_PLANTILLA,
-  DOCUMENTOS_FIJOS,
   ESTADOS_CHECKLIST,
   ESTADOS_CLIENTE,
   PILARES_SALA,
   TEMAS_SALA,
+  TIPOS_SALA,
+  INSTRUMENTOS,
+  documentosFijos,
+  plantillaChecklist,
+  type TipoSala,
   type TipoFijo,
 } from "@/lib/sala/plantilla";
 import { clienteServicio, clienteUsuario } from "@/lib/supabase/clientes";
@@ -112,6 +115,7 @@ export async function crearSala(
       empresaId: z.union([uuid, z.literal("")]),
       empresaNueva: texto(200),
       rut: texto(20),
+      tipo: z.enum(Object.keys(TIPOS_SALA) as [TipoSala, ...TipoSala[]]),
       nombre: texto(200).min(1),
       moneda: z.enum(["CLP", "UF", "USD"]),
       meta: monto,
@@ -121,6 +125,7 @@ export async function crearSala(
       empresaId: campo(form, "empresaId"),
       empresaNueva: campo(form, "empresaNueva"),
       rut: campo(form, "rut"),
+      tipo: campo(form, "tipo") || "en_marcha",
       nombre: campo(form, "nombre"),
       moneda: campo(form, "moneda"),
       meta: campo(form, "meta"),
@@ -163,6 +168,7 @@ export async function crearSala(
         .from("salas")
         .insert({
           empresa_id: empresaId,
+          tipo: datos.data.tipo,
           nombre: datos.data.nombre,
           moneda: datos.data.moneda,
           meta_monto: datos.data.meta,
@@ -190,9 +196,9 @@ export async function crearSala(
     ok(
       await sb.from("sala_documentos").insert(
         (
-          Object.entries(DOCUMENTOS_FIJOS) as [
+          Object.entries(documentosFijos(datos.data.tipo)) as [
             TipoFijo,
-            (typeof DOCUMENTOS_FIJOS)[TipoFijo],
+            { nombre: string; carpeta: string },
           ][]
         ).map(([tipo, d]) => ({
           sala_id: salaId,
@@ -205,7 +211,7 @@ export async function crearSala(
     );
     ok(
       await sb.from("sala_checklist").insert(
-        CHECKLIST_PLANTILLA.map((it, i) => ({
+        plantillaChecklist(datos.data.tipo).map((it, i) => ({
           sala_id: salaId,
           pilar: it.pilar,
           tema: it.tema,
@@ -234,14 +240,29 @@ export async function guardarSala(
         moneda: z.enum(["CLP", "UF", "USD"]),
         meta: monto,
         fee: z.coerce.number().min(0).max(100),
+        feeMinimo: monto,
         umbral: z.coerce.number().int().min(0).max(100),
+        instrumento: z.union([
+          z.enum(Object.keys(INSTRUMENTOS) as [string, ...string[]]),
+          z.literal(""),
+        ]),
+        valorizacionPre: monto,
+        tope: monto,
+        descuento: z.union([z.literal(""), z.coerce.number().min(0).max(100)]),
+        ticketMinimo: monto,
       })
       .parse({
         nombre: campo(form, "nombre"),
         moneda: campo(form, "moneda"),
         meta: campo(form, "meta"),
         fee: campo(form, "fee").replace(",", "."),
+        feeMinimo: campo(form, "feeMinimo"),
         umbral: campo(form, "umbral"),
+        instrumento: campo(form, "instrumento"),
+        valorizacionPre: campo(form, "valorizacionPre"),
+        tope: campo(form, "tope"),
+        descuento: campo(form, "descuento").trim().replace(",", "."),
+        ticketMinimo: campo(form, "ticketMinimo"),
       });
     const sb = await clienteUsuario();
     ok(
@@ -252,7 +273,13 @@ export async function guardarSala(
           moneda: d.moneda,
           meta_monto: d.meta,
           fee_exito_pct: d.fee,
+          fee_minimo: d.feeMinimo,
           umbral_apertura: d.umbral,
+          instrumento: d.instrumento || null,
+          valorizacion_pre: d.valorizacionPre,
+          tope_valorizacion: d.tope,
+          descuento_pct: d.descuento === "" ? null : d.descuento,
+          ticket_minimo: d.ticketMinimo,
         })
         .eq("id", salaId),
     );
@@ -260,7 +287,8 @@ export async function guardarSala(
     if (e instanceof z.ZodError)
       return {
         ok: false,
-        mensaje: "Revisa los valores: fee y umbral van de 0 a 100.",
+        mensaje:
+          "Revisa los valores: fee, umbral y descuento van de 0 a 100, y los montos deben ser números.",
       };
     return falla(e);
   }
@@ -341,16 +369,14 @@ export async function invitarMiembro(
     });
     // miembros_empresa no se escribe con la sesión del usuario: se hace aquí, tras verificar que es del equipo
     ok(
-      await clienteServicio()
-        .from("miembros_empresa")
-        .upsert(
-          {
-            empresa_id: ctx.sala.empresaId,
-            user_id: inv.userId,
-            rol: d.data.rol,
-          },
-          { onConflict: "empresa_id,user_id" },
-        ),
+      await clienteServicio().from("miembros_empresa").upsert(
+        {
+          empresa_id: ctx.sala.empresaId,
+          user_id: inv.userId,
+          rol: d.data.rol,
+        },
+        { onConflict: "empresa_id,user_id" },
+      ),
     );
     mensaje = inv.mensaje;
   } catch (e) {
@@ -507,15 +533,13 @@ export async function crearDocumento(
       });
     const sb = await clienteUsuario();
     ok(
-      await sb
-        .from("sala_documentos")
-        .insert({
-          sala_id: salaId,
-          carpeta_id: d.carpetaId,
-          nombre: d.nombre,
-          descripcion: d.descripcion,
-          created_by: ctx.usuario.id,
-        }),
+      await sb.from("sala_documentos").insert({
+        sala_id: salaId,
+        carpeta_id: d.carpetaId,
+        nombre: d.nombre,
+        descripcion: d.descripcion,
+        created_by: ctx.usuario.id,
+      }),
     );
   } catch (e) {
     if (e instanceof z.ZodError)
@@ -963,13 +987,11 @@ export async function preguntar(
       inversionistaId = uuid.parse(campo(form, "inversionistaId"));
     }
     ok(
-      await sb
-        .from("sala_preguntas")
-        .insert({
-          sala_id: salaId,
-          inversionista_id: inversionistaId,
-          texto: t,
-        }),
+      await sb.from("sala_preguntas").insert({
+        sala_id: salaId,
+        inversionista_id: inversionistaId,
+        texto: t,
+      }),
     );
   } catch (e) {
     if (e instanceof z.ZodError)

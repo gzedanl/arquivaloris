@@ -3,11 +3,12 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
 import { contextoSala } from "@/lib/sala/acceso";
-import { listarCarpetasYDocumentos, listarPreguntas } from "@/lib/sala/datos";
+import { listarCarpetasYDocumentos, listarPreguntas, terminosParaInversionista } from "@/lib/sala/datos";
 import { textoNda } from "@/lib/sala/nda";
 import { aceptarNda, preguntar } from "../../acciones";
 import { FormAccion, claseCampo } from "../../_componentes/Formularios";
 import { esPdf, fechaHora, tamano } from "../../_componentes/formato";
+import { Terminos } from "../../_componentes/Terminos";
 
 export default function PortalInversionista({ params }: PageProps<"/sala/[salaId]/inversionista">) {
   return (
@@ -51,7 +52,11 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]/inversi
     );
   }
 
-  const [{ carpetas, documentos }, preguntas] = await Promise.all([listarCarpetasYDocumentos(salaId), listarPreguntas(salaId)]);
+  const [{ carpetas, documentos }, preguntas, terminos] = await Promise.all([
+    listarCarpetasYDocumentos(salaId),
+    listarPreguntas(salaId),
+    terminosParaInversionista(salaId),
+  ]);
   const mias = preguntas.filter((p) => p.inversionistaId === acceso.inversionistaId);
   const compartidas = preguntas.filter((p) => p.inversionistaId !== acceso.inversionistaId);
 
@@ -60,6 +65,7 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]/inversi
       <p className="text-sm text-tinta-suave">
         Los documentos llevan una marca de agua con tu correo. {acceso.puedeDescargar ? "Puedes descargarlos." : "La descarga no está habilitada."}
       </p>
+      {terminos && <Terminos terminos={terminos.terminos} moneda={terminos.moneda} />}
       {documentos.length === 0 && <p className="rounded-lg border border-borde bg-white p-5 text-sm">Aún no hay documentos publicados.</p>}
       {carpetas.map((c) => {
         const docs = documentos.filter((d) => d.carpetaId === c.id && d.versiones.length > 0);

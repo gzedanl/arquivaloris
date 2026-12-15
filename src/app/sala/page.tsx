@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
 import { esEquipo, exigirUsuario } from "@/lib/sala/acceso";
 import { listarEmpresas, listarSalas, misInvitaciones } from "@/lib/sala/datos";
+import { TIPOS_SALA } from "@/lib/sala/plantilla";
 import { crearSala } from "./acciones";
 import {
   FormAccion,
@@ -110,8 +111,11 @@ async function Contenido() {
           <h2 className="font-serif text-xl">Nueva sala</h2>
           <p className="mt-1 text-sm text-tinta-suave">
             Una sala por ronda. Se crea con las carpetas por tema, el checklist
-            de evidencia y los lugares fijos del Informe de Valorización, la
-            Hoja de Ruta y el modelo financiero.
+            de evidencia y los lugares fijos del informe de la consultora, la
+            Hoja de Ruta y el modelo financiero. Elige &quot;Startup&quot; para
+            empresas recién creadas o con MVP y sin ventas: el checklist pide
+            runway, validación y métricas del producto en vez de historia
+            financiera, y el informe es una tesis de inversión.
           </p>
           <FormAccion
             accion={crearSala}
@@ -141,6 +145,16 @@ async function Contenido() {
             <label className={claseEtiqueta}>
               Empresa nueva: RUT (opcional)
               <input name="rut" maxLength={20} className={claseCampo} />
+            </label>
+            <label className={claseEtiqueta}>
+              Tipo de sala
+              <select name="tipo" defaultValue="en_marcha" className={claseCampo}>
+                {Object.entries(TIPOS_SALA).map(([v, t]) => (
+                  <option key={v} value={v}>
+                    {t}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className={claseEtiqueta}>
               Nombre de la sala

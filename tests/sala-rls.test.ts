@@ -306,3 +306,44 @@ describe("sala: inversionistas", () => {
     expect(await n(U.inv1, `select * from sala_mi_acceso('${SALA2}')`)).toBe(0);
   });
 });
+
+describe("sala: tipo startup y términos de la ronda", () => {
+  it("el equipo crea una sala startup y define los términos; el tipo no se cambia después", async () => {
+    const r = await como<{ tipo: string }>(
+      U.equipo,
+      `insert into salas (empresa_id, nombre, nda_version, tipo) values ('${EMP2}', 'Pre-semilla', 'nda-v1', 'startup') returning tipo`,
+    );
+    expect(r[0].tipo).toBe("startup");
+    expect(
+      await n(
+        U.equipo,
+        `update salas set instrumento = 'safe', tope_valorizacion = 2000000, descuento_pct = 20, ticket_minimo = 10000,
+           fee_minimo = 5000 where id = '${SALA}' returning id`,
+      ),
+    ).toBe(1);
+    await expect(como(U.equipo, `update salas set tipo = 'startup' where id = '${SALA}'`)).rejects.toThrow(/permission denied/);
+    await expect(como(U.equipo, `update salas set instrumento = 'bono' where id = '${SALA}'`)).rejects.toThrow(/check constraint/);
+  });
+
+  it("el dueño de la empresa no cambia los términos ni el fee mínimo", async () => {
+    expect(await n(U.dueno, `update salas set fee_minimo = 0, instrumento = 'acciones' where id = '${SALA}' returning id`)).toBe(0);
+  });
+
+  it("el inversionista con acuerdo ve los términos, pero no la meta ni el fee", async () => {
+    const t = await como(U.inv1, `select * from sala_terminos('${SALA}')`);
+    expect(t).toHaveLength(1);
+    expect(t[0]).toMatchObject({ instrumento: "safe", descuento_pct: "20.00" });
+    expect(Object.keys(t[0])).not.toEqual(expect.arrayContaining(["meta_monto"]));
+    expect(Object.keys(t[0]).some((k) => k.startsWith("fee"))).toBe(false);
+    expect(Object.keys(t[0]).some((k) => k.startsWith("meta"))).toBe(false);
+  });
+
+  it("sin acuerdo, sin relación o sin sesión no se ven los términos", async () => {
+    // Una prueba anterior registra la aceptación de inv2: aquí la quitamos.
+    await db.exec(`update sala_inversionistas set nda_aceptado_at = null, nda_version = null where id = '${INV2}'`);
+    expect(await n(U.inv2, `select * from sala_terminos('${SALA}')`)).toBe(0);
+    expect(await n(U.extrano, `select * from sala_terminos('${SALA}')`)).toBe(0);
+    expect(await n(U.inv1, `select * from sala_terminos('${SALA2}')`)).toBe(0);
+    await expect(como(null, `select * from sala_terminos('${SALA}')`, "anon")).rejects.toThrow(/permission denied/);
+  });
+});

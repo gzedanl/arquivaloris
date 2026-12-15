@@ -113,6 +113,21 @@ Rutas: `/sala` (salas e invitaciones), `/sala/ingresar`, `/sala/:id` (resumen y 
 `/modelo`, `/preguntas`, `/ronda`, `/registro`, `/ver/:versionId` (visor) y `/inversionista` (portal del inversionista).
 No tiene modo demostración: necesita Supabase (Auth, base de datos y almacenamiento).
 
+**Tipos de sala**
+
+Al crear la sala se elige el tipo, que define la plantilla y no se cambia después:
+
+- **Empresa en marcha**: el checklist pide historia financiera y tributaria (estados financieros, F22, F29, cartera) y
+  el informe de la consultora es el Informe de Valorización Defendible.
+- **Startup (pre-semilla o semilla)**: para empresas recién creadas o con MVP y sin ventas. El checklist pide runway,
+  uso de fondos por hitos, cap table, pacto con vesting, propiedad intelectual, validación del problema y métricas del
+  MVP; el informe es una "Tesis de inversión y valorización" (métodos de etapa temprana).
+
+En ambos tipos la ronda puede registrar el instrumento (acciones, nota convertible o SAFE), la valorización pre-money o
+el tope de valorización, el descuento y el ticket mínimo. El inversionista los ve después de aceptar el acuerdo, por la
+función `sala_terminos` (sin meta ni fee). El fee de éxito admite un mínimo opcional, que se cobra solo si la ronda
+cierra algo. Las plantillas están en `src/lib/sala/plantilla.ts` y son borradores para que Fernando las valide.
+
 **Quién ve qué**
 
 | | Equipo | Dueño (cliente) | Editor | Lector | Inversionista |

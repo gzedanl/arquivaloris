@@ -23,7 +23,7 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]/ronda">
     listarCarpetasYDocumentos(sala.id),
     listarVistas(sala.id),
   ]);
-  const r = resumirRonda(invs, sala.metaMonto, sala.feeExitoPct);
+  const r = resumirRonda(invs, sala.metaMonto, sala.feeExitoPct, sala.feeMinimo);
   const m = (n: number | null) => formatoMonto(n, sala.moneda);
   const esEquipo = rol === "equipo";
   const ultimaVista = new Map<string, string>();
@@ -36,7 +36,11 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]/ronda">
           { t: "Meta", v: m(r.meta) },
           { t: "Comprometido (ofertas y cierres)", v: m(r.comprometido) },
           { t: "Cerrado", v: m(r.cerrado), s: r.avanceMeta !== null ? `${r.avanceMeta}% de la meta` : "" },
-          { t: `Fee de éxito (${r.feePct}%) sobre lo cerrado`, v: m(r.fee) },
+          {
+            t: `Fee de éxito (${r.feePct}%) sobre lo cerrado`,
+            v: m(r.fee),
+            s: r.aplicaMinimo ? "Aplica el fee mínimo" : r.feeMinimo !== null ? `Mínimo ${m(r.feeMinimo)}` : "",
+          },
         ].map((k) => (
           <div key={k.t} className="rounded-lg border border-borde bg-white p-4">
             <p className="text-xs text-tinta-suave">{k.t}</p>
