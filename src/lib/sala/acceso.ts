@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { supabaseConfigurado } from "@/lib/entorno";
 import { clienteUsuario } from "@/lib/supabase/clientes";
+import type { Instrumento, TipoSala } from "./plantilla";
 
 /**
  * Quién mira la sala y con qué rol. Es la primera barrera (decide qué pantallas se muestran); la que
@@ -26,8 +27,32 @@ export interface SalaInterna {
   moneda: "CLP" | "UF" | "USD";
   metaMonto: number | null;
   feeExitoPct: number;
+  feeMinimo: number | null;
   umbralApertura: number;
   ndaVersion: string;
+  tipo: TipoSala;
+  terminos: TerminosRonda;
+}
+
+/** Términos del instrumento de la ronda: los ve también el inversionista habilitado. */
+export interface TerminosRonda {
+  instrumento: Instrumento | null;
+  valorizacionPre: number | null;
+  tope: number | null;
+  descuentoPct: number | null;
+  ticketMinimo: number | null;
+}
+
+const numONulo = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+
+export function terminosDeFila(f: Record<string, unknown>): TerminosRonda {
+  return {
+    instrumento: (f.instrumento as Instrumento | null) ?? null,
+    valorizacionPre: numONulo(f.valorizacion_pre),
+    tope: numONulo(f.tope_valorizacion),
+    descuentoPct: numONulo(f.descuento_pct),
+    ticketMinimo: numONulo(f.ticket_minimo),
+  };
 }
 
 export interface AccesoInversionista {
@@ -76,7 +101,9 @@ export async function contextoSala(salaIdCrudo: string): Promise<ContextoSala> {
 
   const { data: s } = await sb
     .from("salas")
-    .select("id, empresa_id, nombre, estado, moneda, meta_monto, fee_exito_pct, umbral_apertura, nda_version, empresas(nombre)")
+    .select(
+      "id, empresa_id, nombre, estado, moneda, meta_monto, fee_exito_pct, fee_minimo, umbral_apertura, nda_version, tipo, instrumento, valorizacion_pre, tope_valorizacion, descuento_pct, ticket_minimo, empresas(nombre)",
+    )
     .eq("id", salaId.data)
     .maybeSingle();
 
@@ -104,8 +131,11 @@ export async function contextoSala(salaIdCrudo: string): Promise<ContextoSala> {
           moneda: s.moneda,
           metaMonto: s.meta_monto === null ? null : Number(s.meta_monto),
           feeExitoPct: Number(s.fee_exito_pct),
+          feeMinimo: numONulo(s.fee_minimo),
           umbralApertura: s.umbral_apertura,
           ndaVersion: s.nda_version,
+          tipo: s.tipo as TipoSala,
+          terminos: terminosDeFila(s),
         },
       };
     }

@@ -5,11 +5,12 @@ import { contextoInterno, veRonda } from "@/lib/sala/acceso";
 import { calcularSemaforo, formatoMonto, resumirRonda } from "@/lib/sala/calculos";
 import { listarChecklist, listarInversionistas } from "@/lib/sala/datos";
 import { VERSION_NDA } from "@/lib/sala/nda";
-import { PILARES_SALA } from "@/lib/sala/plantilla";
+import { INSTRUMENTOS, PILARES_SALA, TIPOS_SALA } from "@/lib/sala/plantilla";
 import { clienteServicio } from "@/lib/supabase/clientes";
 import { cambiarEstadoSala, exigirNdaVigente, guardarSala, invitarMiembro, quitarMiembro } from "../acciones";
 import { BotonAccion, FormAccion, claseCampo, claseEtiqueta } from "../_componentes/Formularios";
 import { COLOR_SEMAFORO, Luz } from "../_componentes/Insignias";
+import { Terminos } from "../_componentes/Terminos";
 
 export default function Resumen({ params }: PageProps<"/sala/[salaId]">) {
   return (
@@ -25,7 +26,7 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]">["para
   const { sala, rol } = ctx;
   const [items, invs] = await Promise.all([listarChecklist(sala.id), veRonda(rol) ? listarInversionistas(sala.id) : Promise.resolve([])]);
   const s = calcularSemaforo(items, sala.umbralApertura);
-  const ronda = resumirRonda(invs, sala.metaMonto, sala.feeExitoPct);
+  const ronda = resumirRonda(invs, sala.metaMonto, sala.feeExitoPct, sala.feeMinimo);
   const pendientesRevision = items.filter((i) => i.estado === "entregado").length;
 
   return (
@@ -34,7 +35,7 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]">["para
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-serif text-xl">Semáforo de preparación</h2>
           <p className="text-sm text-tinta-suave">
-            {s.porcentajeTotal}% aprobado · umbral para abrir: {sala.umbralApertura}% por pilar
+            {TIPOS_SALA[sala.tipo]} · {s.porcentajeTotal}% aprobado · umbral para abrir: {sala.umbralApertura}% por pilar
           </p>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -98,7 +99,11 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]">["para
             { t: "Meta", v: formatoMonto(ronda.meta, sala.moneda) },
             { t: "Comprometido (ofertas y cierres)", v: formatoMonto(ronda.comprometido, sala.moneda) },
             { t: "Cerrado", v: formatoMonto(ronda.cerrado, sala.moneda), s: ronda.avanceMeta !== null ? `${ronda.avanceMeta}% de la meta` : "" },
-            { t: `Fee de éxito (${ronda.feePct}%)`, v: formatoMonto(ronda.fee, sala.moneda) },
+            {
+              t: `Fee de éxito (${ronda.feePct}%)`,
+              v: formatoMonto(ronda.fee, sala.moneda),
+              s: ronda.aplicaMinimo ? "Aplica el fee mínimo" : ronda.feeMinimo !== null ? `Mínimo ${formatoMonto(ronda.feeMinimo, sala.moneda)}` : "",
+            },
           ].map((k) => (
             <div key={k.t} className="rounded-lg border border-borde bg-white p-4">
               <p className="text-xs text-tinta-suave">{k.t}</p>
@@ -108,6 +113,8 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]">["para
           ))}
         </section>
       )}
+
+      {rol !== "equipo" && <Terminos terminos={sala.terminos} moneda={sala.moneda} />}
 
       {rol === "equipo" && (
         <>
@@ -135,8 +142,43 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]">["para
                 <input name="fee" defaultValue={sala.feeExitoPct} inputMode="decimal" className={claseCampo} />
               </label>
               <label className={claseEtiqueta}>
+                Fee mínimo (opcional)
+                <input name="feeMinimo" defaultValue={sala.feeMinimo ?? ""} inputMode="decimal" className={claseCampo} />
+              </label>
+              <label className={claseEtiqueta}>
                 Umbral para abrir (%)
                 <input name="umbral" defaultValue={sala.umbralApertura} inputMode="numeric" className={claseCampo} />
+              </label>
+              <p className="text-xs text-tinta-suave sm:col-span-5">
+                El fee mínimo va en la moneda de la sala y solo se cobra si la ronda cierra algo. Los términos de abajo los ven los
+                inversionistas después de aceptar el acuerdo de confidencialidad.
+              </p>
+              <label className={claseEtiqueta}>
+                Instrumento
+                <select name="instrumento" defaultValue={sala.terminos.instrumento ?? ""} className={claseCampo}>
+                  <option value="">Sin definir</option>
+                  {Object.entries(INSTRUMENTOS).map(([v, t]) => (
+                    <option key={v} value={v}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={claseEtiqueta}>
+                Valorización pre-money
+                <input name="valorizacionPre" defaultValue={sala.terminos.valorizacionPre ?? ""} inputMode="decimal" className={claseCampo} />
+              </label>
+              <label className={claseEtiqueta}>
+                Tope de valorización
+                <input name="tope" defaultValue={sala.terminos.tope ?? ""} inputMode="decimal" className={claseCampo} />
+              </label>
+              <label className={claseEtiqueta}>
+                Descuento (%)
+                <input name="descuento" defaultValue={sala.terminos.descuentoPct ?? ""} inputMode="decimal" className={claseCampo} />
+              </label>
+              <label className={claseEtiqueta}>
+                Ticket mínimo
+                <input name="ticketMinimo" defaultValue={sala.terminos.ticketMinimo ?? ""} inputMode="decimal" className={claseCampo} />
               </label>
             </FormAccion>
             <div className="mt-5 border-t border-borde pt-4 text-sm">

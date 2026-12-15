@@ -1,7 +1,7 @@
 /**
  * Cálculos puros de la sala: semáforo de preparación y seguimiento de la ronda.
  */
-import { PILARES_SALA, type EstadoChecklist, type PilarSala } from "./plantilla";
+import { INSTRUMENTOS, PILARES_SALA, type EstadoChecklist, type PilarSala } from "./plantilla";
 
 export interface ItemParaSemaforo {
   pilar: PilarSala;
@@ -79,8 +79,11 @@ export interface ResumenRonda {
   cerrado: number;
   avanceMeta: number | null;
   feePct: number;
-  /** Fee de éxito sobre todo lo cerrado. */
+  feeMinimo: number | null;
+  /** Fee de éxito sobre todo lo cerrado, con el mínimo si corresponde. */
   fee: number;
+  /** El fee quedó en el mínimo (el porcentaje daba menos). */
+  aplicaMinimo: boolean;
   cerradoPorOrigen: Record<Origen, number>;
   porEtapa: Record<EtapaRonda, number>;
 }
@@ -91,7 +94,12 @@ const redondear = (n: number) => Math.round(n * 100) / 100;
  * El fee de éxito se calcula sobre lo cerrado (etapa "cierre"), como dice la propuesta. El desglose por
  * origen deja constancia de qué inversionista llegó por la consultora, por si el cobro se discute.
  */
-export function resumirRonda(invs: InversionistaParaRonda[], meta: number | null, feePct: number): ResumenRonda {
+export function resumirRonda(
+  invs: InversionistaParaRonda[],
+  meta: number | null,
+  feePct: number,
+  feeMinimo: number | null = null,
+): ResumenRonda {
   const porEtapa = Object.fromEntries(Object.keys(ETAPAS_RONDA).map((e) => [e, 0])) as Record<EtapaRonda, number>;
   const cerradoPorOrigen: Record<Origen, number> = { consultora: 0, cliente: 0, otro: 0 };
   let comprometido = 0;
@@ -107,13 +115,18 @@ export function resumirRonda(invs: InversionistaParaRonda[], meta: number | null
       comprometido += i.montoComprometido ?? 0;
     }
   }
+  // Es un fee de éxito: sin nada cerrado no hay fee, ni siquiera el mínimo.
+  const porPorcentaje = redondear((cerrado * feePct) / 100);
+  const aplicaMinimo = cerrado > 0 && feeMinimo !== null && feeMinimo > porPorcentaje;
   return {
     meta,
     comprometido: redondear(comprometido),
     cerrado: redondear(cerrado),
     avanceMeta: meta ? Math.round((cerrado / meta) * 1000) / 10 : null,
     feePct,
-    fee: redondear((cerrado * feePct) / 100),
+    feeMinimo,
+    fee: aplicaMinimo ? redondear(feeMinimo!) : porPorcentaje,
+    aplicaMinimo,
     cerradoPorOrigen,
     porEtapa,
   };
@@ -124,4 +137,26 @@ export function formatoMonto(n: number | null | undefined, moneda: string): stri
   const decimales = moneda === "CLP" ? 0 : 2;
   const txt = new Intl.NumberFormat("es-CL", { maximumFractionDigits: decimales, minimumFractionDigits: 0 }).format(n);
   return moneda === "CLP" ? `$${txt}` : `${txt} ${moneda}`;
+}
+
+export interface TerminosParaMostrar {
+  instrumento: keyof typeof INSTRUMENTOS | null;
+  valorizacionPre: number | null;
+  tope: number | null;
+  descuentoPct: number | null;
+  ticketMinimo: number | null;
+}
+
+/**
+ * Términos de la ronda como pares etiqueta y valor, solo los que están definidos. En acciones se habla
+ * de valorización pre-money; en nota convertible o SAFE, de tope de valorización y descuento.
+ */
+export function describirTerminos(t: TerminosParaMostrar, moneda: string): { etiqueta: string; valor: string }[] {
+  const filas: { etiqueta: string; valor: string }[] = [];
+  if (t.instrumento) filas.push({ etiqueta: "Instrumento", valor: INSTRUMENTOS[t.instrumento] });
+  if (t.valorizacionPre !== null) filas.push({ etiqueta: "Valorización pre-money", valor: formatoMonto(t.valorizacionPre, moneda) });
+  if (t.tope !== null) filas.push({ etiqueta: "Tope de valorización", valor: formatoMonto(t.tope, moneda) });
+  if (t.descuentoPct !== null) filas.push({ etiqueta: "Descuento", valor: `${t.descuentoPct}%` });
+  if (t.ticketMinimo !== null) filas.push({ etiqueta: "Ticket mínimo", valor: formatoMonto(t.ticketMinimo, moneda) });
+  return filas;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { calcularSemaforo, formatoMonto, resumirRonda } from "@/lib/sala/calculos";
+import { calcularSemaforo, describirTerminos, formatoMonto, resumirRonda } from "@/lib/sala/calculos";
+import { CHECKLIST_EN_MARCHA, documentosFijos, plantillaChecklist } from "@/lib/sala/plantilla";
 
 describe("semáforo de preparación", () => {
   it("cuenta solo lo aprobado y excluye lo que no aplica", () => {
@@ -55,5 +56,39 @@ describe("ronda", () => {
     expect(formatoMonto(60000000, "CLP")).toBe("$60.000.000");
     expect(formatoMonto(1500.5, "UF")).toBe("1.500,5 UF");
     expect(formatoMonto(null, "CLP")).toBe("—");
+  });
+});
+
+describe("fee mínimo y términos", () => {
+  const cierre = (monto: number) => ({ etapa: "cierre" as const, origen: "consultora" as const, montoComprometido: null, montoCerrado: monto });
+
+  it("usa el mínimo cuando el porcentaje da menos, y solo si se cerró algo", () => {
+    expect(resumirRonda([cierre(10_000_000)], null, 7, 2_000_000)).toMatchObject({ fee: 2_000_000, aplicaMinimo: true });
+    expect(resumirRonda([cierre(50_000_000)], null, 7, 2_000_000)).toMatchObject({ fee: 3_500_000, aplicaMinimo: false });
+    expect(resumirRonda([], null, 7, 2_000_000)).toMatchObject({ fee: 0, aplicaMinimo: false });
+    expect(resumirRonda([cierre(10_000_000)], null, 7)).toMatchObject({ fee: 700_000, aplicaMinimo: false, feeMinimo: null });
+  });
+
+  it("describe solo los términos definidos", () => {
+    expect(
+      describirTerminos({ instrumento: "nota_convertible", valorizacionPre: null, tope: 500_000_000, descuentoPct: 20, ticketMinimo: null }, "CLP"),
+    ).toEqual([
+      { etiqueta: "Instrumento", valor: "Nota convertible" },
+      { etiqueta: "Tope de valorización", valor: "$500.000.000" },
+      { etiqueta: "Descuento", valor: "20%" },
+    ]);
+    expect(describirTerminos({ instrumento: null, valorizacionPre: null, tope: null, descuentoPct: null, ticketMinimo: null }, "UF")).toEqual([]);
+  });
+});
+
+describe("plantillas por tipo de sala", () => {
+  it("la startup no pide historia financiera y su informe es una tesis de inversión", () => {
+    const titulos = plantillaChecklist("startup").map((i) => i.titulo.toLowerCase());
+    expect(titulos.some((t) => t.includes("estados financieros") || t.includes("f22") || t.includes("formularios 29"))).toBe(false);
+    expect(titulos.some((t) => t.includes("runway"))).toBe(true);
+    for (const p of ["caja", "riesgo", "evidencia"]) expect(plantillaChecklist("startup").some((i) => i.pilar === p)).toBe(true);
+    expect(documentosFijos("startup").valorizacion.nombre).toBe("Tesis de inversión y valorización");
+    expect(documentosFijos("en_marcha").valorizacion.nombre).toBe("Informe de Valorización Defendible");
+    expect(plantillaChecklist("en_marcha")).toBe(CHECKLIST_EN_MARCHA);
   });
 });
