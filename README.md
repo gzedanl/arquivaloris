@@ -188,7 +188,7 @@ con el mismo ingreso del equipo que el panel, y trabaja sobre la misma ficha de 
 | 3. Encargos y cobranza | Encargo desde la propuesta aceptada con sus cobros agendados, hitos, horas por consultor, cobranza con folio del SII y fee de éxito desde la ronda de la Sala | Construida |
 
 Rutas: `/erp` (pipeline; `?ver=mias` solo las propias), `/erp/empresas/nueva`, `/erp/empresas/:id` (ficha), `/erp/tareas`, `/erp/agenda`,
-`/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/ajustes` (parámetros del cotizador) y,
+`/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/herramientas`, `/erp/ajustes` (parámetros del cotizador) y,
 para el cliente, `/propuesta/:id?t=…`.
 
 | Qué | Archivo |
@@ -215,6 +215,22 @@ para el cliente, `/propuesta/:id?t=…`.
   facturado no cambia de monto (se anula y se crea otro). El fee de éxito se calcula sobre lo cerrado (etapa "cierre") en la
   ronda de la sala vinculada, en la moneda de la sala, descontando lo ya agendado.
 - Pruebas: `tests/erp-pipeline.test.ts`, `tests/erp-propuestas.test.ts`, `tests/erp-cobranza.test.ts` y `tests/erp-rls.test.ts`.
+
+### Herramientas HTML
+
+`/erp/herramientas` guarda páginas HTML autónomas del equipo (por ejemplo, un modelo de negocio con simuladores) y
+las muestra dentro del ERP. Antes cada una guardaba sus datos en el `localStorage` de un solo navegador; aquí esos datos
+quedan en la base y los ven y editan todos los del equipo.
+
+- **Sin tocar el archivo:** el ERP muestra el HTML en un marco aislado (`sandbox` sin `allow-same-origin`, así no puede leer
+  la sesión ni las cookies) y le pone al principio un reemplazo de `localStorage` que lee el estado guardado y envía cada
+  cambio al ERP por `postMessage` (`src/lib/erp/herramientas.ts`, `src/app/erp/herramientas/[id]/Visor.tsx`).
+- **El HTML vive en la base, no en el repo**, porque este repositorio es público. Se sube desde `/erp/herramientas`
+  (hasta 950 KB) y se reemplaza por una versión nueva sin perder los datos si la herramienta usa la misma clave.
+- **Dos personas a la vez:** cada guardado lleva la versión que tenía el navegador; si otra persona guardó antes, no se pisa
+  y la pantalla ofrece ver su versión o guardar la propia encima. Cada 20 segundos avisa si hay una versión más nueva.
+- **Historial:** cada guardado queda en `erp_herramientas_versiones` (últimas 300) y se puede restaurar como versión nueva.
+- Tablas y políticas: `supabase/migrations/20261220000000_erp_herramientas.sql`. Pruebas: `tests/erp-herramientas.test.ts`.
 
 ## Landing bajo axistech.cl (temporal) y cómo pasarla al dominio propio
 
