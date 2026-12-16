@@ -49,6 +49,8 @@ export interface AlmacenHerramientas {
   /** Guarda solo si nadie guardó desde `version`; si no, devuelve la versión que está en la base. */
   guardarEstado(id: string, version: number, estado: EstadoHerramienta): Promise<ResultadoGuardar>;
   versionActual(id: string): Promise<VersionActual | null>;
+  /** El estado y la versión que hay ahora en la base (sin el HTML). */
+  estadoActual(id: string): Promise<{ estado: EstadoHerramienta; version: number } | null>;
   versiones(id: string): Promise<VersionHerramienta[]>;
   estadoDeVersion(id: string, version: number): Promise<EstadoHerramienta | null>;
   eliminar(id: string): Promise<void>;
@@ -137,6 +139,11 @@ export function documentoHerramienta(html: string, estado: EstadoHerramienta): s
 }
 
 /** Aplica al estado los cambios que mandó el marco (null = clave borrada). */
+/** true si aplicar `cambios` no cambiaría nada (por ejemplo, la herramienta vuelve a guardar lo mismo que cargó). */
+export function sinCambios(estado: EstadoHerramienta, cambios: Record<string, string | null>): boolean {
+  return Object.entries(cambios).every(([k, v]) => (v === null ? !(k in estado) : estado[k] === v));
+}
+
 export function aplicarCambios(estado: EstadoHerramienta, cambios: Record<string, string | null>): EstadoHerramienta {
   const nuevo = { ...estado };
   for (const [k, v] of Object.entries(cambios)) {

@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { aplicarCambios, type EstadoHerramienta, type VersionActual } from "@/lib/erp/herramientas";
-import { guardarEstadoHerramienta, versionActualHerramienta } from "../acciones";
+import { aplicarCambios, documentoHerramienta, sinCambios, type EstadoHerramienta, type VersionActual } from "@/lib/erp/herramientas";
+import { estadoActualHerramienta, guardarEstadoHerramienta, versionActualHerramienta } from "../acciones";
 
 type Aviso =
   | { tipo: "guardado"; at: string }
@@ -22,18 +22,19 @@ const hora = (iso: string | null) =>
 export function Visor({
   id,
   nombre,
-  documento,
+  html,
   estadoInicial,
   versionInicial,
 }: {
   id: string;
   nombre: string;
-  documento: string;
+  html: string;
   estadoInicial: EstadoHerramienta;
   versionInicial: number;
 }) {
-  // El documento se fija al montar: si la página se vuelve a armar, el marco no se recarga.
-  const [doc] = useState(documento);
+  // El documento se arma una sola vez, con el estado vigente en la base. La página puede venir de una copia que el
+  // navegador guardó al navegar; si la herramienta arrancara con esos datos viejos, borraría lo que se guardó después.
+  const [doc, setDoc] = useState<string | null>(null);
   const marco = useRef<HTMLIFrameElement>(null);
   const contenedor = useRef<HTMLDivElement>(null);
   const estado = useRef<EstadoHerramienta>(estadoInicial);
@@ -78,6 +79,29 @@ export function Visor({
     }
   }, [id]);
 
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      let actual: { estado: EstadoHerramienta; version: number } | null = null;
+      try {
+        actual = await estadoActualHerramienta(id);
+      } catch {
+        // sin conexión: se usa lo que trajo la página y el control de versiones evita pisar lo de otros
+      }
+      if (!vivo) return;
+      if (actual && actual.version !== version.current) {
+        estado.current = actual.estado;
+        version.current = actual.version;
+      }
+      setDoc(documentoHerramienta(html, estado.current));
+    })();
+    return () => {
+      vivo = false;
+    };
+    // Solo al montar: el marco no se vuelve a armar mientras se edita.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Cambios que manda el marco.
   useEffect(() => {
     function recibir(ev: MessageEvent) {
@@ -88,6 +112,8 @@ export function Visor({
       for (const [k, v] of Object.entries(d.cambios as Record<string, unknown>)) {
         if (typeof v === "string" || v === null) cambios[k] = v;
       }
+      // Muchas herramientas vuelven a guardar al abrir lo mismo que leyeron: eso no es un cambio.
+      if (sinCambios(estado.current, cambios)) return;
       estado.current = aplicarCambios(estado.current, cambios);
       sucio.current = true;
       void guardar();
@@ -140,14 +166,22 @@ export function Visor({
       {aviso?.tipo === "conflicto" && (
         <div className="flex flex-wrap items-center gap-3 rounded-md border border-alerta/40 bg-alerta/10 px-4 py-2 text-sm">
           <span>
-            {aviso.actual.por ?? "Otra persona"} guardó cambios en {nombre} ({hora(aviso.actual.at)}) mientras editabas. Tus últimos
-            cambios aún no se guardan.
+            {aviso.actual.por ?? "Otra persona"} guardó cambios en {nombre} ({hora(aviso.actual.at)}) después de que abriste esta página.
+            Tus últimos cambios aún no se guardan. Lo normal es ver su versión y volver a escribir lo tuyo.
           </span>
           <button onClick={recargar} className="rounded-md bg-tinta px-3 py-1 text-white">
             Ver su versión
           </button>
-          <button onClick={() => { sucio.current = true; void guardar(true); }} className="rounded-md border border-borde bg-white px-3 py-1">
-            Guardar la mía encima
+          <button
+            onClick={() => {
+              const quien = aviso.actual.por ?? "la otra persona";
+              if (!window.confirm(`Tu versión reemplazará la de ${quien} y sus cambios quedarán solo en el Historial. ¿Seguir?`)) return;
+              sucio.current = true;
+              void guardar(true);
+            }}
+            className="rounded-md border border-borde bg-white px-3 py-1"
+          >
+            Reemplazar con la mía
           </button>
         </div>
       )}
@@ -163,6 +197,11 @@ export function Visor({
       )}
 
       <div ref={contenedor} className="bg-white [&:fullscreen>iframe]:h-screen [&:fullscreen>iframe]:rounded-none">
+        {doc === null ? (
+          <div className="flex h-[calc(100vh-11rem)] min-h-[600px] w-full items-center justify-center rounded-lg border border-borde text-sm text-tinta-suave">
+            Cargando la última versión…
+          </div>
+        ) : (
         <iframe
           ref={marco}
           title={nombre}
@@ -171,6 +210,7 @@ export function Visor({
           sandbox="allow-scripts allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox allow-forms"
           className="block h-[calc(100vh-11rem)] min-h-[600px] w-full rounded-lg border border-borde"
         />
+        )}
       </div>
     </div>
   );

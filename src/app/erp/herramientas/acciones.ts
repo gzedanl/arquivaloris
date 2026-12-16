@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { exigirEquipo } from "@/lib/auth";
 import { almacenHerramientas } from "@/lib/erp/datos";
-import { normalizarEstado, revisarHtml, type ResultadoGuardar, type VersionActual } from "@/lib/erp/herramientas";
+import { normalizarEstado, revisarHtml, type EstadoHerramienta, type ResultadoGuardar, type VersionActual } from "@/lib/erp/herramientas";
 import type { EstadoForm } from "../acciones";
 
 const uuid = z.union([z.uuid(), z.string().regex(/^[0-9a-f-]{36}$/)]);
@@ -71,6 +71,14 @@ export async function versionActualHerramienta(id: string): Promise<VersionActua
   const idOk = uuid.safeParse(id);
   if (!idOk.success) return null;
   return almacenHerramientas().versionActual(idOk.data);
+}
+
+/** Estado y versión vigentes, para que el visor no arranque con una copia guardada en el navegador. */
+export async function estadoActualHerramienta(id: string): Promise<{ estado: EstadoHerramienta; version: number } | null> {
+  await exigirEquipo();
+  const idOk = uuid.safeParse(id);
+  if (!idOk.success) return null;
+  return almacenHerramientas().estadoActual(idOk.data);
 }
 
 /** Vuelve a una versión del historial guardándola como versión nueva (no se borra nada). */

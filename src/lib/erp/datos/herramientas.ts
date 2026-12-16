@@ -121,6 +121,14 @@ export const almacenHerramientasSupabase: AlmacenHerramientas = {
 
   versionActual: versionActualSupabase,
 
+  async estadoActual(id) {
+    const sb = await clienteUsuario();
+    const { data, error } = await sb.from("erp_herramientas").select("estado, version").eq("id", id).maybeSingle();
+    if (error) fallar("Estado de la herramienta", error);
+    if (!data) return null;
+    return { estado: (data.estado as EstadoHerramienta | null) ?? {}, version: data.version as number };
+  },
+
   async versiones(id) {
     const sb = await clienteUsuario();
     const [{ data, error }, nombres] = await Promise.all([
@@ -227,6 +235,10 @@ export const almacenHerramientasMemoria: AlmacenHerramientas = {
   async versionActual(id) {
     const h = buscar(id);
     return h ? { version: h.version, at: h.estadoActualizadoAt, por: h.estadoActualizadoAt ? YO.nombre : null } : null;
+  },
+  async estadoActual(id) {
+    const h = buscar(id);
+    return h ? { estado: { ...h.estado }, version: h.version } : null;
   },
   async versiones(id): Promise<VersionHerramienta[]> {
     return [...(buscar(id)?.historial ?? [])].reverse().map((v) => ({ version: v.version, guardadoAt: v.at, guardadoPor: YO }));

@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
 import { exigirEquipo } from "@/lib/auth";
 import { almacenHerramientas } from "@/lib/erp/datos";
-import { documentoHerramienta } from "@/lib/erp/herramientas";
 import { fechaHoraChile } from "@/lib/erp/pipeline";
 import { FormAccion } from "../../_componentes/Formularios";
 import { reemplazarHtmlHerramienta } from "../acciones";
@@ -63,7 +62,7 @@ async function Contenido({ params }: { params: PageProps<"/erp/herramientas/[id]
         key={`${h.id}-${h.htmlActualizadoAt}`}
         id={h.id}
         nombre={h.nombre}
-        documento={documentoHerramienta(h.html, h.estado)}
+        html={h.html}
         estadoInicial={h.estado}
         versionInicial={h.version}
       />
