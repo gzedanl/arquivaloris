@@ -68,6 +68,8 @@ function falla(e: unknown): Estado {
     return { ok: false, mensaje: "Eso solo lo puede hacer la consultora." };
   if (/row-level security|permission denied/.test(msg))
     return { ok: false, mensaje: "No tienes permiso para hacer eso." };
+  if (/confirmación no coincide/.test(msg))
+    return { ok: false, mensaje: "El nombre no coincide con el de la sala." };
   if (/duplicate key/.test(msg))
     return { ok: false, mensaje: "Ya existe un registro con esos datos." };
   return { ok: false, mensaje: "No se pudo guardar. Intenta de nuevo." };
@@ -310,6 +312,58 @@ export async function cambiarEstadoSala(
   }
   refresh();
   return { ok: true, mensaje: "Estado actualizado." };
+}
+
+/**
+ * Elimina la sala completa: carpetas, documentos y sus archivos, checklist, inversionistas y sus accesos,
+ * preguntas y registro. Solo el equipo, y solo si escribe el nombre exacto de la sala. La base de datos
+ * vuelve a comprobar ambas cosas y devuelve las rutas de los archivos, que se borran del almacenamiento
+ * con la clave de servicio. La empresa y sus encargos del ERP se mantienen.
+ */
+export async function eliminarSala(
+  salaId: string,
+  _prev: Estado,
+  form: FormData,
+): Promise<Estado> {
+  let id: string;
+  let rutas: string[];
+  try {
+    id = uuid.parse(salaId);
+    const ctx = await equipo(id);
+    const confirmacion = texto(200).parse(campo(form, "confirmacion"));
+    if (confirmacion !== ctx.sala.nombre.trim())
+      return {
+        ok: false,
+        mensaje: `Escribe el nombre exacto de la sala ("${ctx.sala.nombre}") para confirmar.`,
+      };
+    const sb = await clienteUsuario();
+    const filas = ok(
+      await sb.rpc("sala_eliminar", { p_sala: id, p_confirmacion: confirmacion }),
+    ) as unknown as string[] | { sala_eliminar: string }[];
+    rutas = filas.map((f) => (typeof f === "string" ? f : f.sala_eliminar));
+  } catch (e) {
+    return falla(e);
+  }
+
+  // Archivos: los de las versiones registradas y cualquier subida que quedó sin confirmar.
+  try {
+    const almacen = clienteServicio().storage.from("sala");
+    const { data: subcarpetas } = await almacen.list(id, { limit: 1000 });
+    for (const c of subcarpetas ?? []) {
+      const { data: archivos } = await almacen.list(`${id}/${c.name}`, { limit: 1000 });
+      for (const a of archivos ?? []) rutas.push(`${id}/${c.name}/${a.name}`);
+    }
+    const unicas = [...new Set(rutas)].filter((r) => r.startsWith(`${id}/`));
+    for (let i = 0; i < unicas.length; i += 100) {
+      const { error } = await almacen.remove(unicas.slice(i, i + 100));
+      if (error) throw new Error(error.message);
+    }
+  } catch (e) {
+    // La sala ya no existe: los archivos que queden son inaccesibles (bucket sin políticas).
+    console.error("[sala] no se pudieron borrar todos los archivos de", id, e);
+  }
+  console.info("[sala] sala eliminada", id, "archivos:", rutas.length);
+  redirect("/sala");
 }
 
 /** Pasa la sala a la versión vigente del acuerdo: todos los inversionistas deben aceptarla de nuevo. */

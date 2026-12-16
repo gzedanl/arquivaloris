@@ -43,6 +43,7 @@ async function Contenido() {
                 <th className="px-4 py-3">Empresa</th>
                 <th className="px-4 py-3">Estado</th>
                 <th className="px-4 py-3">Creada</th>
+                {equipo && <th className="px-4 py-3" />}
               </tr>
             </thead>
             <tbody>
@@ -63,6 +64,16 @@ async function Contenido() {
                   <td className="px-4 py-3 text-tinta-suave">
                     {new Date(s.createdAt).toLocaleDateString("es-CL")}
                   </td>
+                  {equipo && (
+                    <td className="px-4 py-3 text-right">
+                      <Link
+                        href={`/sala/${s.id}#eliminar`}
+                        className="text-xs text-alerta underline-offset-2 hover:underline"
+                      >
+                        Eliminar
+                      </Link>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
