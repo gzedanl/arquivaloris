@@ -7,8 +7,9 @@ import { listarChecklist, listarInversionistas } from "@/lib/sala/datos";
 import { VERSION_NDA } from "@/lib/sala/nda";
 import { INSTRUMENTOS, PILARES_SALA, TIPOS_SALA } from "@/lib/sala/plantilla";
 import { clienteServicio } from "@/lib/supabase/clientes";
-import { cambiarEstadoSala, exigirNdaVigente, guardarSala, invitarMiembro, quitarMiembro } from "../acciones";
+import { cambiarEstadoSala, eliminarSala, exigirNdaVigente, guardarSala, invitarMiembro, quitarMiembro } from "../acciones";
 import { BotonAccion, FormAccion, claseCampo, claseEtiqueta } from "../_componentes/Formularios";
+import { EliminarSala } from "../_componentes/EliminarSala";
 import { COLOR_SEMAFORO, Luz } from "../_componentes/Insignias";
 import { Terminos } from "../_componentes/Terminos";
 
@@ -199,6 +200,11 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]">["para
           <Suspense fallback={<Cargando />}>
             <Personas salaId={sala.id} empresaId={sala.empresaId} />
           </Suspense>
+          <EliminarSala
+            nombre={sala.nombre}
+            accion={eliminarSala.bind(null, sala.id)}
+            resumen={`carpetas, documentos y archivos, ${items.length} ítems del checklist, ${invs.length} ${invs.length === 1 ? "inversionista" : "inversionistas"} con sus accesos, preguntas y registro de actividad`}
+          />
         </>
       )}
     </div>

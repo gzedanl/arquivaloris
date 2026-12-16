@@ -347,3 +347,40 @@ describe("sala: tipo startup y términos de la ronda", () => {
     await expect(como(null, `select * from sala_terminos('${SALA}')`, "anon")).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("sala: eliminar", () => {
+  it("solo el equipo elimina salas, y solo escribiendo el nombre exacto", async () => {
+    await expect(como(U.dueno, `select * from sala_eliminar('${SALA}', 'Serie A')`)).rejects.toThrow(/solo la consultora/);
+    await expect(como(U.inv1, `select * from sala_eliminar('${SALA}', 'Serie A')`)).rejects.toThrow(/solo la consultora/);
+    await expect(como(null, `select * from sala_eliminar('${SALA}', 'Serie A')`, "anon")).rejects.toThrow(/permission denied/);
+    await expect(como(U.equipo, `select * from sala_eliminar('${SALA}', 'serie a')`)).rejects.toThrow(/confirmación no coincide/);
+    expect(await n(U.equipo, `select id from salas where id = '${SALA}'`)).toBe(1);
+  });
+
+  it("borra la sala con todo lo suyo, devuelve las rutas de archivos y no toca otras salas ni la empresa", async () => {
+    await db.exec(`
+      insert into erp_encargos (empresa_id, sala_id, nombre) values ('${EMP}', '${SALA}', 'Levantamiento');
+      insert into sala_vistas (sala_id, documento_id, version_id, user_id, inversionista_id, tipo)
+        select '${SALA}', '${DOC_PUB}', id, '${U.inv1}', '${INV1}', 'vista' from sala_versiones where documento_id = '${DOC_PUB}' limit 1;
+      update sala_checklist set documento_id = '${DOC_PUB}' where sala_id = '${SALA}';
+    `);
+    const rutas = (await como<{ sala_eliminar: string }>(U.equipo, `select * from sala_eliminar('${SALA}', '  Serie A ')`)).map(
+      (r) => r.sala_eliminar,
+    );
+    expect(rutas).toEqual(expect.arrayContaining([`${SALA}/${DOC_PUB}/a.pdf`, `${SALA}/${DOC_LEGAL}/d.pdf`]));
+    expect(rutas.length).toBeGreaterThanOrEqual(4);
+    expect(rutas.every((r) => r.startsWith(`${SALA}/`))).toBe(true);
+    for (const t of [
+      "salas where id", "sala_carpetas where sala_id", "sala_documentos where sala_id", "sala_versiones where sala_id",
+      "sala_checklist where sala_id", "sala_inversionistas where sala_id", "sala_preguntas where sala_id",
+      "sala_vistas where sala_id", "sala_registro where sala_id",
+    ]) {
+      expect((await db.query(`select 1 from ${t} = '${SALA}'`)).rows, t).toHaveLength(0);
+    }
+    expect((await db.query(`select 1 from salas where id = '${SALA2}'`)).rows).toHaveLength(1);
+    expect((await db.query(`select 1 from sala_carpetas where sala_id = '${SALA2}'`)).rows).toHaveLength(1);
+    expect((await db.query(`select 1 from empresas where id = '${EMP}'`)).rows).toHaveLength(1);
+    expect((await db.query(`select sala_id from erp_encargos where nombre = 'Levantamiento'`)).rows).toEqual([{ sala_id: null }]);
+    await expect(como(U.equipo, `select * from sala_eliminar('${SALA}', 'Serie A')`)).rejects.toThrow(/no encontrada/);
+  });
+});

@@ -152,6 +152,10 @@ acuerdo de confidencialidad. Cerrar la sala, pausar su acceso o cambiar la versi
   documentos, checklist y acuerdo quedan en `sala_registro`, que nadie puede editar ni borrar desde la app.
 - Solo la consultora aprueba ítems, publica documentos, escribe en su carpeta y registra inversionistas (reglas en
   disparadores además de las políticas).
+- Solo la consultora elimina una sala (botón "Eliminar sala" al final del resumen de la sala), escribiendo su nombre
+  exacto. La función `sala_eliminar` (`supabase/migrations/20261220000000_sala_eliminar.sql`) vuelve a comprobarlo,
+  borra la sala con carpetas, documentos, checklist, inversionistas, preguntas, vistas y registro, y devuelve las rutas
+  de los archivos, que el servidor borra del bucket. La empresa y sus encargos del ERP se mantienen.
 - `tests/sala-rls.test.ts` prueba estas reglas contra la migración real.
 
 **Pendiente antes de abrirla a inversionistas reales**
