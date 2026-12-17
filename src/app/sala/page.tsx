@@ -4,7 +4,8 @@ import { Cargando } from "@/components/Cargando";
 import { esEquipo, exigirUsuario } from "@/lib/sala/acceso";
 import { listarEmpresas, listarSalas, misInvitaciones } from "@/lib/sala/datos";
 import { TIPOS_SALA } from "@/lib/sala/plantilla";
-import { crearSala } from "./acciones";
+import { crearSala, eliminarSala } from "./acciones";
+import { EliminarEnFila } from "./_componentes/EliminarEnFila";
 import {
   FormAccion,
   claseCampo,
@@ -66,12 +67,10 @@ async function Contenido() {
                   </td>
                   {equipo && (
                     <td className="px-4 py-3 text-right">
-                      <Link
-                        href={`/sala/${s.id}#eliminar`}
-                        className="text-xs text-alerta underline-offset-2 hover:underline"
-                      >
-                        Eliminar
-                      </Link>
+                      <EliminarEnFila
+                        nombre={s.nombre}
+                        accion={eliminarSala.bind(null, s.id)}
+                      />
                     </td>
                   )}
                 </tr>
