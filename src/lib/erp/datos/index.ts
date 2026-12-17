@@ -6,6 +6,7 @@ import { almacenPropuestaPublicaMemoria, almacenPropuestasMemoria } from "./prop
 import { almacenPropuestaPublicaSupabase, almacenPropuestasSupabase } from "./propuestas-supabase";
 import { almacenEncargosMemoria } from "./encargos-memoria";
 import { almacenEncargosSupabase } from "./encargos-supabase";
+import { almacenEquipoMemoria, almacenEquipoSupabase, type AlmacenEquipo } from "./equipo";
 import { almacenSolicitudesMemoria, almacenSolicitudesSupabase, type AlmacenSolicitudes } from "./solicitudes";
 import { almacenHerramientasMemoria, almacenHerramientasSupabase } from "./herramientas";
 import type { AlmacenHerramientas } from "../herramientas";
@@ -41,4 +42,9 @@ export function almacenEncargos(): AlmacenEncargos {
 export function almacenSolicitudes(): AlmacenSolicitudes {
   exigirConfiguracion();
   return modoDemo ? almacenSolicitudesMemoria : almacenSolicitudesSupabase;
+}
+
+export function almacenEquipo(): AlmacenEquipo {
+  exigirConfiguracion();
+  return modoDemo ? almacenEquipoMemoria : almacenEquipoSupabase;
 }

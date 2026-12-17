@@ -93,6 +93,8 @@ diagnóstico guarda la configuración y la versión de preguntas con que se calc
   Los contactos (datos personales) solo los ve el equipo.
 - El informe solo se entrega a quien tiene el token del diagnóstico (se guarda su hash) y después del consentimiento.
 - El ingreso al panel es por enlace al correo y **no crea cuentas**: solo entran personas invitadas y registradas en `equipo`.
+  Un administrador invita, cambia el rol y quita el acceso desde `/erp/equipo` (quitar el acceso no borra la fila, así se
+  conservan sus horas y su historial). Nadie puede cambiarse su propio rol y siempre queda al menos un administrador activo.
 - Las pruebas de `tests/rls.test.ts` verifican estas reglas contra la migración real.
 
 ## Puesta en marcha
@@ -100,8 +102,8 @@ diagnóstico guarda la configuración y la versión de preguntas con que se calc
 1. **Supabase**: crear un proyecto (o usar el de AXIS) y ejecutar `supabase/migrations/*.sql` en el SQL Editor
    (o `supabase db push` con la CLI).
 2. **Auth**: en Authentication → URL Configuration, poner `NEXT_PUBLIC_URL_SITIO` como Site URL y agregar
-   `<sitio>/auth/confirmar` a Redirect URLs. Invitar a Guillermo y Fernando en Authentication → Users y ejecutar
-   `supabase/equipo.sql` con sus correos.
+   `<sitio>/auth/confirmar` a Redirect URLs. El primer administrador se crea a mano: invitarlo en Authentication → Users y
+   ejecutar `supabase/equipo.sql` con su correo. Al resto del equipo lo invita ese administrador desde `/erp/equipo`.
 3. **Resend**: crear cuenta, verificar el dominio de envío y copiar la API key.
 4. **Vercel**: importar este repositorio y cargar las variables de `.env.example` (la clave secreta solo como variable de servidor).
 5. Antes de abrirlo al público: revisar la política de privacidad, correr las pruebas y revisar los avisos de seguridad de

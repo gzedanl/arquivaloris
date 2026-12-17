@@ -13,6 +13,7 @@ const SECCIONES = [
   { href: "/erp/cobranza", texto: "Cobranza" },
   { href: "/erp/herramientas", texto: "Herramientas" },
   { href: "/erp/ajustes", texto: "Parámetros" },
+  { href: "/erp/equipo", texto: "Equipo" },
 ] as const;
 
 const OTROS = [

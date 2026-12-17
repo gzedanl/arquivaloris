@@ -278,3 +278,45 @@ describe("ERP: solicitudes del formulario de la landing", () => {
     expect(e).toEqual({ estado_comercial: "nuevo", motivo_descarte: null });
   });
 });
+
+describe("ERP: equipo", () => {
+  const ADM = "00000000-0000-0000-0000-0000000000a1";
+  const CON = "00000000-0000-0000-0000-0000000000a2";
+  beforeAll(async () => {
+    await db.exec(`
+      insert into auth.users values ('${ADM}', 'adm@x.cl'), ('${CON}', 'con@x.cl');
+      insert into equipo (user_id, nombre, correo, rol) values ('${ADM}', 'Admin', 'adm@x.cl', 'admin'), ('${CON}', 'Consultor', 'con@x.cl', 'consultor');
+    `);
+  });
+
+  it("solo un administrador cambia roles y avisos", async () => {
+    expect(await como(CON, `update equipo set rol = 'admin' where user_id = '${U.equipo}' returning user_id`)).toHaveLength(0);
+    expect(await como(ADM, `update equipo set recibe_avisos = false where user_id = '${CON}' returning user_id`)).toHaveLength(1);
+    await expect(como(ADM, `update equipo set correo = 'otro@x.cl' where user_id = '${CON}'`)).rejects.toThrow(/permission denied/);
+    await expect(como(null, `update equipo set rol = 'admin'`, "anon")).rejects.toThrow(/permission denied/);
+  });
+
+  it("nadie se cambia su propio rol ni se quita el acceso", async () => {
+    await expect(como(ADM, `update equipo set rol = 'consultor' where user_id = '${ADM}'`)).rejects.toThrow(/propio rol/);
+    await expect(como(ADM, `update equipo set activo = false where user_id = '${ADM}'`)).rejects.toThrow(/propio rol/);
+  });
+
+  it("quitar el acceso lo saca de todas las políticas sin borrar su fila", async () => {
+    expect(await como(CON, `select id from erp_tareas`)).not.toHaveLength(0);
+    await como(ADM, `update equipo set activo = false where user_id = '${CON}'`);
+    expect(await como(CON, `select id from erp_tareas`)).toHaveLength(0);
+    expect(await como(CON, `select user_id from equipo`)).toHaveLength(0);
+    expect(await como(ADM, `select nombre from equipo where user_id = '${CON}'`)).toEqual([{ nombre: "Consultor" }]);
+    await como(ADM, `update equipo set activo = true where user_id = '${CON}'`);
+    expect(await como(CON, `select id from erp_tareas`)).not.toHaveLength(0);
+  });
+
+  it("siempre queda un administrador activo", async () => {
+    await como(ADM, `update equipo set rol = 'admin' where user_id = '${CON}'`);
+    await como(CON, `update equipo set rol = 'consultor' where user_id = '${ADM}'`);
+    // CON es el único admin: ADM (ya consultor) no puede cambiarlo, y por SQL tampoco se puede dejar sin admins
+    await db.exec("select set_config('request.jwt.claim.sub', '', false)");
+    await expect(db.query(`update equipo set rol = 'consultor' where user_id = '${CON}'`)).rejects.toThrow(/al menos un administrador/);
+    await como(CON, `update equipo set rol = 'admin' where user_id = '${ADM}'`);
+  });
+});
