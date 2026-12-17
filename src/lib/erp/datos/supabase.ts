@@ -97,7 +97,7 @@ const aCita = (c: R): Cita => ({
 export const almacenErpSupabase: AlmacenErp = {
   async equipo() {
     const sb = await clienteUsuario();
-    const data = ok("leer equipo", await sb.from("equipo").select("user_id, nombre").order("nombre"));
+    const data = ok("leer equipo", await sb.from("equipo").select("user_id, nombre").eq("activo", true).order("nombre"));
     return data.map((x) => ({ id: x.user_id as string, nombre: x.nombre as string }));
   },
 

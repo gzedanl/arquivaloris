@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   const sb = clienteServicio();
   const [{ data: tableros, error }, { data: equipo }] = await Promise.all([
     sb.from("tmc_tableros").select("empresa_id, supuestos, correos_alerta, es_ejemplo, empresas(nombre)").eq("es_ejemplo", false),
-    sb.from("equipo").select("correo").eq("recibe_avisos", true),
+    sb.from("equipo").select("correo").eq("recibe_avisos", true).eq("activo", true),
   ]);
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
   const correosEquipo = (equipo ?? []).map((e) => e.correo).concat(entorno.correosAviso);

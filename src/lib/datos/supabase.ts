@@ -105,7 +105,7 @@ export const almacenPublicoSupabase: AlmacenPublico = {
       .insert({ tipo, sesion: d.sesion ?? null, diagnostico_id: d.diagnosticoId ?? null, origen: d.origen ?? null });
   },
   async correosAviso() {
-    const { data } = await clienteServicio().from("equipo").select("correo").eq("recibe_avisos", true);
+    const { data } = await clienteServicio().from("equipo").select("correo").eq("recibe_avisos", true).eq("activo", true);
     const correos = (data ?? []).map((r) => r.correo as string);
     return correos.length ? correos : entorno.correosAviso;
   },

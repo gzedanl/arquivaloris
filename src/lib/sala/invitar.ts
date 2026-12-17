@@ -25,7 +25,13 @@ export async function invitarPorCorreo(p: {
   siguiente: string;
   asunto: string;
   parrafos: string[];
+  /** Texto del botón del correo. */
+  boton?: string;
+  /** Página donde la persona vuelve a entrar después con su correo. */
+  ingreso?: string;
 }): Promise<ResultadoInvitacion> {
+  const boton = p.boton ?? "Entrar a la sala";
+  const ingreso = p.ingreso ?? "/sala/ingresar";
   const svc = clienteServicio();
   const correo = p.correo.trim().toLowerCase();
   const { data: existente } = await svc.rpc("sala_usuario_por_correo", { p_correo: correo });
@@ -42,9 +48,9 @@ export async function invitarPorCorreo(p: {
       html: `<div style="font-family:Arial,sans-serif;color:#14213D;max-width:560px">
         <p>Hola ${escapar(p.nombre)},</p>
         ${p.parrafos.map((t) => `<p>${escapar(t)}</p>`).join("")}
-        <p><a href="${escapar(enlace)}" style="display:inline-block;background:#14213D;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Entrar a la sala</a></p>
+        <p><a href="${escapar(enlace)}" style="display:inline-block;background:#14213D;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">${escapar(boton)}</a></p>
         <p style="font-size:12px;color:#4A5568">El enlace es personal y de un solo uso. Si no esperabas este correo, ignóralo.
-        Después podrás entrar con tu correo en ${escapar(entorno.urlSitio)}/sala/ingresar.</p>
+        Después podrás entrar con tu correo en ${escapar(entorno.urlSitio + ingreso)}.</p>
         <p style="font-size:12px;color:#4A5568">Arquivaloris</p></div>`,
     });
     return { userId: data.user.id, enviado, mensaje: enviado ? "Invitación enviada." : "No se pudo enviar el correo." };
@@ -54,7 +60,7 @@ export async function invitarPorCorreo(p: {
     return {
       userId: existente as string,
       enviado: false,
-      mensaje: "Ya tiene cuenta: quedó con acceso. Sin correo configurado no se envió aviso; que entre en /sala/ingresar.",
+      mensaje: `Ya tiene cuenta: quedó con acceso. Sin correo configurado no se envió aviso; que entre en ${ingreso}.`,
     };
   }
   const { data, error } = await svc.auth.admin.inviteUserByEmail(correo, { redirectTo });
