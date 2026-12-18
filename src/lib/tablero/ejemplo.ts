@@ -7,7 +7,8 @@ import { aFecha, aIso, diaDelMes, mesesEntre, sumarDias, sumarMeses } from "./fe
 import { SUPUESTOS_POR_DEFECTO, type Supuestos } from "./supuestos";
 import type { DatosTablero, DocumentoCobro, DocumentoPago, DocumentoSii, LineaVenta, MovimientoBanco } from "./tipos";
 
-function azar(semilla: number) {
+/** Generador pseudoaleatorio determinista (mulberry32). */
+export function azar(semilla: number) {
   let s = semilla >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;
@@ -284,7 +285,7 @@ export function generarEjemplo(corte: string): { datos: DatosTablero; supuestos:
       createdAt: `${corte}T12:00:00Z`,
     }));
 
-  return { datos: { ventas, cobros, pagos, banco, sii, compromisos }, supuestos };
+  return { datos: { ventas, cobros, pagos, banco, sii, compromisos, costos: [], audiencia: [] }, supuestos };
 }
 
 /** Fecha de corte para los datos de ejemplo: ayer. */

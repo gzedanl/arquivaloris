@@ -2,18 +2,24 @@
 
 import { useActionState } from "react";
 import { guardarMetas } from "@/app/tablero/acciones";
-import type { Metas } from "@/lib/tablero/tipos";
+import type { Indicadores, Metas } from "@/lib/tablero/tipos";
 
 const pctTxt = (n: number | null | undefined) => (n === undefined || n === null ? "" : String(Math.round(n * 1000) / 10).replace(".", ","));
 
-export function FormMetas({ empresaId, metas }: { empresaId: string; metas: Metas }) {
+const DISTRIBUIDORA: (keyof Indicadores)[] = ["diasCalle", "carteraVencida30", "montoRecuperado", "margenContribucion"];
+
+export function FormMetas({ empresaId, metas, claves = DISTRIBUIDORA }: { empresaId: string; metas: Metas; claves?: (keyof Indicadores)[] }) {
   const [estado, accion, pendiente] = useActionState(guardarMetas.bind(null, empresaId), null);
-  const campos = [
+  const todos = [
     { k: "diasCalle", nombre: "Días de calle", sufijo: "días", valor: metas.diasCalle == null ? "" : String(metas.diasCalle) },
     { k: "carteraVencida30", nombre: "Cartera vencida a más de 30 días", sufijo: "%", valor: pctTxt(metas.carteraVencida30) },
     { k: "montoRecuperado", nombre: "Monto recuperado al mes", sufijo: "$", valor: metas.montoRecuperado == null ? "" : String(metas.montoRecuperado) },
     { k: "margenContribucion", nombre: "Margen de contribución", sufijo: "%", valor: pctTxt(metas.margenContribucion) },
+    { k: "diasCalleMunicipal", nombre: "Días de calle de municipios", sufijo: "días", valor: metas.diasCalleMunicipal == null ? "" : String(metas.diasCalleMunicipal) },
+    { k: "ingresoPorMilVisitas", nombre: "Ingreso por cada mil visitas", sufijo: "$", valor: metas.ingresoPorMilVisitas == null ? "" : String(Math.round(metas.ingresoPorMilVisitas)) },
   ];
+  // Los campos del perfil, en su orden.
+  const campos = claves.map((k) => todos.find((c) => c.k === k)!).filter(Boolean);
   return (
     <form action={accion} className="space-y-3 rounded-lg border border-borde bg-white p-4 text-sm">
       <p className="font-medium">Metas del programa</p>

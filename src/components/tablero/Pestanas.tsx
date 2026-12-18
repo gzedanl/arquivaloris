@@ -2,24 +2,16 @@
 
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
+import type { Pestana } from "@/lib/tablero/perfiles";
 
-const PESTANAS = [
-  { ruta: "", nombre: "Resumen", para: "Gerencia" },
-  { ruta: "/margen", nombre: "Margen", para: "Comercial" },
-  { ruta: "/cartera", nombre: "Cartera", para: "Cobranza" },
-  { ruta: "/caja", nombre: "Caja 13 semanas", para: "Gerencia" },
-  { ruta: "/linea-base", nombre: "Línea base y metas", para: "Programa" },
-  { ruta: "/datos", nombre: "Datos", para: "Cargas y SII" },
-  { ruta: "/supuestos", nombre: "Supuestos", para: "Costos y alertas" },
-];
-
-export function Pestanas() {
+/** Pestañas del tablero; cada perfil trae las suyas (perfiles.ts). */
+export function Pestanas({ pestanas }: { pestanas: Pestana[] }) {
   const { empresa } = useParams<{ empresa: string }>();
   const actual = usePathname();
   const base = `/tablero/${empresa}`;
   return (
     <nav className="-mb-px flex gap-1 overflow-x-auto" aria-label="Secciones del tablero">
-      {PESTANAS.map((p) => {
+      {pestanas.map((p) => {
         const href = base + p.ruta;
         const activa = p.ruta === "" ? actual === base : actual.startsWith(href);
         return (

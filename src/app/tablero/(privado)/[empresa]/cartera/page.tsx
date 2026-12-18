@@ -2,16 +2,18 @@ import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
 import { BarrasHorizontales } from "@/components/tablero/BarrasHorizontales";
 import { Kpi, Seccion, SinDatos, Tabla } from "@/components/tablero/Kpi";
-import { TRAMOS } from "@/lib/tablero/calculos/cartera";
+import { Filtro } from "@/components/tablero/Filtro";
+import { cobrosMunicipales } from "@/lib/tablero/calculos/analisis";
+import { deudores, fotoCartera, historiaCartera, TRAMOS } from "@/lib/tablero/calculos/cartera";
 import { fechaCorta, nombreMesCorto } from "@/lib/tablero/fechas";
 import { dias, millones, pct, pesos } from "@/lib/tablero/formato";
 import { obtenerTablero } from "../comun";
 import { FormCompromiso, MarcarCompromiso } from "./Compromisos";
 
-export default function Cartera({ params }: PageProps<"/tablero/[empresa]/cartera">) {
+export default function Cartera({ params, searchParams }: PageProps<"/tablero/[empresa]/cartera">) {
   return (
     <Suspense fallback={<Cargando />}>
-      <Contenido params={params} />
+      <Contenido params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -24,19 +26,36 @@ const COLOR_TRAMO: Record<string, string> = {
   mas_90: "#14213d",
 };
 
-async function Contenido({ params }: { params: Promise<{ empresa: string }> }) {
-  const { ficha, datos, analisis: a, acceso } = await obtenerTablero(params);
+async function Contenido({ params, searchParams }: { params: Promise<{ empresa: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [{ ficha, datos, analisis: a, acceso }, sp] = await Promise.all([obtenerTablero(params), searchParams]);
   if (!a || datos.cobros.length === 0) return <SinDatos>Sube las cuentas por cobrar del ERP en Datos para ver la cartera.</SinDatos>;
-  const f = a.cartera;
+  // Perfil medio: vista de los contratos municipales, que son los que pagan tarde.
+  const municipios = ficha.perfil === "medio" && a.medio !== null && sp.ver === "municipios";
+  const cobros = municipios ? cobrosMunicipales(datos, a.medio!) : datos.cobros;
+  const f = municipios ? fotoCartera(cobros, a.corte, a.corte) : a.cartera;
+  const historia = municipios ? historiaCartera(cobros, a.meses, a.corte) : a.historiaCartera;
+  const listaDeudores = municipios ? deudores(cobros, a.corte, datos.compromisos) : a.deudores;
   const umbral = ficha.supuestos.alertas.diasAtraso;
   const pendientes = datos.compromisos.filter((k) => k.cumplido === null).sort((x, y) => x.fecha.localeCompare(y.fecha));
   const cerrados = datos.compromisos.filter((k) => k.cumplido !== null).slice(-10).reverse();
 
   return (
     <div className="space-y-8">
-      <Seccion titulo={`Cartera al ${fechaCorta(a.corte)}`}>
+      {ficha.perfil === "medio" && (
+        <div className="text-sm">
+          <Filtro
+            titulo="Ver"
+            actual={municipios ? "municipios" : "todos"}
+            opciones={[
+              { id: "todos", nombre: "Todos los clientes", href: `/tablero/${ficha.empresaId}/cartera` },
+              { id: "municipios", nombre: "Solo municipios", href: `/tablero/${ficha.empresaId}/cartera?ver=municipios` },
+            ]}
+          />
+        </div>
+      )}
+      <Seccion titulo={`Cartera${municipios ? " de municipios" : ""} al ${fechaCorta(a.corte)}`}>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <Kpi titulo="Saldo por cobrar" valor={millones(f.saldo)} detalle={`${a.deudores.length} clientes con saldo`} />
+          <Kpi titulo="Saldo por cobrar" valor={millones(f.saldo)} detalle={`${listaDeudores.length} clientes con saldo`} />
           <Kpi titulo="Días de calle" valor={dias(f.diasCalle)} detalle="Saldo ÷ ventas de 90 días × 90" />
           <Kpi titulo="Vencida a más de 30 días" valor={millones(f.vencida30)} detalle={pct(f.saldo ? f.vencida30 / f.saldo : null)} />
           <Kpi titulo="Vencida a más de 60 días" valor={millones(f.vencida60)} detalle={pct(f.saldo ? f.vencida60 / f.saldo : null)} tono={f.vencida60 > 0 ? "alerta" : "normal"} />
@@ -58,7 +77,7 @@ async function Contenido({ params }: { params: Promise<{ empresa: string }> }) {
               </tr>
             </thead>
             <tbody>
-              {a.historiaCartera.map((h) => (
+              {historia.map((h) => (
                 <tr key={h.mes}>
                   <td>{nombreMesCorto(h.mes)}</td>
                   <td className="num">{millones(h.saldo)}</td>
@@ -132,7 +151,7 @@ async function Contenido({ params }: { params: Promise<{ empresa: string }> }) {
             </tr>
           </thead>
           <tbody>
-            {a.deudores.slice(0, 100).map((d, i) => (
+            {listaDeudores.slice(0, 100).map((d, i) => (
               <tr key={d.clienteCodigo} className={d.atrasoMaximo >= umbral ? "bg-alerta/5" : ""}>
                 <td className="text-tinta-suave">{i + 1}</td>
                 <td className="max-w-64 truncate">{d.clienteNombre}</td>

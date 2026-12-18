@@ -11,3 +11,12 @@ export const millones = (n: number) =>
     : `${signo(n / 1000)}$${miles.format(Math.abs(Math.round(n / 1000)))} mil`;
 export const pct = (n: number | null, dec = 1) => (n === null || !Number.isFinite(n) ? "—" : `${(n * 100).toFixed(dec).replace(".", ",")}%`);
 export const dias = (n: number | null) => (n === null || !Number.isFinite(n) ? "—" : `${Math.round(n)} días`);
+
+/** Formato de cada indicador del programa. */
+export function formatoIndicador(k: string, v: number | null | undefined): string {
+  if (v === null || v === undefined) return "—";
+  if (k === "diasCalle" || k === "diasCalleMunicipal") return dias(v);
+  if (k === "montoRecuperado") return millones(v);
+  if (k === "ingresoPorMilVisitas") return pesos(v);
+  return pct(v);
+}

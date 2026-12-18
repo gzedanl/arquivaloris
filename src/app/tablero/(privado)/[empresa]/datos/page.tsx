@@ -6,6 +6,7 @@ import { almacenTablero } from "@/lib/tablero/datos";
 import { fechaCorta, nombreMes } from "@/lib/tablero/fechas";
 import { numero, pct, pesos } from "@/lib/tablero/formato";
 import { NOMBRE_CARGA } from "@/lib/tablero/tipos";
+import { configPerfil } from "@/lib/tablero/perfiles";
 import { obtenerTablero } from "../comun";
 import { Cargador } from "./Cargador";
 
@@ -25,6 +26,7 @@ const ACCION: Record<string, string> = {
   metas: "Cambió las metas",
   compromiso: "Registró un compromiso de pago",
   ejemplo: "Creó el tablero de ejemplo",
+  perfil: "Cambió el perfil del tablero",
 };
 
 async function Contenido({ params }: { params: Promise<{ empresa: string }> }) {
@@ -36,7 +38,7 @@ async function Contenido({ params }: { params: Promise<{ empresa: string }> }) {
     <div className="space-y-8">
       {acceso.puedeEditar && (
         <Seccion titulo="Subir un archivo">
-          <Cargador empresaId={ficha.empresaId} mapeos={ficha.mapeos} />
+          <Cargador empresaId={ficha.empresaId} mapeos={ficha.mapeos} perfil={ficha.perfil} tipos={configPerfil(ficha.perfil).cargas} />
           <p className="text-xs text-tinta-suave">
             El archivo se lee en tu navegador y solo se envían las columnas mapeadas. Una carga reemplaza los datos del mismo tipo y período; las
             cuentas por cobrar actualizan cada documento con su estado más reciente. Las claves del SII no se piden ni se guardan: el registro de

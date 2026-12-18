@@ -9,6 +9,7 @@ import { exigirAccesoTablero, exigirEdicion, exigirEquipoTablero } from "@/lib/t
 import { indicadoresMes } from "@/lib/tablero/calculos/analisis";
 import { almacenTablero, cargarTablero } from "@/lib/tablero/datos";
 import { esquemaDe, FILAS_POR_ENVIO } from "@/lib/tablero/importar/esquemas";
+import { PERFILES, perfilDe } from "@/lib/tablero/perfiles";
 import { supuestosSchema } from "@/lib/tablero/supuestos";
 import { TIPOS_CARGA } from "@/lib/tablero/tipos";
 
@@ -141,7 +142,7 @@ export async function fijarLineaBase(empresaId: string, form: FormData) {
   const mes = z.string().regex(/^\d{4}-\d{2}$/).parse(form.get("mes"));
   const t = await cargarTablero(e);
   if (!t?.analisis) throw new Error("No hay datos para fijar la línea base.");
-  await almacenTablero().fijarLineaBase(e, mes, indicadoresMes(t.datos, t.analisis.lineas, mes, t.analisis.corte));
+  await almacenTablero().fijarLineaBase(e, mes, indicadoresMes(t.datos, t.analisis.lineas, mes, t.analisis.corte, t.analisis.medio));
   refresh();
 }
 
@@ -161,12 +162,16 @@ export async function guardarMetas(empresaId: string, _prev: Resultado, form: Fo
         carteraVencida30: z.number().min(0).max(1).optional(),
         montoRecuperado: z.number().min(0).max(1e13).optional(),
         margenContribucion: z.number().min(-1).max(1).optional(),
+        diasCalleMunicipal: z.number().min(0).max(365).optional(),
+        ingresoPorMilVisitas: z.number().min(0).max(1e9).optional(),
       })
       .safeParse({
         diasCalle: num("diasCalle"),
         carteraVencida30: pctAFraccion(num("carteraVencida30")),
         montoRecuperado: num("montoRecuperado"),
         margenContribucion: pctAFraccion(num("margenContribucion")),
+        diasCalleMunicipal: num("diasCalleMunicipal"),
+        ingresoPorMilVisitas: num("ingresoPorMilVisitas"),
       });
     if (!metas.success) return { ok: false, mensaje: "Revisa las metas: los porcentajes van de 0 a 100." };
     await almacenTablero().guardarMetas(e, metas.data);
@@ -183,14 +188,22 @@ export async function guardarMetas(empresaId: string, _prev: Resultado, form: Fo
 export async function activarTablero(form: FormData) {
   await exigirEquipoTablero();
   const e = id(form.get("empresa"));
-  await almacenTablero().activarTablero(e);
+  await almacenTablero().activarTablero(e, perfilDe(form.get("perfil")));
   redirect(`/tablero/${e}/datos`);
 }
 
-export async function crearEjemplo() {
+export async function crearEjemplo(form: FormData) {
   await exigirEquipoTablero();
-  const e = await almacenTablero().crearEjemplo();
+  const e = await almacenTablero().crearEjemplo(perfilDe(form.get("perfil")));
   redirect(`/tablero/${e}`);
+}
+
+/** Cambia el perfil de un tablero (distribuidora o medio). Solo el equipo; la base de datos lo exige también. */
+export async function cambiarPerfil(empresaId: string, form: FormData) {
+  await exigirEquipoTablero();
+  const perfil = z.enum(PERFILES).parse(form.get("perfil"));
+  await almacenTablero().cambiarPerfil(id(empresaId), perfil);
+  refresh();
 }
 
 export async function darAcceso(empresaId: string, _prev: Resultado, form: FormData): Promise<Resultado> {

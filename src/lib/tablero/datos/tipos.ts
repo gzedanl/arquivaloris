@@ -1,3 +1,4 @@
+import type { Perfil } from "../perfiles";
 import type { Supuestos } from "../supuestos";
 import type { Carga, Compromiso, DatosTablero, Indicadores, LineaBase, Metas, TipoCarga } from "../tipos";
 
@@ -6,6 +7,8 @@ export interface FichaTablero {
   nombre: string;
   rubro: string | null;
   esEjemplo: boolean;
+  /** Distribuidora (por defecto) o medio de comunicación. */
+  perfil: Perfil;
   supuestos: Supuestos;
   /** Mapeo de columnas por tipo de carga: campo → nombre del encabezado. */
   mapeos: Partial<Record<TipoCarga, Record<string, string>>>;
@@ -30,7 +33,7 @@ export interface EntradaRegistro {
  * políticas de acceso de la base de datos filtran por empresa aunque el código fallara.
  */
 export interface AlmacenTablero {
-  listarTableros(): Promise<{ empresaId: string; nombre: string; rubro: string | null; esEjemplo: boolean }[]>;
+  listarTableros(): Promise<{ empresaId: string; nombre: string; rubro: string | null; esEjemplo: boolean; perfil: Perfil }[]>;
   ficha(empresaId: string): Promise<FichaTablero | null>;
   datos(empresaId: string): Promise<DatosTablero>;
   lineaBase(empresaId: string): Promise<{ lineaBase: LineaBase | null; metas: Metas }>;
@@ -53,8 +56,9 @@ export interface AlmacenTablero {
 
   // Solo el equipo de la consultora
   empresasSinTablero(): Promise<{ id: string; nombre: string; estado: string }[]>;
-  activarTablero(empresaId: string): Promise<void>;
-  crearEjemplo(): Promise<string>;
+  activarTablero(empresaId: string, perfil?: Perfil): Promise<void>;
+  cambiarPerfil(empresaId: string, perfil: Perfil): Promise<void>;
+  crearEjemplo(perfil?: Perfil): Promise<string>;
   miembros(empresaId: string): Promise<Miembro[]>;
   darAcceso(empresaId: string, correo: string, rol: Miembro["rol"]): Promise<"invitado" | "agregado">;
   quitarAcceso(empresaId: string, userId: string): Promise<void>;

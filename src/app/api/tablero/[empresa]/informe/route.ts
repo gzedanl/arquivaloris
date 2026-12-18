@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/tablero/[emp
   const cerrado = a.corte >= finDeMes(mesCorte) ? mesCorte : sumarMeses(mesCorte, -1);
   const mes = pedido && /^\d{4}-\d{2}$/.test(pedido) && a.meses.includes(pedido) ? pedido : a.meses.includes(cerrado) ? cerrado : mesCorte;
   const pdf = await generarInformeTablero({ ficha: t.ficha, datos: t.datos, analisis: a, mes });
-  const nombre = `Informe-Margen-y-Caja-${mes}.pdf`;
+  const nombre = `Informe-${t.ficha.perfil === "medio" ? "Margen-y-Audiencia" : "Margen-y-Caja"}-${mes}.pdf`;
   return new NextResponse(new Uint8Array(pdf), {
     headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${nombre}"`, "Cache-Control": "no-store" },
   });

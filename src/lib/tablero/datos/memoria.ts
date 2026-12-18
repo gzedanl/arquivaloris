@@ -2,8 +2,10 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { almacenPanelMemoria } from "@/lib/datos/memoria";
 import { corteEjemplo, EMPRESA_EJEMPLO, generarEjemplo } from "../ejemplo";
+import { EMPRESA_MEDIO_EJEMPLO, generarEjemploMedio } from "../ejemplo-medio";
+import type { Perfil } from "../perfiles";
 import { normalizarSupuestos } from "../supuestos";
-import type { Carga, DatosTablero, DocumentoSii, LineaBase, Metas } from "../tipos";
+import type { Carga, DatosTablero, DocumentoSii, LineaBase, MedicionAudiencia, Metas } from "../tipos";
 import { rangoFechas } from "../importar/mapeo";
 import type { AlmacenTablero, EntradaRegistro, FichaTablero, Miembro } from "./tipos";
 
@@ -25,15 +27,16 @@ interface Estado {
 
 const g = globalThis as unknown as { __tableros?: Map<string, Estado> };
 
-function nuevoEjemplo(id: string): Estado {
+function nuevoEjemplo(id: string, perfil: Perfil = "distribuidora"): Estado {
   const corte = corteEjemplo();
-  const { datos, supuestos } = generarEjemplo(corte);
+  const { datos, supuestos } = perfil === "medio" ? generarEjemploMedio(corte) : generarEjemplo(corte);
+  const empresa = perfil === "medio" ? EMPRESA_MEDIO_EJEMPLO : EMPRESA_EJEMPLO;
   const ahora = new Date().toISOString();
   const carga = (tipo: Carga["tipo"], filas: number): Carga => ({
     id: randomUUID(), tipo, archivo: "Datos de ejemplo", filas, desde: null, hasta: null, estado: "confirmada", autor: "Datos de ejemplo", createdAt: ahora,
   });
   return {
-    ficha: { empresaId: id, nombre: EMPRESA_EJEMPLO.nombre, rubro: EMPRESA_EJEMPLO.rubro, esEjemplo: true, supuestos, mapeos: {}, correosAlerta: [] },
+    ficha: { empresaId: id, nombre: empresa.nombre, rubro: empresa.rubro, esEjemplo: true, perfil, supuestos, mapeos: {}, correosAlerta: [] },
     datos,
     pendientes: new Map(),
     cargas: [
@@ -43,6 +46,7 @@ function nuevoEjemplo(id: string): Estado {
       carga("banco", datos.banco.length),
       carga("sii_ventas", datos.sii.filter((d) => d.libro === "ventas").length),
       carga("sii_compras", datos.sii.filter((d) => d.libro === "compras").length),
+      ...(perfil === "medio" ? [carga("costos", datos.costos.length), carga("audiencia", datos.audiencia.length)] : []),
     ],
     lineaBase: null,
     metas: {},
@@ -56,6 +60,9 @@ function estados() {
     g.__tableros = new Map();
     const id = "00000000-0000-4000-8000-00000000e1e0";
     g.__tableros.set(id, nuevoEjemplo(id));
+    // El medio de ejemplo, para mostrar el perfil medio en una demostración.
+    const medio = "00000000-0000-4000-8000-00000000e1e1";
+    g.__tableros.set(medio, nuevoEjemplo(medio, "medio"));
   }
   return g.__tableros;
 }
@@ -71,7 +78,7 @@ const anotar = (e: Estado, accion: string, detalle: Record<string, unknown> | nu
 
 export const almacenTableroMemoria: AlmacenTablero = {
   async listarTableros() {
-    return [...estados().values()].map((e) => ({ empresaId: e.ficha.empresaId, nombre: e.ficha.nombre, rubro: e.ficha.rubro, esEjemplo: e.ficha.esEjemplo }));
+    return [...estados().values()].map((e) => ({ empresaId: e.ficha.empresaId, nombre: e.ficha.nombre, rubro: e.ficha.rubro, esEjemplo: e.ficha.esEjemplo, perfil: e.ficha.perfil }));
   },
   async ficha(id) {
     return estados().get(id)?.ficha ?? null;
@@ -145,6 +152,16 @@ export const almacenTableroMemoria: AlmacenTablero = {
       case "pagos":
         d.pagos = filas as DatosTablero["pagos"];
         break;
+      case "costos": {
+        const meses = new Set((filas as DatosTablero["costos"]).map((k) => k.fecha));
+        d.costos = [...d.costos.filter((k) => !meses.has(k.fecha)), ...(filas as DatosTablero["costos"])];
+        break;
+      }
+      case "audiencia": {
+        const series = new Set((filas as MedicionAudiencia[]).map((a) => `${a.soporte}|${a.metrica}`));
+        d.audiencia = [...d.audiencia.filter((a) => !(enRango(a.fecha) && series.has(`${a.soporte}|${a.metrica}`))), ...(filas as MedicionAudiencia[])];
+        break;
+      }
     }
     Object.assign(c, { estado: "confirmada", filas: filas.length, desde, hasta });
     e.pendientes.delete(cargaId);
@@ -179,12 +196,12 @@ export const almacenTableroMemoria: AlmacenTablero = {
     const prospectos = await almacenPanelMemoria.listarProspectos();
     return prospectos.filter((p) => !estados().has(p.empresaId)).map((p) => ({ id: p.empresaId, nombre: p.empresa, estado: p.estado }));
   },
-  async activarTablero(empresaId) {
+  async activarTablero(empresaId, perfil = "distribuidora") {
     const p = (await almacenPanelMemoria.listarProspectos()).find((x) => x.empresaId === empresaId);
     if (!p) throw new Error("empresa no encontrada");
     estados().set(empresaId, {
-      ficha: { empresaId, nombre: p.empresa, rubro: p.rubro, esEjemplo: false, supuestos: normalizarSupuestos({}), mapeos: {}, correosAlerta: [] },
-      datos: { ventas: [], cobros: [], pagos: [], banco: [], sii: [], compromisos: [] },
+      ficha: { empresaId, nombre: p.empresa, rubro: p.rubro, esEjemplo: false, perfil, supuestos: normalizarSupuestos({}), mapeos: {}, correosAlerta: [] },
+      datos: { ventas: [], cobros: [], pagos: [], banco: [], sii: [], compromisos: [], costos: [], audiencia: [] },
       pendientes: new Map(),
       cargas: [],
       lineaBase: null,
@@ -193,9 +210,14 @@ export const almacenTableroMemoria: AlmacenTablero = {
       miembros: [],
     });
   },
-  async crearEjemplo() {
+  async cambiarPerfil(id, perfil) {
+    const e = estado(id);
+    e.ficha.perfil = perfil;
+    anotar(e, "perfil", { perfil });
+  },
+  async crearEjemplo(perfil = "distribuidora") {
     const id = randomUUID();
-    estados().set(id, nuevoEjemplo(id));
+    estados().set(id, nuevoEjemplo(id, perfil));
     return id;
   },
   async miembros(id) {

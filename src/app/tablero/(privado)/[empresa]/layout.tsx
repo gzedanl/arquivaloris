@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Pestanas } from "@/components/tablero/Pestanas";
 import { fechaCorta } from "@/lib/tablero/fechas";
+import { configPerfil } from "@/lib/tablero/perfiles";
 import { obtenerTablero } from "./comun";
 
 export default function LayoutEmpresa({ children, params }: LayoutProps<"/tablero/[empresa]">) {
@@ -12,7 +13,7 @@ export default function LayoutEmpresa({ children, params }: LayoutProps<"/tabler
           <Encabezado params={params} />
         </Suspense>
         <Suspense fallback={<div className="h-9" />}>
-          <Pestanas />
+          <PestanasPerfil params={params} />
         </Suspense>
       </div>
       {children}
@@ -28,7 +29,7 @@ async function Encabezado({ params }: { params: Promise<{ empresa: string }> }) 
         <h1 className="font-serif text-3xl">{ficha.nombre}</h1>
         <p className="text-sm text-tinta-suave">
           {analisis ? `Datos al ${fechaCorta(analisis.corte)}` : "Sin datos cargados"}
-          {ficha.esEjemplo && " · datos de ejemplo de una distribuidora ficticia"}
+          {ficha.esEjemplo && ` · ${configPerfil(ficha.perfil).ejemplo}`}
           {acceso.rol === "lector" && " · acceso de solo lectura"}
         </p>
       </div>
@@ -43,4 +44,9 @@ async function Encabezado({ params }: { params: Promise<{ empresa: string }> }) 
       )}
     </div>
   );
+}
+
+async function PestanasPerfil({ params }: { params: Promise<{ empresa: string }> }) {
+  const { ficha } = await obtenerTablero(params);
+  return <Pestanas pestanas={configPerfil(ficha.perfil).pestanas} />;
 }

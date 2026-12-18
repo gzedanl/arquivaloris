@@ -3,8 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { clienteServicio, clienteUsuario } from "@/lib/supabase/clientes";
 import { entorno } from "@/lib/entorno";
 import { EMPRESA_EJEMPLO, corteEjemplo, generarEjemplo } from "../ejemplo";
+import { EMPRESA_MEDIO_EJEMPLO, generarEjemploMedio } from "../ejemplo-medio";
+import { perfilDe, type Perfil } from "../perfiles";
 import { normalizarSupuestos } from "../supuestos";
-import type { Carga, Compromiso, DatosTablero, DocumentoSii, Indicadores, LineaBase, Metas, TipoCarga } from "../tipos";
+import type { Carga, Compromiso, DatosTablero, DocumentoSii, Indicadores, LineaBase, MedicionAudiencia, Metas, TipoCarga } from "../tipos";
 import { FILAS_POR_ENVIO } from "../importar/esquemas";
 import type { AlmacenTablero, FichaTablero, Miembro } from "./tipos";
 
@@ -45,19 +47,23 @@ const n = (x: unknown) => Number(x ?? 0);
 /** Lee todos los datos confirmados de una empresa con el cliente dado (sesión del usuario o servicio). */
 export async function leerDatos(sb: Sb, empresaId: string): Promise<DatosTablero> {
   type R = Record<string, unknown>;
-  const [ventas, cobros, pagos, banco, sii, comp] = await Promise.all([
-    todas<R>(sb, "tmc_ventas", "id, fecha, documento, cliente_codigo, cliente_nombre, producto, ruta, vendedor, cantidad, venta_neta, costo, descuento", empresaId),
+  const [ventas, cobros, pagos, banco, sii, comp, costos, audiencia] = await Promise.all([
+    todas<R>(sb, "tmc_ventas", "id, fecha, documento, cliente_codigo, cliente_nombre, producto, ruta, vendedor, cantidad, venta_neta, costo, descuento, soporte, tipo_cliente", empresaId),
     todas<R>(sb, "tmc_cobros", "id, documento, cliente_codigo, cliente_nombre, emision, vencimiento, monto, saldo, fecha_pago", empresaId),
     todas<R>(sb, "tmc_pagos", "id, documento, proveedor, emision, vencimiento, saldo", empresaId),
     todas<R>(sb, "tmc_banco", "id, fecha, descripcion, monto, saldo, cuenta", empresaId),
     todas<R>(sb, "tmc_sii", "id, libro, tipo_doc, folio, rut, razon_social, fecha, exento, neto, iva, total", empresaId),
     sb.from("tmc_compromisos").select("id, cliente_codigo, cliente_nombre, monto, fecha, nota, cumplido, created_at").eq("empresa_id", empresaId).order("fecha"),
+    todas<R>(sb, "tmc_costos", "id, fecha, soporte, concepto, monto, centro", empresaId),
+    todas<R>(sb, "tmc_audiencia", "id, fecha, soporte, metrica, valor, fuente", empresaId),
   ]);
   const d: DatosTablero = {
     ventas: ventas.map((r) => ({
       fecha: r.fecha as string, documento: r.documento as string, clienteCodigo: r.cliente_codigo as string, clienteNombre: r.cliente_nombre as string,
       producto: r.producto as string, ruta: (r.ruta as string) ?? null, vendedor: (r.vendedor as string) ?? null, cantidad: n(r.cantidad),
       ventaNeta: n(r.venta_neta), costo: n(r.costo), descuento: n(r.descuento),
+      ...(r.soporte ? { soporte: r.soporte as string } : {}),
+      ...(r.tipo_cliente ? { tipoCliente: r.tipo_cliente as string } : {}),
     })),
     cobros: cobros.map((r) => ({
       documento: r.documento as string, clienteCodigo: r.cliente_codigo as string, clienteNombre: r.cliente_nombre as string,
@@ -75,6 +81,10 @@ export async function leerDatos(sb: Sb, empresaId: string): Promise<DatosTablero
         cumplido: r.cumplido, autor: null, createdAt: r.created_at,
       }),
     ),
+    costos: costos.map((r) => ({ fecha: r.fecha as string, soporte: (r.soporte as string) ?? null, concepto: r.concepto as string, monto: n(r.monto), centro: (r.centro as string) ?? null })),
+    audiencia: audiencia.map((r) => ({
+      fecha: r.fecha as string, soporte: r.soporte as MedicionAudiencia["soporte"], metrica: r.metrica as MedicionAudiencia["metrica"], valor: n(r.valor), fuente: (r.fuente as string) ?? null,
+    })),
   };
   return d;
 }
@@ -87,7 +97,16 @@ function aFilasTabla(tipo: TipoCarga, empresaId: string, cargaId: string, filas:
     const r = f as Record<string, unknown>;
     switch (tipo) {
       case "ventas":
-        return { ...base, fecha: r.fecha, documento: r.documento, cliente_codigo: r.clienteCodigo, cliente_nombre: r.clienteNombre, producto: r.producto, ruta: r.ruta, vendedor: r.vendedor, cantidad: r.cantidad, venta_neta: r.ventaNeta, costo: r.costo, descuento: r.descuento };
+        return {
+          ...base, fecha: r.fecha, documento: r.documento, cliente_codigo: r.clienteCodigo, cliente_nombre: r.clienteNombre, producto: r.producto, ruta: r.ruta, vendedor: r.vendedor, cantidad: r.cantidad, venta_neta: r.ventaNeta, costo: r.costo, descuento: r.descuento,
+          // Solo si vienen (perfil medio).
+          ...(r.soporte ? { soporte: r.soporte } : {}),
+          ...(r.tipoCliente ? { tipo_cliente: r.tipoCliente } : {}),
+        };
+      case "costos":
+        return { ...base, fecha: r.fecha, soporte: r.soporte, concepto: r.concepto, monto: r.monto, centro: r.centro };
+      case "audiencia":
+        return { ...base, fecha: r.fecha, soporte: r.soporte, metrica: r.metrica, valor: r.valor, fuente: r.fuente };
       case "cobros":
         return { ...base, documento: r.documento, cliente_codigo: r.clienteCodigo, cliente_nombre: r.clienteNombre, emision: r.emision, vencimiento: r.vencimiento, monto: r.monto, saldo: r.saldo, fecha_pago: r.fechaPago };
       case "pagos":
@@ -107,6 +126,8 @@ const TABLA: Record<TipoCarga, string> = {
   banco: "tmc_banco",
   sii_ventas: "tmc_sii",
   sii_compras: "tmc_sii",
+  costos: "tmc_costos",
+  audiencia: "tmc_audiencia",
 };
 
 async function uid(sb: Sb) {
@@ -130,14 +151,39 @@ async function cargarCompleto(almacen: AlmacenTablero, empresaId: string, tipo: 
   await almacen.confirmarCarga(empresaId, id);
 }
 
+/** Medio de ejemplo: misma mecánica que la distribuidora de ejemplo, con perfil medio. */
+async function crearEjemploMedio(): Promise<string> {
+  const { data: emp, error } = await clienteServicio()
+    .from("empresas")
+    .insert({ nombre: `${EMPRESA_MEDIO_EJEMPLO.nombre} (ejemplo)`, rut: EMPRESA_MEDIO_EJEMPLO.rut, rubro: EMPRESA_MEDIO_EJEMPLO.rubro, origen: "ejemplo", estado_comercial: "descartado" })
+    .select("id")
+    .single();
+  if (error || !emp) fallar("crear empresa de ejemplo", error);
+  const sb = await clienteUsuario();
+  const { datos, supuestos } = generarEjemploMedio(corteEjemplo());
+  const { error: e2 } = await sb.from("tmc_tableros").insert({ empresa_id: emp.id, supuestos, es_ejemplo: true, perfil: "medio" });
+  if (e2) fallar("activar tablero de ejemplo", e2);
+  const yo = almacenTableroSupabase;
+  await cargarCompleto(yo, emp.id, "ventas", "Datos de ejemplo", datos.ventas);
+  await cargarCompleto(yo, emp.id, "costos", "Datos de ejemplo", datos.costos);
+  await cargarCompleto(yo, emp.id, "audiencia", "Datos de ejemplo", datos.audiencia);
+  await cargarCompleto(yo, emp.id, "cobros", "Datos de ejemplo", datos.cobros);
+  await cargarCompleto(yo, emp.id, "pagos", "Datos de ejemplo", datos.pagos);
+  await cargarCompleto(yo, emp.id, "banco", "Datos de ejemplo", datos.banco);
+  await cargarCompleto(yo, emp.id, "sii_ventas", "Datos de ejemplo", datos.sii.filter((d) => d.libro === "ventas"));
+  await cargarCompleto(yo, emp.id, "sii_compras", "Datos de ejemplo", datos.sii.filter((d) => d.libro === "compras"));
+  for (const c of datos.compromisos) await yo.agregarCompromiso(emp.id, c);
+  return emp.id as string;
+}
+
 export const almacenTableroSupabase: AlmacenTablero = {
   async listarTableros() {
     const sb = await clienteUsuario();
-    const { data, error } = await sb.from("tmc_tableros").select("empresa_id, es_ejemplo, empresas(nombre, rubro)").order("created_at");
+    const { data, error } = await sb.from("tmc_tableros").select("empresa_id, es_ejemplo, perfil, empresas(nombre, rubro)").order("created_at");
     if (error) fallar("listar tableros", error);
     return (data ?? []).map((t) => {
       const e = t.empresas as unknown as { nombre: string; rubro: string | null } | null;
-      return { empresaId: t.empresa_id, nombre: e?.nombre ?? "—", rubro: e?.rubro ?? null, esEjemplo: t.es_ejemplo };
+      return { empresaId: t.empresa_id, nombre: e?.nombre ?? "—", rubro: e?.rubro ?? null, esEjemplo: t.es_ejemplo, perfil: perfilDe(t.perfil) };
     });
   },
 
@@ -145,7 +191,7 @@ export const almacenTableroSupabase: AlmacenTablero = {
     const sb = await clienteUsuario();
     const { data } = await sb
       .from("tmc_tableros")
-      .select("empresa_id, es_ejemplo, supuestos, mapeos, correos_alerta, empresas(nombre, rubro)")
+      .select("empresa_id, es_ejemplo, perfil, supuestos, mapeos, correos_alerta, empresas(nombre, rubro)")
       .eq("empresa_id", empresaId)
       .maybeSingle();
     if (!data) return null;
@@ -155,6 +201,7 @@ export const almacenTableroSupabase: AlmacenTablero = {
       nombre: e?.nombre ?? "—",
       rubro: e?.rubro ?? null,
       esEjemplo: data.es_ejemplo,
+      perfil: perfilDe(data.perfil),
       supuestos: normalizarSupuestos(data.supuestos),
       mapeos: (data.mapeos ?? {}) as FichaTablero["mapeos"],
       correosAlerta: data.correos_alerta ?? [],
@@ -291,13 +338,21 @@ export const almacenTableroSupabase: AlmacenTablero = {
     return (empresas ?? []).filter((e) => !con.has(e.id)).map((e) => ({ id: e.id, nombre: e.nombre, estado: e.estado_comercial }));
   },
 
-  async activarTablero(empresaId) {
+  async activarTablero(empresaId, perfil = "distribuidora") {
     const sb = await clienteUsuario();
-    const { error } = await sb.from("tmc_tableros").insert({ empresa_id: empresaId, supuestos: {} });
+    // La columna perfil solo se envía para el medio: la distribuidora usa el valor por defecto.
+    const { error } = await sb.from("tmc_tableros").insert({ empresa_id: empresaId, supuestos: {}, ...(perfil === "medio" ? { perfil } : {}) });
     if (error) fallar("activar tablero", error);
   },
 
-  async crearEjemplo() {
+  async cambiarPerfil(empresaId, perfil) {
+    const sb = await clienteUsuario();
+    const { error } = await sb.rpc("tmc_cambiar_perfil", { p_empresa: empresaId, p_perfil: perfil });
+    if (error) fallar("cambiar perfil", error);
+  },
+
+  async crearEjemplo(perfil: Perfil = "distribuidora") {
+    if (perfil === "medio") return crearEjemploMedio();
     // La empresa se crea con la clave de servicio (la ficha común no admite altas desde la sesión);
     // el tablero y sus datos se cargan con la sesión del integrante del equipo, como cualquier carga.
     const { data: emp, error } = await clienteServicio()

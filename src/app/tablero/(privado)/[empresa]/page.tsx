@@ -7,7 +7,9 @@ import { calcularAlertas } from "@/lib/tablero/calculos/alertas";
 import { margenPor } from "@/lib/tablero/calculos/margen";
 import { diaMes, nombreMes } from "@/lib/tablero/fechas";
 import { dias, millones, pct, pesos } from "@/lib/tablero/formato";
+import { configPerfil } from "@/lib/tablero/perfiles";
 import { obtenerTablero, periodo } from "./comun";
+import { ResumenMedio } from "./ResumenMedio";
 
 export default function Resumen({ params }: PageProps<"/tablero/[empresa]">) {
   return (
@@ -36,11 +38,11 @@ async function Contenido({ params }: { params: Promise<{ empresa: string }> }) {
   if (!a) {
     return (
       <SinDatos>
-        Este tablero aún no tiene datos. Empieza en <Link href={`${base}/datos`} className="underline">Datos</Link>: sube las ventas del
-        ERP, las cuentas por cobrar, la cartola y el registro de compras y ventas del SII.
+        Este tablero aún no tiene datos. Empieza en <Link href={`${base}/datos`} className="underline">Datos</Link>: {configPerfil(ficha.perfil).sinDatos}.
       </SinDatos>
     );
   }
+  if (ficha.perfil === "medio") return <ResumenMedio ficha={ficha} datos={datos} a={a} lineaBase={lineaBase} />;
   const lb = lineaBase?.indicadores;
   const act = a.actual;
   const alertas = calcularAlertas(datos, ficha.supuestos, a.corte, a.caja);

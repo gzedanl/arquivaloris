@@ -2,7 +2,9 @@
 
 import { useActionState, useState } from "react";
 import { guardarSupuestos } from "@/app/tablero/acciones";
-import type { Supuestos } from "@/lib/tablero/supuestos";
+import type { Perfil } from "@/lib/tablero/perfiles";
+import { SUPUESTOS_MEDIO_POR_DEFECTO, type Supuestos, type SupuestosMedio } from "@/lib/tablero/supuestos";
+import { FormMedio } from "./FormMedio";
 
 const aNum = (s: string) => Number(s.replace(/\./g, "").replace(",", ".")) || 0;
 const miles = (n: number) => new Intl.NumberFormat("es-CL").format(n);
@@ -26,37 +28,67 @@ export function FormSupuestos({
   rutas,
   correos,
   puedeEditar,
+  perfil = "distribuidora",
+  sinSoporte = [],
 }: {
   empresaId: string;
   inicial: Supuestos;
   rutas: string[];
   correos: string[];
   puedeEditar: boolean;
+  perfil?: Perfil;
+  /** Perfil medio: productos que ninguna regla asigna a un soporte. */
+  sinSoporte?: string[];
 }) {
+  const medio = perfil === "medio";
   const [s, setS] = useState<Supuestos>(() => {
     // Las rutas que aparecen en las ventas y aún no tienen costo se muestran vacías para completarlas.
     const conCosto = new Set(inicial.margen.fletes.map((f) => f.ruta));
+    // En el perfil medio el bloque de supuestos del medio siempre se guarda completo.
+    if (medio) return { ...inicial, medio: inicial.medio ?? SUPUESTOS_MEDIO_POR_DEFECTO };
     return { ...inicial, margen: { ...inicial.margen, fletes: [...inicial.margen.fletes, ...rutas.filter((r) => !conCosto.has(r)).map((ruta) => ({ ruta, costoMensual: 0 }))] } };
   });
   const [estado, accion, pendiente] = useActionState(guardarSupuestos.bind(null, empresaId), null);
   const set = <K extends keyof Supuestos>(k: K, v: Partial<Supuestos[K]>) => setS({ ...s, [k]: { ...s[k], ...v } });
   // Rutas sin costo mensual usan el costo por entrega: no se guardan con 0.
-  const aGuardar: Supuestos = { ...s, margen: { ...s.margen, fletes: s.margen.fletes.filter((f) => f.costoMensual > 0 && f.ruta.trim()) } };
+  const aGuardar: Supuestos = {
+    ...s,
+    margen: { ...s.margen, fletes: s.margen.fletes.filter((f) => f.costoMensual > 0 && f.ruta.trim()) },
+    // Reglas sin texto no se guardan.
+    ...(s.medio
+      ? {
+          medio: {
+            ...s.medio,
+            reglasSoporte: s.medio.reglasSoporte.filter((r) => r.texto.trim()),
+            reglasTipoCliente: s.medio.reglasTipoCliente.filter((r) => r.texto.trim()),
+            repartos: s.medio.repartos.filter((r) => r.texto.trim()),
+          },
+        }
+      : {}),
+  };
+  const cambiarMedio = (v: Partial<SupuestosMedio>) => setS({ ...s, medio: { ...(s.medio ?? SUPUESTOS_MEDIO_POR_DEFECTO), ...v } });
 
   return (
     <form action={accion} className="space-y-6 text-sm">
       <input type="hidden" name="supuestos" value={JSON.stringify(aGuardar)} />
       <fieldset disabled={!puedeEditar} className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3 rounded-lg border border-borde bg-white p-4">
-          <p className="font-medium">Costo de servir</p>
+          <p className="font-medium">{medio ? "Costo financiero del plazo" : "Costo de servir"}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo nombre="Costo financiero (% mensual)" ayuda="Tasa de la línea de crédito o costo de capital">
               <input className={input} defaultValue={pctTxt(s.margen.tasaFinancieraMensual)} onChange={(e) => set("margen", { tasaFinancieraMensual: aNum(e.target.value) / 100 })} />
             </Campo>
-            <Campo nombre="Flete por entrega ($)" ayuda="Para rutas sin costo mensual">
+            {!medio && <Campo nombre="Flete por entrega ($)" ayuda="Para rutas sin costo mensual">
               <input className={input} defaultValue={miles(s.margen.fletePorEntrega)} onChange={(e) => set("margen", { fletePorEntrega: aNum(e.target.value) })} />
-            </Campo>
+            </Campo>}
           </div>
+          {medio ? (
+            <p className="text-xs text-tinta-suave">
+              Venta con IVA × tasa mensual × días que tarda en pagar cada cliente. En un medio no hay flete: los costos de cada soporte vienen de la carga de
+              costos.
+            </p>
+          ) : (
+          <>
           <p className="text-xs text-tinta-suave">Costo mensual de cada ruta (camión, chofer, combustible). Se reparte entre las entregas del mes.</p>
           <div className="space-y-2">
             {s.margen.fletes.map((f, i) => (
@@ -83,7 +115,10 @@ export function FormSupuestos({
               + Agregar ruta
             </button>
           </div>
+          </>
+          )}
         </div>
+        {medio && s.medio && <FormMedio m={s.medio} cambiar={cambiarMedio} sinSoporte={sinSoporte} />}
 
         <div className="space-y-3 rounded-lg border border-borde bg-white p-4">
           <p className="font-medium">Caja</p>
