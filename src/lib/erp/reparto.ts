@@ -76,6 +76,16 @@ export const configRepartoSchema = z.object({
   exitoConVenta: z.boolean(),
   participantes: z.array(participanteSchema).max(100),
   encargos: z.record(z.string(), asignacionSchema),
+  sueldos: z.object({
+    /** Gastos fijos de la empresa sin contar a los socios, en pesos al mes. */
+    gastosFijosClp: z.number().min(0).max(1e11),
+    /** Sueldo bruto mensual que se quiere pagar a cada socio, en pesos. 0 = solo mostrar el máximo posible. */
+    sueldoBrutoClp: z.number().min(0).max(1e10),
+    /** Retención de la boleta de honorarios. */
+    retencionPct: z.number().min(0).max(50),
+    /** Valor de la UF para pasar a pesos. null = usar el de la calculadora. */
+    valorUfClp: z.number().positive().max(1e6).nullable(),
+  }),
 });
 export type ConfigReparto = z.infer<typeof configRepartoSchema>;
 
@@ -85,6 +95,7 @@ export const CONFIG_REPARTO_DEFECTO: ConfigReparto = {
   exitoConVenta: true,
   participantes: [],
   encargos: {},
+  sueldos: { gastosFijosClp: 0, sueldoBrutoClp: 0, retencionPct: 16, valorUfClp: null },
 };
 
 export const ASIGNACION_VACIA: Asignacion = { venta: [], ejecucion: [], terceros: [], costoExterno: 0, monedaCosto: "UF", todoBasal: false };
@@ -93,7 +104,7 @@ export const ASIGNACION_VACIA: Asignacion = { venta: [], ejecucion: [], terceros
 export function normalizarConfigReparto(raw: unknown): ConfigReparto {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const forma = configRepartoSchema.shape;
-  const campo = <K extends "modelo" | "liberada" | "exitoConVenta">(k: K): ConfigReparto[K] => {
+  const campo = <K extends "modelo" | "liberada" | "exitoConVenta" | "sueldos">(k: K): ConfigReparto[K] => {
     const v = forma[k].safeParse(r[k]);
     return (v.success ? v.data : CONFIG_REPARTO_DEFECTO[k]) as ConfigReparto[K];
   };
@@ -108,7 +119,7 @@ export function normalizarConfigReparto(raw: unknown): ConfigReparto {
       if (v.success) encargos[id] = v.data;
     }
   }
-  return { modelo: campo("modelo"), liberada: campo("liberada"), exitoConVenta: campo("exitoConVenta"), participantes, encargos };
+  return { modelo: campo("modelo"), liberada: campo("liberada"), exitoConVenta: campo("exitoConVenta"), participantes, encargos, sueldos: campo("sueldos") };
 }
 
 /** Porcentajes de un cobro sin comisión de venta: el 10% de venta se mueve según la política. */
@@ -252,4 +263,98 @@ export function retenidoPorPropiedad(t: TotalesMoneda, participantes: Participan
   const out: Record<string, number> = {};
   for (const p of participantes) if (p.propiedadPct > 0) out[p.id] = (retenido * p.propiedadPct) / 100;
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// ¿Alcanza el basal para un sueldo fijo de los socios?
+//
+// El basal es caja de la empresa: primero paga los gastos fijos. Lo que sobra es lo máximo que se podría pagar como
+// sueldo fijo a los socios sin desfinanciar la empresa. El sueldo se paga con boleta de honorarios: el líquido es el
+// bruto menos la retención, que la empresa entera al SII.
+// ---------------------------------------------------------------------------
+
+export interface MesSueldo {
+  mes: string; // AAAA-MM
+  basalClp: number;
+  gastosFijosClp: number;
+  /** Basal menos gastos fijos (negativo si no alcanza). */
+  disponibleClp: number;
+  /** Sueldo bruto máximo por socio con lo disponible (0 si no alcanza). */
+  brutoPosibleClp: number;
+  liquidoPosibleClp: number;
+  /** Lo que falta (o sobra, si es negativo) para pagar el sueldo buscado a todos los socios. */
+  faltaClp: number;
+}
+
+export const liquidoHonorarios = (bruto: number, retencionPct: number) => bruto * (1 - retencionPct / 100);
+
+/** Los próximos `n` meses (AAAA-MM) desde el mes de `hoy`. */
+export function mesesDesde(hoy: string, n: number): string[] {
+  const [a, m] = hoy.split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const t = a * 12 + (m - 1) + i;
+    return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`;
+  });
+}
+
+/** Pasa un monto a pesos; null si la moneda no se puede convertir (USD, o UF sin valor). */
+export function aClp(monto: number, moneda: Moneda, valorUf: number | null): number | null {
+  if (moneda === "CLP") return monto;
+  if (moneda === "UF" && valorUf) return monto * valorUf;
+  return null;
+}
+
+/**
+ * Basal del mes (por vencimiento del cobro) frente a gastos fijos y al sueldo buscado.
+ * `socios` es la cantidad de socios que recibirían sueldo.
+ */
+export function coberturaSueldos(lineas: LineaReparto[], meses: string[], s: ConfigReparto["sueldos"], valorUf: number | null, socios: number) {
+  const basal: Record<string, number> = {};
+  let sinConvertir = 0;
+  const variable: Record<string, Record<string, number>> = {}; // mes -> participante -> CLP
+  for (const l of lineas) {
+    const mes = l.cobro.vence.slice(0, 7);
+    if (!meses.includes(mes)) continue;
+    const b = aClp(l.destinos.basal, l.cobro.moneda, valorUf);
+    if (b === null) {
+      sinConvertir += 1;
+      continue;
+    }
+    basal[mes] = (basal[mes] ?? 0) + b;
+    for (const [k, v] of Object.entries(l.porParticipante)) {
+      const c = aClp(v, l.cobro.moneda, valorUf) ?? 0;
+      ((variable[mes] ??= {})[k] = (variable[mes][k] ?? 0) + c);
+    }
+  }
+  const filas: MesSueldo[] = meses.map((mes) => {
+    const b = basal[mes] ?? 0;
+    const disponible = b - s.gastosFijosClp;
+    const bruto = socios > 0 ? Math.max(0, disponible) / socios : 0;
+    return {
+      mes,
+      basalClp: b,
+      gastosFijosClp: s.gastosFijosClp,
+      disponibleClp: disponible,
+      brutoPosibleClp: bruto,
+      liquidoPosibleClp: liquidoHonorarios(bruto, s.retencionPct),
+      faltaClp: s.gastosFijosClp + s.sueldoBrutoClp * socios - b,
+    };
+  });
+  const n = filas.length || 1;
+  const promedioBasal = filas.reduce((x, f) => x + f.basalClp, 0) / n;
+  const brutoPromedio = socios > 0 ? Math.max(0, promedioBasal - s.gastosFijosClp) / socios : 0;
+  return {
+    filas,
+    variable,
+    sinConvertir,
+    promedioBasalClp: promedioBasal,
+    brutoPromedioClp: brutoPromedio,
+    liquidoPromedioClp: liquidoHonorarios(brutoPromedio, s.retencionPct),
+    mesesCubiertos: filas.filter((f) => f.faltaClp <= 1e-6).length,
+  };
+}
+
+/** Base distribuible mensual (cobros menos costos externos) que se necesita para que el basal pague gastos y sueldos. */
+export function baseNecesariaClp(basalPct: number, gastosFijosClp: number, sueldoBrutoClp: number, socios: number): number | null {
+  return basalPct > 0 ? ((gastosFijosClp + sueldoBrutoClp * socios) * 100) / basalPct : null;
 }

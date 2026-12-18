@@ -4,9 +4,13 @@ import { Cargando } from "@/components/Cargando";
 import { exigirEquipo } from "@/lib/auth";
 import { formatoMoneda, MONEDAS, NOMBRE_ESTADO_COBRO, type Moneda } from "@/lib/erp/cobranza";
 import { almacenEncargos, almacenPropuestas } from "@/lib/erp/datos";
-import { fechaChile } from "@/lib/erp/pipeline";
+import { fechaChile, hoyChile } from "@/lib/erp/pipeline";
 import {
   avisosAsignacion,
+  baseNecesariaClp,
+  coberturaSueldos,
+  liquidoHonorarios,
+  mesesDesde,
   DESTINOS,
   LIBERADA,
   MODELOS,
@@ -28,7 +32,7 @@ import type { Encargo } from "@/lib/erp/tipos";
 import { Campo, claseInput } from "../_componentes/Campos";
 import { FormAccion } from "../_componentes/Formularios";
 import { BotonResultado } from "../_componentes/FormResultado";
-import { borrarParticipante, guardarAsignacion, guardarParticipante, guardarSupuestosReparto } from "./acciones";
+import { borrarParticipante, guardarAsignacion, guardarParticipante, guardarSueldos, guardarSupuestosReparto } from "./acciones";
 
 export default function PaginaReparto() {
   return (
@@ -53,7 +57,12 @@ const pct = (n: number) => `${n.toLocaleString("es-CL", { maximumFractionDigits:
 async function Contenido() {
   const yo = await exigirEquipo();
   const admin = yo.rol === "admin";
-  const [cfg, encargos, cobros] = await Promise.all([almacenPropuestas().reparto(), almacenEncargos().listar({}), almacenEncargos().cobros({})]);
+  const [cfg, encargos, cobros, calc] = await Promise.all([
+    almacenPropuestas().reparto(),
+    almacenEncargos().listar({}),
+    almacenEncargos().cobros({}),
+    almacenPropuestas().calculadora(),
+  ]);
 
   const porEncargo = encargos.map((e) => {
     const propios = cobros.filter((c) => c.encargoId === e.id);
@@ -83,6 +92,8 @@ async function Contenido() {
           Montos netos de IVA, en la moneda de cada cobro.
         </p>
       </section>
+
+      <Sueldos cfg={cfg} lineas={porEncargo.flatMap((x) => x.proyectado.lineas)} valorUf={cfg.sueldos.valorUfClp ?? calc.valorUfClp} admin={admin} />
 
       <section className="space-y-4">
         <h2 className="font-serif text-2xl">Por encargo</h2>
@@ -428,3 +439,147 @@ function CamposParticipante({ p }: { p?: Participante }) {
   );
 }
 
+
+const clp = (n: number) => formatoMoneda(n, "CLP");
+const NOMBRE_MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const nombreMes = (m: string) => `${NOMBRE_MES[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
+
+function Sueldos({ cfg, lineas, valorUf, admin }: { cfg: ConfigReparto; lineas: LineaReparto[]; valorUf: number | null; admin: boolean }) {
+  const s = cfg.sueldos;
+  const socios = cfg.participantes.filter((p) => p.tipo === "socio");
+  const meses = mesesDesde(hoyChile(), 12);
+  const c = coberturaSueldos(lineas, meses, s, valorUf, socios.length);
+  const necesaria = baseNecesariaClp(cfg.modelo[1], s.gastosFijosClp, s.sueldoBrutoClp, socios.length);
+  const ret = s.retencionPct.toLocaleString("es-CL");
+  const variable12 = (id: string) => meses.reduce((x, m) => x + (c.variable[m]?.[id] ?? 0), 0);
+  return (
+    <section className="space-y-3">
+      <h2 className="font-serif text-2xl">¿Alcanza para un sueldo de los socios?</h2>
+      <p className="max-w-3xl text-sm text-tinta-suave">
+        El basal es caja de la empresa: primero paga los gastos fijos. Lo que sobra es lo máximo que se podría pagar como sueldo
+        fijo a los socios sin desfinanciar la empresa, con boleta de honorarios (líquido = bruto − {ret}% de retención, que la
+        empresa entera al SII). Próximos 12 meses, según los cobros agendados.
+      </p>
+      {!valorUf && <p className="text-sm text-alerta">Falta el valor de la UF para pasar los cobros en UF a pesos.</p>}
+      {socios.length === 0 && <p className="text-sm text-alerta">No hay participantes de tipo socio.</p>}
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Dato titulo="Basal promedio al mes" valor={clp(c.promedioBasalClp)} nota={`Gastos fijos: ${clp(s.gastosFijosClp)}`} />
+        <Dato
+          titulo="Sueldo posible por socio (promedio)"
+          valor={`${clp(c.brutoPromedioClp)} bruto`}
+          nota={`${clp(c.liquidoPromedioClp)} líquido`}
+          alerta={c.brutoPromedioClp === 0}
+        />
+        {s.sueldoBrutoClp > 0 ? (
+          <Dato
+            titulo={`Sueldo buscado: ${clp(s.sueldoBrutoClp)} bruto c/u`}
+            valor={`${c.mesesCubiertos} de 12 meses`}
+            nota={`${clp(liquidoHonorarios(s.sueldoBrutoClp, s.retencionPct))} líquido. Necesita repartir ${necesaria === null ? "—" : clp(necesaria)} al mes.`}
+            alerta={c.mesesCubiertos < 12}
+          />
+        ) : (
+          <Dato titulo="Sueldo buscado" valor="Sin definir" nota="Defínelo abajo para ver cuántos meses alcanza." />
+        )}
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border border-borde bg-white">
+        <table className="w-full text-sm">
+          <thead className="border-b border-borde text-left text-xs text-tinta-suave">
+            <tr>
+              <th className="px-3 py-2 font-normal">Mes</th>
+              <th className="px-3 py-2 text-right font-normal">Basal</th>
+              <th className="px-3 py-2 text-right font-normal">Gastos fijos</th>
+              <th className="px-3 py-2 text-right font-normal">Sobra</th>
+              <th className="px-3 py-2 text-right font-normal">Bruto por socio</th>
+              <th className="px-3 py-2 text-right font-normal">Líquido por socio</th>
+              {s.sueldoBrutoClp > 0 && <th className="px-3 py-2 text-right font-normal">Sueldo buscado</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-borde">
+            {c.filas.map((f) => (
+              <tr key={f.mes}>
+                <td className="px-3 py-2">{nombreMes(f.mes)}</td>
+                <td className="px-3 py-2 text-right whitespace-nowrap">{clp(f.basalClp)}</td>
+                <td className="px-3 py-2 text-right whitespace-nowrap">{clp(f.gastosFijosClp)}</td>
+                <td className={`px-3 py-2 text-right whitespace-nowrap ${f.disponibleClp < 0 ? "text-alerta" : ""}`}>{clp(f.disponibleClp)}</td>
+                <td className="px-3 py-2 text-right whitespace-nowrap">{clp(f.brutoPosibleClp)}</td>
+                <td className="px-3 py-2 text-right whitespace-nowrap">{clp(f.liquidoPosibleClp)}</td>
+                {s.sueldoBrutoClp > 0 && (
+                  <td className={`px-3 py-2 text-right whitespace-nowrap ${f.faltaClp > 0 ? "text-alerta" : "text-operable"}`}>
+                    {f.faltaClp > 0 ? `Faltan ${clp(f.faltaClp)}` : "Alcanza"}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {socios.length > 0 && (
+        <div className="overflow-x-auto rounded-lg border border-borde bg-white">
+          <table className="w-full text-sm">
+            <thead className="border-b border-borde text-left text-xs text-tinta-suave">
+              <tr>
+                <th className="px-3 py-2 font-normal">Además, por venta y ejecución (12 meses)</th>
+                <th className="px-3 py-2 text-right font-normal">Bruto</th>
+                <th className="px-3 py-2 text-right font-normal">Líquido (−{ret}%)</th>
+                <th className="px-3 py-2 text-right font-normal">Líquido al mes</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-borde">
+              {socios.map((p) => {
+                const v = variable12(p.id);
+                return (
+                  <tr key={p.id}>
+                    <td className="px-3 py-2 font-medium">{p.nombre}</td>
+                    <td className="px-3 py-2 text-right whitespace-nowrap">{clp(v)}</td>
+                    <td className="px-3 py-2 text-right whitespace-nowrap">{clp(liquidoHonorarios(v, s.retencionPct))}</td>
+                    <td className="px-3 py-2 text-right whitespace-nowrap">{clp(liquidoHonorarios(v, s.retencionPct) / 12)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-xs text-tinta-suave">
+        Si se paga un sueldo fijo además de venta y ejecución, se remunera dos veces el mismo trabajo (alerta de la mesa
+        comercial). La alternativa es pagarlo como anticipo y descontarlo de lo variable de cada socio.
+        {c.sinConvertir > 0 && ` ${c.sinConvertir} cobros quedan fuera por estar en una moneda que no se convierte a pesos.`}
+      </p>
+
+      {admin && (
+        <details className="rounded-lg border border-borde bg-white p-5">
+          <summary className="cursor-pointer text-sm font-medium">Cambiar gastos fijos, sueldo buscado y retención</summary>
+          <FormAccion accion={guardarSueldos} boton="Guardar" className="mt-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Campo etiqueta="Gastos fijos sin socios ($ al mes)">
+                <input name="gastosFijosClp" inputMode="decimal" defaultValue={s.gastosFijosClp ? texto(s.gastosFijosClp) : ""} className={claseInput} />
+              </Campo>
+              <Campo etiqueta="Sueldo bruto buscado por socio ($ al mes)">
+                <input name="sueldoBrutoClp" inputMode="decimal" defaultValue={s.sueldoBrutoClp ? texto(s.sueldoBrutoClp) : ""} className={claseInput} />
+              </Campo>
+              <Campo etiqueta="Retención boleta de honorarios (%)">
+                <input name="retencionPct" inputMode="decimal" defaultValue={texto(s.retencionPct)} className={claseInput} />
+              </Campo>
+              <Campo etiqueta="Valor UF en $ (vacío = el de la calculadora)">
+                <input name="valorUfClp" inputMode="decimal" defaultValue={s.valorUfClp ? texto(s.valorUfClp) : ""} className={claseInput} />
+              </Campo>
+            </div>
+          </FormAccion>
+        </details>
+      )}
+    </section>
+  );
+}
+
+function Dato({ titulo, valor, nota, alerta = false }: { titulo: string; valor: string; nota?: string; alerta?: boolean }) {
+  return (
+    <div className="rounded-lg border border-borde bg-white p-4">
+      <p className="text-xs text-tinta-suave">{titulo}</p>
+      <p className={`mt-1 text-2xl font-semibold ${alerta ? "text-alerta" : "text-acento"}`}>{valor}</p>
+      {nota && <p className="mt-1 text-xs text-tinta-suave">{nota}</p>}
+    </div>
+  );
+}

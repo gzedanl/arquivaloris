@@ -116,3 +116,26 @@ export async function guardarAsignacion(encargoId: string, _prev: ResultadoAccio
     return fallo(e, "No se pudo guardar.");
   }
 }
+
+/** Gastos fijos, sueldo buscado por socio, retención de la boleta y valor de la UF. */
+export async function guardarSueldos(_prev: ResultadoAccion | null, form: FormData): Promise<ResultadoAccion> {
+  const yo = await exigirEquipo();
+  if (yo.rol !== "admin") return SOLO_ADMIN;
+  const uf = numero(form.get("valorUfClp"));
+  try {
+    const almacen = almacenPropuestas();
+    const cfg = await almacen.reparto();
+    const d = configRepartoSchema.shape.sueldos.safeParse({
+      gastosFijosClp: numero(form.get("gastosFijosClp")),
+      sueldoBrutoClp: numero(form.get("sueldoBrutoClp")),
+      retencionPct: numero(form.get("retencionPct")),
+      valorUfClp: uf > 0 ? uf : null,
+    });
+    if (!d.success) return { ok: false, mensaje: "Revisa los valores: montos en pesos positivos y retención entre 0 y 50%." };
+    await almacen.guardarReparto({ ...cfg, sueldos: d.data }, yo.id);
+    refresh();
+    return { ok: true, mensaje: "Guardado." };
+  } catch (e) {
+    return fallo(e, "No se pudo guardar.");
+  }
+}

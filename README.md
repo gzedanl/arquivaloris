@@ -255,6 +255,11 @@ de la mesa comercial fundacional.
 - **Los nombres y porcentajes viven en la base, no en el repo** (este repositorio es público): se guardan en
   `erp_config.config.reparto`, así que no hace falta migración. Los ven todos los del equipo y solo un administrador los
   cambia. En modo demostración aparecen participantes ficticios.
+- **¿Alcanza para un sueldo?** Para los próximos 12 meses compara el basal de cada mes (por vencimiento del cobro, en
+  pesos con el valor de la UF) con los gastos fijos sin socios. Lo que sobra es el sueldo bruto máximo por socio; el
+  líquido descuenta la retención de la boleta de honorarios (editable, 16% por defecto, la tasa de 2027). Con un sueldo
+  buscado, dice cuántos meses alcanza y cuánto hay que repartir al mes para pagarlo. Muestra también lo variable de cada
+  socio (venta + ejecución) en bruto y líquido.
 - Cálculos: `src/lib/erp/reparto.ts`. Pruebas: `tests/erp-reparto.test.ts`.
 
 ### Herramientas HTML

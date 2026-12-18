@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  aClp,
   avisosAsignacion,
+  baseNecesariaClp,
+  coberturaSueldos,
+  liquidoHonorarios,
+  mesesDesde,
   CONFIG_REPARTO_DEFECTO,
   modeloLiberado,
   normalizarConfigReparto,
@@ -134,5 +139,24 @@ describe("reparto de ingresos", () => {
     expect(c.encargos).toEqual({});
     const viejo = normalizarConfigReparto({ encargos: { e1: { venta: [], ejecucion: [], terceros: [], costoExterno: 0, monedaCosto: "UF" } } });
     expect(viejo.encargos.e1.todoBasal).toBe(false);
+  });
+
+  it("sueldos: el basal paga primero los gastos fijos y lo que sobra se divide entre socios, con retención", () => {
+    const meses = mesesDesde("2027-11-15", 3);
+    expect(meses).toEqual(["2027-11", "2027-12", "2028-01"]);
+    // 1.000 UF de base en noviembre -> 150 UF de basal; con UF a $10.000 son $1.500.000.
+    const { lineas } = repartirEncargo([cobro({ monto: 1000, vence: "2027-11-10" })], asig(), cfg, false);
+    const s = { gastosFijosClp: 500_000, sueldoBrutoClp: 400_000, retencionPct: 16, valorUfClp: null };
+    const c = coberturaSueldos(lineas, meses, s, 10_000, 2);
+    cerca(c.filas[0].basalClp, 1_500_000);
+    cerca(c.filas[0].brutoPosibleClp, 500_000);
+    cerca(c.filas[0].liquidoPosibleClp, 420_000);
+    cerca(c.filas[0].faltaClp, -200_000);
+    cerca(c.filas[1].faltaClp, 1_300_000);
+    expect(c.mesesCubiertos).toBe(1);
+    cerca(liquidoHonorarios(1_000_000, 16), 840_000);
+    cerca(baseNecesariaClp(15, 500_000, 400_000, 2)!, 8_666_666.666667);
+    expect(aClp(1, "USD", 10_000)).toBeNull();
+    expect(aClp(2, "UF", null)).toBeNull();
   });
 });
