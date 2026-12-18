@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calcular,
+  calcularSaas,
   CONFIG_CALCULADORA_DEFECTO,
   entradaDeProducto,
   escenarios,
@@ -92,5 +93,33 @@ describe("calculadora de precios", () => {
     expect(c.ivaCredito).toBe(false);
     expect(c.productos.map((p) => p.id)).toEqual(["a"]);
     expect(entradaDeProducto(c.productos[0], 2).costoHoraPropiaUf).toBe(2);
+  });
+});
+
+describe("venta como SaaS", () => {
+  it("reparte el desarrollo entre clientes, cobra una parte al activar y el resto en la mensualidad", () => {
+    // Desarrollo 100, mensual del proveedor 1, margen 50%.
+    const r = calcular(entrada({ mensualUf: 1 }), CFG);
+    const s = calcularSaas(r, { clientes: 2, meses: 10, activacionPct: 20 }, 19);
+    expect(s.desarrolloPorClienteUf).toBe(50);
+    expect(s.activacion.costoUf).toBeCloseTo(10);
+    expect(s.activacion.precioNetoUf).toBeCloseTo(20);
+    expect(s.mensualidad.amortizacionUf).toBeCloseTo(4);
+    expect(s.mensualidad.costoUf).toBeCloseTo(5);
+    expect(s.mensualidad.precioNetoUf).toBeCloseTo(10);
+    expect(s.mensualidad.precioConIvaUf).toBeCloseTo(11.9);
+    expect(s.mensualidadDespuesUf).toBeCloseTo(2);
+    expect(s.contratoPorClienteUf).toBeCloseTo(120);
+    expect(s.ingresoTotalUf).toBeCloseTo(240);
+    // Costo total: 100 de desarrollo + 1 × 10 meses × 2 clientes = 120.
+    expect(s.gananciaTotalUf).toBeCloseTo(120);
+  });
+  it("sin activación todo se recupera en la mensualidad, y acota clientes y meses a 1 como mínimo", () => {
+    const r = calcular(entrada(), CFG);
+    const s = calcularSaas(r, { clientes: 0, meses: 0, activacionPct: 0 }, 19);
+    expect(s.clientes).toBe(1);
+    expect(s.meses).toBe(1);
+    expect(s.activacion.precioNetoUf).toBe(0);
+    expect(s.mensualidad.precioNetoUf).toBeCloseTo(200);
   });
 });

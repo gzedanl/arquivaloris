@@ -198,3 +198,67 @@ export function leerNumero(s: string): number | null {
   const n = Number(t);
   return Number.isFinite(n) ? n : null;
 }
+
+// ---------------------------------------------------------------------------
+// Venta como SaaS: activación + mensualidad por cliente
+//
+// El desarrollo se paga una vez y se reparte entre los clientes esperados. De lo que le toca a cada cliente, una parte
+// se cobra al activar y el resto se recupera en la mensualidad durante el plazo; a eso se suma el cobro mensual del
+// proveedor por cliente. A cada parte se le aplica el mismo margen buscado.
+// ---------------------------------------------------------------------------
+
+export interface EntradaSaas {
+  /** Clientes entre los que se reparte el costo del desarrollo. */
+  clientes: number;
+  /** Meses en que se recupera el desarrollo con la mensualidad (plazo del contrato). */
+  meses: number;
+  /** Parte del desarrollo por cliente que se cobra al activar (0 a 100). */
+  activacionPct: number;
+}
+
+export const SAAS_DEFECTO: EntradaSaas = { clientes: 1, meses: 12, activacionPct: 30 };
+
+export interface ResultadoSaas {
+  clientes: number;
+  meses: number;
+  desarrolloPorClienteUf: number;
+  activacion: { costoUf: number; precioNetoUf: number; precioConIvaUf: number };
+  mensualidad: { amortizacionUf: number; proveedorUf: number; costoUf: number; precioNetoUf: number; precioConIvaUf: number };
+  /** Mensualidad cuando el desarrollo ya está recuperado (solo el cobro mensual del proveedor con margen). */
+  mensualidadDespuesUf: number;
+  /** Lo que paga un cliente en el plazo: activación + mensualidades, neto. */
+  contratoPorClienteUf: number;
+  ingresoTotalUf: number;
+  gananciaTotalUf: number;
+}
+
+export function calcularSaas(r: ResultadoCalculo, e: EntradaSaas, ivaPct: number): ResultadoSaas {
+  const iva = acotar(ivaPct, 0, 100) / 100;
+  const clientes = Math.max(1, Math.round(Number.isFinite(e.clientes) ? e.clientes : 1));
+  const meses = Math.max(1, Math.round(Number.isFinite(e.meses) ? e.meses : 1));
+  const pct = acotar(e.activacionPct, 0, 100) / 100;
+
+  const desarrolloPorClienteUf = r.costoUf / clientes;
+  const costoActivacion = desarrolloPorClienteUf * pct;
+  const amortizacionUf = (desarrolloPorClienteUf * (1 - pct)) / meses;
+  const proveedorUf = r.mensual?.costoUf ?? 0;
+  const costoMensual = amortizacionUf + proveedorUf;
+
+  const precioActivacion = precioPorMargen(costoActivacion, r.margenPct);
+  const precioMensual = precioPorMargen(costoMensual, r.margenPct);
+  const contratoPorClienteUf = precioActivacion + precioMensual * meses;
+  const ingresoTotalUf = contratoPorClienteUf * clientes;
+  const costoTotal = r.costoUf + proveedorUf * meses * clientes;
+
+  return {
+    clientes,
+    meses,
+    desarrolloPorClienteUf,
+    activacion: { costoUf: costoActivacion, precioNetoUf: precioActivacion, precioConIvaUf: precioActivacion * (1 + iva) },
+    mensualidad: { amortizacionUf, proveedorUf, costoUf: costoMensual, precioNetoUf: precioMensual, precioConIvaUf: precioMensual * (1 + iva) },
+    mensualidadDespuesUf: precioPorMargen(proveedorUf, r.margenPct),
+    contratoPorClienteUf,
+    ingresoTotalUf,
+    gananciaTotalUf: ingresoTotalUf - costoTotal,
+  };
+}
