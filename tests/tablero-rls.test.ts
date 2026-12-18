@@ -185,3 +185,80 @@ describe("tablero: línea base, compromisos y miembros", () => {
     ).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("tablero: perfil medio (costos y audiencia)", () => {
+  const costo = (empresa: string, carga: string, fecha: string, soporte: string | null, monto: number) =>
+    `insert into tmc_costos (empresa_id, carga_id, fecha, soporte, concepto, monto) values ('${empresa}', '${carga}', '${fecha}', ${soporte ? `'${soporte}'` : "null"}, 'x', ${monto})`;
+  const medicion = (empresa: string, carga: string, fecha: string, soporte: string, metrica: string, valor: number) =>
+    `insert into tmc_audiencia (empresa_id, carga_id, fecha, soporte, metrica, valor) values ('${empresa}', '${carga}', '${fecha}', '${soporte}', '${metrica}', ${valor})`;
+
+  it("los tableros existentes quedan con perfil distribuidora; el equipo activa uno como medio", async () => {
+    const perfiles = await como<{ perfil: string }>(U.equipo, "select distinct perfil from tmc_tableros");
+    expect(perfiles.map((p) => p.perfil)).toEqual(["distribuidora"]);
+    await expect(como(U.equipo, `update tmc_tableros set perfil = 'otro' where empresa_id = '${A}'`)).rejects.toThrow();
+  });
+
+  it("solo el equipo cambia el perfil; el dueño no puede ni directo ni con la función", async () => {
+    await expect(como(U.duenoA, `update tmc_tableros set perfil = 'medio' where empresa_id = '${A}'`)).rejects.toThrow(/permission denied/);
+    await expect(como(U.duenoA, `select tmc_cambiar_perfil('${A}', 'medio')`)).rejects.toThrow(/solo el equipo/);
+    await expect(como(U.equipo, `select tmc_cambiar_perfil('${A}', 'radio')`)).rejects.toThrow(/perfil no válido/);
+    await como(U.equipo, `select tmc_cambiar_perfil('${A}', 'medio')`);
+    expect((await como<{ perfil: string }>(U.duenoA, `select perfil from tmc_tableros where empresa_id = '${A}'`))[0].perfil).toBe("medio");
+    expect(await como(U.equipo, `select * from tmc_registro where empresa_id = '${A}' and accion = 'perfil'`)).toHaveLength(1);
+  });
+
+  it("las ventas aceptan soporte y tipo de cliente; las filas anteriores quedan en null", async () => {
+    const c = await nuevaCarga(U.duenoA, A);
+    await como(
+      U.duenoA,
+      `insert into tmc_ventas (empresa_id, carga_id, fecha, documento, cliente_codigo, cliente_nombre, producto, venta_neta, costo, soporte, tipo_cliente)
+       values ('${A}', '${c}', '2027-01-05', 'M1', '69.100.000-0', 'Municipalidad', 'Aviso', 1000, 0, 'Radio', 'Municipal')`,
+    );
+    await como(U.duenoA, `select tmc_confirmar_carga('${c}')`);
+    const filas = await como<{ documento: string; soporte: string | null }>(U.equipo, `select documento, soporte from tmc_ventas where empresa_id = '${A}' order by documento`);
+    expect(filas.find((f) => f.documento === "M1")?.soporte).toBe("Radio");
+    expect(filas.filter((f) => f.documento !== "M1").every((f) => f.soporte === null)).toBe(true);
+  });
+
+  it("los costos se cargan como las demás tablas y reemplazan los meses que trae el archivo", async () => {
+    const c1 = await nuevaCarga(U.duenoA, A, "costos");
+    await como(U.duenoA, costo(A, c1, "2026-10-01", "radio", 100));
+    await como(U.duenoA, costo(A, c1, "2026-11-01", "radio", 200));
+    await como(U.duenoA, costo(A, c1, "2026-11-01", null, 50));
+    expect((await como<{ n: number }>(U.duenoA, `select tmc_confirmar_carga('${c1}') n`))[0].n).toBe(3);
+    const c2 = await nuevaCarga(U.duenoA, A, "costos");
+    await como(U.duenoA, costo(A, c2, "2026-11-01", "portal", 300));
+    await como(U.duenoA, `select tmc_confirmar_carga('${c2}')`);
+    const filas = await como<{ fecha: string; monto: number }>(U.equipo, `select to_char(fecha, 'YYYY-MM') fecha, monto from tmc_costos where empresa_id = '${A}' order by fecha, monto`);
+    expect(filas.map((f) => `${f.fecha}:${f.monto}`)).toEqual(["2026-10:100", "2026-11:300"]);
+    await expect(como(U.duenoA, costo(A, c2, "2026-12-15", "radio", 1))).rejects.toThrow();
+  });
+
+  it("la audiencia reemplaza solo el soporte y la métrica que trae el archivo", async () => {
+    const c1 = await nuevaCarga(U.duenoA, A, "audiencia");
+    await como(U.duenoA, medicion(A, c1, "2026-11-01", "portal", "visitas", 1000));
+    await como(U.duenoA, medicion(A, c1, "2026-11-01", "radio", "oyentes", 50));
+    await como(U.duenoA, `select tmc_confirmar_carga('${c1}')`);
+    const c2 = await nuevaCarga(U.duenoA, A, "audiencia");
+    await como(U.duenoA, medicion(A, c2, "2026-11-01", "portal", "visitas", 1200));
+    await como(U.duenoA, `select tmc_confirmar_carga('${c2}')`);
+    const filas = await como<{ soporte: string; valor: string }>(U.equipo, `select soporte, valor::text from tmc_audiencia where empresa_id = '${A}' order by soporte`);
+    expect(filas.map((f) => `${f.soporte}:${Number(f.valor)}`)).toEqual(["portal:1200", "radio:50"]);
+    await expect(como(U.duenoA, medicion(A, c2, "2026-11-01", "diario", "visitas", 1))).rejects.toThrow();
+  });
+
+  it("el lector y otras empresas no cargan ni ven costos ni audiencia; anon no tiene permisos", async () => {
+    await expect(nuevaCarga(U.lectorA, A, "costos")).rejects.toThrow(/row-level security/);
+    const cB = await nuevaCarga(U.duenoB, B, "audiencia");
+    await expect(como(U.duenoA, medicion(A, cB, "2026-11-01", "portal", "visitas", 1))).rejects.toThrow(/row-level security/);
+    expect(await como(U.duenoB, `select * from tmc_costos where empresa_id = '${A}'`)).toHaveLength(0);
+    expect(await como(U.duenoB, `select * from tmc_audiencia where empresa_id = '${A}'`)).toHaveLength(0);
+    expect(await como(U.lectorA, `select * from tmc_audiencia where empresa_id = '${A}'`)).toHaveLength(2);
+    expect(await como(U.duenoB, `delete from tmc_costos where empresa_id = '${A}' returning id`)).toHaveLength(0);
+    for (const t of ["tmc_costos", "tmc_audiencia"]) await expect(como(null, `select * from ${t}`, "anon")).rejects.toThrow(/permission denied/);
+  });
+
+  it("los tipos de carga aceptan costos y audiencia, y siguen rechazando los desconocidos", async () => {
+    await expect(nuevaCarga(U.duenoA, A, "rating")).rejects.toThrow(/check/);
+  });
+});
