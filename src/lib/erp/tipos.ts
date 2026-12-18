@@ -1,5 +1,6 @@
 import type { EstadoComercial } from "@/lib/datos/tipos";
 import type { ConfigCalculadora } from "./calculadora";
+import type { ConfigReparto } from "./reparto";
 import type { ConfigCotizador, EstadoPropuesta, ItemPropuesta } from "./propuestas";
 import type { CobroNuevo, EstadoCobro, Moneda, OrigenCobro } from "./cobranza";
 
@@ -217,6 +218,9 @@ export interface AlmacenPropuestas {
   /** Calculadora de precios por producto: tarifas del proveedor y márgenes. Se guarda junto a los parámetros del cotizador. */
   calculadora(): Promise<ConfigCalculadora>;
   guardarCalculadora(c: ConfigCalculadora, autorId: string): Promise<void>;
+  /** Reparto de ingresos: modelo, participantes y asignación por encargo. Se guarda en el mismo JSON. */
+  reparto(): Promise<ConfigReparto>;
+  guardarReparto(c: ConfigReparto, autorId: string): Promise<void>;
   listar(filtro: { empresaId?: string }): Promise<Propuesta[]>;
   obtener(id: string): Promise<Propuesta | null>;
   crear(d: DatosPropuesta): Promise<string>;

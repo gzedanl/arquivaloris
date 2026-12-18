@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { clienteServicio, clienteUsuario } from "@/lib/supabase/clientes";
 import { normalizarConfigCalculadora } from "../calculadora";
+import { normalizarConfigReparto } from "../reparto";
 import { normalizarConfigCotizador, type EstadoPropuesta, type ItemPropuesta, type Modalidad } from "../propuestas";
 import type { AlmacenPropuestaPublica, AlmacenPropuestas, DatosPropuesta, Propuesta } from "../tipos";
 
@@ -87,7 +88,7 @@ async function leer(sb: SupabaseClient, id: string) {
   return data ? aPropuesta(data as R) : null;
 }
 
-/** erp_config.config: parámetros del cotizador y, bajo `calculadora`, la calculadora de precios por producto. */
+/** erp_config.config: parámetros del cotizador; bajo `calculadora`, la calculadora de precios; bajo `reparto`, el reparto de ingresos. */
 async function leerConfig(): Promise<R> {
   const sb = await clienteUsuario();
   const { data } = await sb.from("erp_config").select("config").eq("id", 1).maybeSingle();
@@ -105,14 +106,21 @@ export const almacenPropuestasSupabase: AlmacenPropuestas = {
     return normalizarConfigCotizador(await leerConfig());
   },
   async guardarConfig(config, autorId) {
-    // Conserva la calculadora, que vive en el mismo JSON.
-    await escribirConfig({ ...config, calculadora: (await leerConfig()).calculadora }, autorId, "guardar parámetros");
+    // Conserva la calculadora y el reparto, que viven en el mismo JSON.
+    const { calculadora, reparto } = await leerConfig();
+    await escribirConfig({ ...config, calculadora, reparto }, autorId, "guardar parámetros");
   },
   async calculadora() {
     return normalizarConfigCalculadora((await leerConfig()).calculadora);
   },
   async guardarCalculadora(calculadora, autorId) {
     await escribirConfig({ ...(await leerConfig()), calculadora }, autorId, "guardar la calculadora");
+  },
+  async reparto() {
+    return normalizarConfigReparto((await leerConfig()).reparto);
+  },
+  async guardarReparto(reparto, autorId) {
+    await escribirConfig({ ...(await leerConfig()), reparto }, autorId, "guardar el reparto");
   },
   async listar({ empresaId }) {
     const sb = await clienteUsuario();

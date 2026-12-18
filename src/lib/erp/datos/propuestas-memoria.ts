@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { demoDb } from "@/lib/datos/memoria";
 import { CONFIG_CALCULADORA_DEFECTO, type ConfigCalculadora } from "../calculadora";
 import { CONFIG_COTIZADOR_DEFECTO, type ConfigCotizador } from "../propuestas";
+import { CONFIG_REPARTO_DEFECTO, type ConfigReparto } from "../reparto";
 import { hoyChile } from "../pipeline";
 import type { AlmacenPropuestaPublica, AlmacenPropuestas, Propuesta } from "../tipos";
 
@@ -18,11 +19,22 @@ const CALCULADORA_DEMO: ConfigCalculadora = {
   ],
 };
 
+/** Participantes ficticios para el modo demostración (los reales se cargan en /erp/reparto). */
+const REPARTO_DEMO: ConfigReparto = {
+  ...CONFIG_REPARTO_DEFECTO,
+  participantes: [
+    { id: "socio-a", nombre: "Socio A", tipo: "socio", propiedadPct: 50 },
+    { id: "socio-b", nombre: "Socio B", tipo: "socio", propiedadPct: 50 },
+    { id: "inversionista-x", nombre: "Inversionista de ejemplo", tipo: "inversionista", propiedadPct: 0 },
+  ],
+};
+
 const g = globalThis as unknown as {
-  __arqPropuestas?: { config: ConfigCotizador; calculadora?: ConfigCalculadora; lista: PropuestaDemo[]; numero: number };
+  __arqPropuestas?: { config: ConfigCotizador; calculadora?: ConfigCalculadora; reparto?: ConfigReparto; lista: PropuestaDemo[]; numero: number };
 };
 const est = (g.__arqPropuestas ??= { config: CONFIG_COTIZADOR_DEFECTO, lista: [], numero: 0 });
 est.calculadora ??= CALCULADORA_DEMO;
+est.reparto ??= REPARTO_DEMO;
 
 function completar(p: PropuestaDemo): Propuesta {
   const db = demoDb();
@@ -62,6 +74,12 @@ export const almacenPropuestasMemoria: AlmacenPropuestas = {
   },
   async guardarCalculadora(c) {
     est.calculadora = c;
+  },
+  async reparto() {
+    return est.reparto ?? REPARTO_DEMO;
+  },
+  async guardarReparto(c) {
+    est.reparto = c;
   },
   async listar({ empresaId }) {
     return est.lista

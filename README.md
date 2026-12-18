@@ -194,7 +194,7 @@ con el mismo ingreso del equipo que el panel, y trabaja sobre la misma ficha de 
 | 3. Encargos y cobranza | Encargo desde la propuesta aceptada con sus cobros agendados, hitos, horas por consultor, cobranza con folio del SII y fee de éxito desde la ronda de la Sala | Construida |
 
 Rutas: `/erp` (pipeline; `?ver=mias` solo las propias), `/erp/empresas/nueva`, `/erp/empresas/:id` (ficha), `/erp/tareas`, `/erp/agenda`,
-`/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/calculadora`, `/erp/herramientas`, `/erp/ajustes` (parámetros del cotizador) y,
+`/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/reparto`, `/erp/calculadora`, `/erp/herramientas`, `/erp/ajustes` (parámetros del cotizador) y,
 para el cliente, `/propuesta/:id?t=…`.
 
 | Qué | Archivo |
@@ -237,6 +237,25 @@ para el cliente, `/propuesta/:id?t=…`.
   junto a los parámetros del cotizador, así que no hace falta migración. Las ven todos los del equipo y solo un administrador
   las cambia. En modo demostración aparecen dos productos ficticios.
 - Cálculos: `src/lib/erp/calculadora.ts`. Pruebas: `tests/erp-calculadora.test.ts`.
+
+### Reparto de ingresos
+
+`/erp/reparto` dice cuánto le toca a cada socio, a la empresa y a terceros de lo que entra por cada encargo, con las reglas
+de la mesa comercial fundacional.
+
+- **Ingresos:** toma los cobros de Cobranza. *Cobrado* suma solo los pagados; *proyectado*, todos los agendados que no
+  están anulados. Montos netos de IVA, separados por moneda.
+- **Por encargo** se define quién trajo la venta y quién ejecuta (en %), terceros que se llevan un % de la base antes del
+  modelo (inversionistas, referidos), el costo externo (proveedores) y si todo queda como basal de la empresa.
+- **Reglas:** el costo externo se descuenta de los primeros cobros y, si los supera, no se reparte hasta recuperar el
+  déficit. La base se reparte en venta / basal / reinversión / ejecución según el modelo (A, B, C o personalizado). La
+  comisión de venta se paga en cada cuota de un pago único y solo en la primera mensualidad; en las siguientes se libera
+  según la política elegida. El fee de éxito puede pagar comisión o no. Basal y reinversión quedan en la empresa; la
+  propiedad de cada participante solo se usa como referencia de a quién corresponde lo retenido.
+- **Los nombres y porcentajes viven en la base, no en el repo** (este repositorio es público): se guardan en
+  `erp_config.config.reparto`, así que no hace falta migración. Los ven todos los del equipo y solo un administrador los
+  cambia. En modo demostración aparecen participantes ficticios.
+- Cálculos: `src/lib/erp/reparto.ts`. Pruebas: `tests/erp-reparto.test.ts`.
 
 ### Herramientas HTML
 
