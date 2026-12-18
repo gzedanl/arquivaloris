@@ -2,8 +2,10 @@
  * Campos que el tablero necesita de cada planilla, cómo se reconocen en los encabezados y cómo se
  * convierte cada fila. El mapeo que elige el usuario se guarda por empresa para la próxima carga.
  */
-import type { DocumentoCobro, DocumentoPago, DocumentoSii, LineaVenta, MovimientoBanco, TipoCarga } from "../tipos";
-import { aFechaIso, aNumero, aTexto, normalizarEncabezado, type Celda } from "./leer";
+import { soporteDeTexto } from "../clasificar";
+import type { Perfil } from "../perfiles";
+import type { CostoLinea, DocumentoCobro, DocumentoPago, DocumentoSii, LineaVenta, MedicionAudiencia, Metrica, MovimientoBanco, Soporte, TipoCarga } from "../tipos";
+import { aFechaIso, aMes, aNumero, aTexto, normalizarEncabezado, type Celda } from "./leer";
 
 export interface Campo {
   id: string;
@@ -12,7 +14,12 @@ export interface Campo {
   ayuda?: string;
   /** Encabezados habituales (normalizados). */
   sinonimos: string[];
+  /** Campo que solo se ofrece en un perfil. */
+  soloPerfil?: Perfil;
 }
+
+/** Campos de una carga que se ofrecen en un perfil. */
+export const camposDe = (tipo: TipoCarga, perfil: Perfil = "distribuidora") => CAMPOS[tipo].filter((c) => !c.soloPerfil || c.soloPerfil === perfil);
 
 export const CAMPOS: Record<TipoCarga, Campo[]> = {
   ventas: [
@@ -28,6 +35,9 @@ export const CAMPOS: Record<TipoCarga, Campo[]> = {
     { id: "costo", nombre: "Costo total de la línea", obligatorio: true, ayuda: "Costo de la mercadería de esa línea (no unitario).", sinonimos: ["costo", "costo total", "costo venta", "costo de venta", "cmv"] },
     { id: "descuento", nombre: "Descuento ($)", sinonimos: ["descuento", "dcto", "descuento monto", "monto descuento"] },
     { id: "ventaLista", nombre: "Venta a precio de lista", ayuda: "Si no hay columna de descuento, se calcula como lista − neta.", sinonimos: ["venta lista", "precio lista total", "bruto", "total lista"] },
+    // Perfil medio (opcionales; si faltan, se asignan con las reglas de Supuestos)
+    { id: "soporte", soloPerfil: "medio", nombre: "Soporte (portal, radio, TV)", ayuda: "Medios de comunicación. Si falta, se asigna con las reglas de Supuestos.", sinonimos: ["soporte", "plataforma", "linea de negocio", "linea negocio", "unidad de negocio", "unidad negocio"] },
+    { id: "tipoCliente", soloPerfil: "medio", nombre: "Tipo de cliente (municipal, privado)", ayuda: "Medios de comunicación. Si falta, se asigna por RUT y reglas de Supuestos.", sinonimos: ["tipo cliente", "tipo de cliente", "segmento", "categoria cliente", "clase cliente"] },
   ],
   cobros: [
     { id: "documento", nombre: "N.º de documento", obligatorio: true, sinonimos: ["documento", "folio", "numero", "factura", "nro documento", "n documento"] },
@@ -57,7 +67,28 @@ export const CAMPOS: Record<TipoCarga, Campo[]> = {
   ],
   sii_ventas: camposSii("cliente"),
   sii_compras: camposSii("proveedor"),
+  costos: [
+    { id: "fecha", nombre: "Mes", obligatorio: true, ayuda: "Fecha o mes del costo (\"2026-11\", \"nov-2026\").", sinonimos: ["mes", "periodo", "fecha", "fecha contable"] },
+    { id: "soporte", nombre: "Soporte o línea", ayuda: "Portal, radio, TV… Vacío o \"compartido\" = costo compartido.", sinonimos: ["soporte", "linea de negocio", "linea negocio", "unidad de negocio", "linea", "area"] },
+    { id: "centro", nombre: "Centro de costo", sinonimos: ["centro de costo", "centro costo", "centro de costos", "cc"] },
+    { id: "concepto", nombre: "Concepto o cuenta", sinonimos: ["concepto", "cuenta", "glosa", "descripcion", "detalle", "item", "nombre cuenta"] },
+    { id: "monto", nombre: "Monto (neto)", obligatorio: true, sinonimos: ["monto", "total", "valor", "costo", "gasto", "importe", "debe"] },
+  ],
+  audiencia: [
+    { id: "fecha", nombre: "Fecha o mes", obligatorio: true, sinonimos: ["fecha", "date", "dia", "day", "mes", "month", "periodo"] },
+    { id: "soporte", nombre: "Soporte", ayuda: "Si el archivo no lo trae, elige el soporte de todo el archivo.", sinonimos: ["soporte", "plataforma", "medio"] },
+    { id: "fuente", nombre: "Fuente", sinonimos: ["fuente", "source", "estudio", "medicion"] },
+    { id: "visitas", nombre: "Visitas (sesiones)", sinonimos: ["sesiones", "sessions", "visitas", "visits"] },
+    { id: "usuarios", nombre: "Usuarios únicos", sinonimos: ["usuarios totales", "total users", "usuarios activos", "active users", "usuarios unicos", "usuarios", "users"] },
+    { id: "paginas_vistas", nombre: "Páginas vistas", sinonimos: ["vistas", "views", "paginas vistas", "pageviews", "vistas de pagina", "pages views"] },
+    { id: "oyentes", nombre: "Oyentes", sinonimos: ["oyentes", "oyentes promedio", "audiencia promedio", "alcance", "listeners"] },
+    { id: "rating", nombre: "Rating", sinonimos: ["rating", "rating promedio", "rtg", "rating hogares"] },
+    { id: "puntos_audiencia", nombre: "Puntos de audiencia (GRP)", sinonimos: ["puntos de audiencia", "puntos rating", "grp", "grps", "trp"] },
+  ],
 };
+
+/** Columnas de métricas de la carga de audiencia (una fila por métrica con dato). */
+export const CAMPOS_METRICA: Metrica[] = ["visitas", "usuarios", "paginas_vistas", "oyentes", "rating", "puntos_audiencia"];
 
 function camposSii(contraparte: string): Campo[] {
   return [
@@ -77,12 +108,13 @@ function camposSii(contraparte: string): Campo[] {
 export type Mapeo = Record<string, number | null>;
 
 /** Propone un mapeo comparando encabezados con los sinónimos (coincidencia exacta primero). */
-export function proponerMapeo(tipo: TipoCarga, encabezados: string[], guardado?: Record<string, string>): Mapeo {
+export function proponerMapeo(tipo: TipoCarga, encabezados: string[], guardado?: Record<string, string>, perfil: Perfil = "distribuidora"): Mapeo {
+  const campos = camposDe(tipo, perfil);
   const norm = encabezados.map((e) => normalizarEncabezado(e));
   const usados = new Set<number>();
   const mapeo: Mapeo = {};
   // 1. El mapeo guardado de la carga anterior (por nombre de encabezado).
-  for (const campo of CAMPOS[tipo]) {
+  for (const campo of campos) {
     const previo = guardado?.[campo.id];
     const i = previo ? norm.indexOf(normalizarEncabezado(previo)) : -1;
     mapeo[campo.id] = i >= 0 ? i : null;
@@ -90,7 +122,7 @@ export function proponerMapeo(tipo: TipoCarga, encabezados: string[], guardado?:
   }
   // 2. Coincidencia exacta y luego parcial con los sinónimos.
   for (const exacta of [true, false]) {
-    for (const campo of CAMPOS[tipo]) {
+    for (const campo of campos) {
       if (mapeo[campo.id] !== null) continue;
       for (const s of campo.sinonimos) {
         const i = norm.findIndex((h, k) => !usados.has(k) && (exacta ? h === s : h.includes(s)));
@@ -109,8 +141,20 @@ export function proponerMapeo(tipo: TipoCarga, encabezados: string[], guardado?:
 export const mapeoPorNombre = (mapeo: Mapeo, encabezados: string[]) =>
   Object.fromEntries(Object.entries(mapeo).flatMap(([k, i]) => (i === null ? [] : [[k, encabezados[i]]])));
 
-export function camposFaltantes(tipo: TipoCarga, mapeo: Mapeo): Campo[] {
-  const faltan = CAMPOS[tipo].filter((c) => c.obligatorio && mapeo[c.id] === null);
+export function camposFaltantes(tipo: TipoCarga, mapeo: Mapeo, opciones: OpcionesConversion = {}): Campo[] {
+  const faltan = CAMPOS[tipo].filter(
+    // Un medio no tiene costo de mercadería por línea: en ese perfil el costo es opcional.
+    (c) => c.obligatorio && mapeo[c.id] === null && !(tipo === "ventas" && c.id === "costo" && opciones.perfil === "medio"),
+  );
+  // La audiencia necesita al menos una métrica, y el soporte en una columna o elegido para todo el archivo.
+  if (tipo === "audiencia") {
+    if (CAMPOS_METRICA.every((m) => mapeo[m] === null || mapeo[m] === undefined)) {
+      faltan.push({ id: "metrica", nombre: "Al menos una métrica (visitas, oyentes, rating…)", sinonimos: [] });
+    }
+    if ((mapeo.soporte === null || mapeo.soporte === undefined) && !opciones.soporteFijo) {
+      faltan.push({ id: "soporte", nombre: "Soporte (columna o elegido para todo el archivo)", sinonimos: [] });
+    }
+  }
   // En la cartola basta con "monto" o con "abono"/"cargo".
   if (tipo === "banco" && mapeo.monto === null && mapeo.abono === null && mapeo.cargo === null) {
     faltan.push(CAMPOS.banco.find((c) => c.id === "monto")!);
@@ -120,6 +164,8 @@ export function camposFaltantes(tipo: TipoCarga, mapeo: Mapeo): Campo[] {
 }
 
 export type FilaConvertida =
+  | { tipo: "costos"; fila: CostoLinea }
+  | { tipo: "audiencia"; fila: MedicionAudiencia }
   | { tipo: "ventas"; fila: LineaVenta }
   | { tipo: "cobros"; fila: DocumentoCobro }
   | { tipo: "pagos"; fila: DocumentoPago }
@@ -133,8 +179,14 @@ export interface ResultadoConversion<T> {
 
 const NOTA_CREDITO = 61;
 
+export interface OpcionesConversion {
+  perfil?: Perfil;
+  /** Audiencia: soporte de todo el archivo cuando no trae columna de soporte. */
+  soporteFijo?: Soporte | null;
+}
+
 /** Convierte las filas de datos según el mapeo. "inicio" es el número de la primera fila (para los mensajes). */
-export function convertir(tipo: TipoCarga, datos: Celda[][], mapeo: Mapeo, inicio = 2): ResultadoConversion<FilaConvertida["fila"]> {
+export function convertir(tipo: TipoCarga, datos: Celda[][], mapeo: Mapeo, inicio = 2, opciones: OpcionesConversion = {}): ResultadoConversion<FilaConvertida["fila"]> {
   const filas: FilaConvertida["fila"][] = [];
   const errores: { fila: number; mensaje: string }[] = [];
   const v = (f: Celda[], id: string) => (mapeo[id] === null || mapeo[id] === undefined ? null : (f[mapeo[id]!] ?? null));
@@ -158,7 +210,8 @@ export function convertir(tipo: TipoCarga, datos: Celda[][], mapeo: Mapeo, inici
         if (!doc) return error("falta el número de documento");
         if (!cod && !nom) return error("falta el cliente");
         if (neta === null) return error("venta neta no válida");
-        if (costo === null) return error("costo no válido");
+        // En un medio el costo de la línea es opcional: vacío cuenta como cero.
+        if (costo === null && !(opciones.perfil === "medio" && aTexto(v(f, "costo")) === "")) return error("costo no válido");
         const lista = num(f, "ventaLista");
         const desc = num(f, "descuento") ?? (lista !== null ? Math.max(0, lista - neta) : 0);
         filas.push({
@@ -171,8 +224,11 @@ export function convertir(tipo: TipoCarga, datos: Celda[][], mapeo: Mapeo, inici
           vendedor: txt(f, "vendedor") || null,
           cantidad: num(f, "cantidad") ?? 0,
           ventaNeta: Math.round(neta),
-          costo: Math.round(Math.abs(costo)),
+          costo: Math.round(Math.abs(costo ?? 0)),
           descuento: Math.round(Math.abs(desc)),
+          // Solo si el archivo los trae: así las filas de una distribuidora quedan como siempre.
+          ...(txt(f, "soporte") ? { soporte: txt(f, "soporte").slice(0, 80) } : {}),
+          ...(txt(f, "tipoCliente") ? { tipoCliente: txt(f, "tipoCliente").slice(0, 80) } : {}),
         } satisfies LineaVenta);
         return;
       }
@@ -223,6 +279,39 @@ export function convertir(tipo: TipoCarga, datos: Celda[][], mapeo: Mapeo, inici
           monto = (ab ?? 0) - Math.abs(ca ?? 0);
         }
         filas.push({ fecha: fe, descripcion: txt(f, "descripcion"), monto: Math.round(monto), saldo: num(f, "saldo"), cuenta: txt(f, "cuenta") || null } satisfies MovimientoBanco);
+        return;
+      }
+      case "costos": {
+        const mes = aMes(v(f, "fecha"));
+        const monto = num(f, "monto");
+        if (!mes) return error("mes no válido");
+        if (monto === null) return error("monto no válido");
+        if (monto === 0) return;
+        filas.push({
+          fecha: `${mes}-01`,
+          soporte: txt(f, "soporte").slice(0, 80) || null,
+          concepto: txt(f, "concepto").slice(0, 200) || "(sin concepto)",
+          monto: Math.round(monto),
+          centro: txt(f, "centro").slice(0, 80) || null,
+        } satisfies CostoLinea);
+        return;
+      }
+      case "audiencia": {
+        const crudo = v(f, "fecha");
+        const fe = aFechaIso(crudo) ?? (aMes(crudo) ? `${aMes(crudo)}-01` : null);
+        if (!fe) return error("fecha no válida");
+        const textoSoporte = txt(f, "soporte");
+        const soporte = textoSoporte ? soporteDeTexto(textoSoporte) : (opciones.soporteFijo ?? null);
+        if (!soporte) return error(textoSoporte ? `soporte no reconocido: "${textoSoporte}"` : "falta el soporte");
+        let alguna = false;
+        for (const metrica of CAMPOS_METRICA) {
+          const valor = num(f, metrica);
+          if (valor === null) continue;
+          if (valor < 0) return error(`${metrica} negativo`);
+          alguna = true;
+          filas.push({ fecha: fe, soporte, metrica, valor, fuente: txt(f, "fuente").slice(0, 120) || null } satisfies MedicionAudiencia);
+        }
+        if (!alguna) return error("sin valores de audiencia");
         return;
       }
       case "sii_ventas":

@@ -4,6 +4,7 @@ import { enviarCorreo, escapar } from "@/lib/informe/correo";
 import { clienteServicio } from "@/lib/supabase/clientes";
 import { calcularAlertas } from "@/lib/tablero/calculos/alertas";
 import { analizar } from "@/lib/tablero/calculos/analisis";
+import { configPerfil, perfilDe } from "@/lib/tablero/perfiles";
 import { leerDatos } from "@/lib/tablero/datos/supabase";
 import { fechaCorta } from "@/lib/tablero/fechas";
 import { pesos } from "@/lib/tablero/formato";
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
 
   const sb = clienteServicio();
   const [{ data: tableros, error }, { data: equipo }] = await Promise.all([
-    sb.from("tmc_tableros").select("empresa_id, supuestos, correos_alerta, es_ejemplo, empresas(nombre)").eq("es_ejemplo", false),
+    sb.from("tmc_tableros").select("empresa_id, perfil, supuestos, correos_alerta, es_ejemplo, empresas(nombre)").eq("es_ejemplo", false),
     sb.from("equipo").select("correo").eq("recibe_avisos", true).eq("activo", true),
   ]);
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest) {
     const nombre = (t.empresas as unknown as { nombre: string } | null)?.nombre ?? "Empresa";
     const supuestos = normalizarSupuestos(t.supuestos);
     const datos = await leerDatos(sb, t.empresa_id);
-    const a = analizar(datos, supuestos);
+    const a = analizar(datos, supuestos, null, {}, perfilDe(t.perfil));
     if (!a) continue;
     const alertas = calcularAlertas(datos, supuestos, a.corte, a.caja);
     if (alertas.length === 0) continue;
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
       <ul>${nuevas.map((x) => `<li><strong>${escapar(x.titulo)}</strong> (${pesos(x.monto)})<br><span style="color:#4a5568">${escapar(x.detalle)}</span></li>`).join("")}</ul>
       <p><a href="${enlace}">Abrir el tablero</a></p>`;
     const para = [...new Set([...(t.correos_alerta ?? []), ...correosEquipo])];
-    const enviado = await enviarCorreo({ para, asunto: `Margen y Caja · ${nuevas.length} alerta(s) para ${nombre}`, html });
+    const enviado = await enviarCorreo({ para, asunto: `${perfilDe(t.perfil) === "medio" ? configPerfil("medio").producto : "Margen y Caja"} · ${nuevas.length} alerta(s) para ${nombre}`, html });
     // Si el correo no salió, no se registran: se reintentan la próxima semana.
     if (enviado) {
       await sb.from("tmc_alertas").insert(

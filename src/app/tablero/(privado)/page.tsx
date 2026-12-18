@@ -43,6 +43,7 @@ async function Lista() {
             <p className="font-medium">{t.nombre}</p>
             <p className="text-sm text-tinta-suave">
               {t.rubro ?? "Sin rubro"}
+              {t.perfil === "medio" && " · margen y audiencia"}
               {t.esEjemplo && " · datos de ejemplo"}
             </p>
           </Link>

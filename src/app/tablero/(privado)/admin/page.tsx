@@ -2,10 +2,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
 import { Seccion, SinDatos } from "@/components/tablero/Kpi";
-import { activarTablero, crearEjemplo } from "@/app/tablero/acciones";
+import { activarTablero, cambiarPerfil, crearEjemplo } from "@/app/tablero/acciones";
 import { NOMBRE_ESTADO, type EstadoComercial } from "@/lib/datos/tipos";
 import { exigirEquipoTablero } from "@/lib/tablero/acceso";
 import { almacenTablero } from "@/lib/tablero/datos";
+import { CONFIG_PERFIL, PERFILES } from "@/lib/tablero/perfiles";
 import { FormAcceso, QuitarAcceso } from "./Accesos";
 
 const ROL = { dueno: "Dueño o gerente", editor: "Editor", lector: "Lector" };
@@ -38,10 +39,17 @@ async function Contenido() {
             <SinDatos>Todas las empresas de la ficha ya tienen tablero. Las empresas nuevas llegan desde el Diagnóstico en línea.</SinDatos>
           ) : (
             <form action={activarTablero} className="flex gap-2 rounded-lg border border-borde bg-white p-4 text-sm">
-              <select name="empresa" className="flex-1 rounded-md border border-borde px-2 py-1.5">
+              <select name="empresa" className="min-w-0 flex-1 rounded-md border border-borde px-2 py-1.5">
                 {candidatas.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.nombre} · {NOMBRE_ESTADO[e.estado as EstadoComercial] ?? e.estado}
+                  </option>
+                ))}
+              </select>
+              <select name="perfil" defaultValue="distribuidora" aria-label="Perfil del tablero" className="rounded-md border border-borde px-2 py-1.5">
+                {PERFILES.map((p) => (
+                  <option key={p} value={p}>
+                    {CONFIG_PERFIL[p].nombre}
                   </option>
                 ))}
               </select>
@@ -56,6 +64,14 @@ async function Contenido() {
               presentaciones y pruebas. Toma unos segundos.
             </p>
             <button className="rounded-md border border-tinta px-3 py-1.5 font-medium hover:bg-tinta hover:text-white">Crear tablero de ejemplo</button>
+          </form>
+          <form action={crearEjemplo} className="space-y-2 rounded-lg border border-borde bg-white p-4 text-sm">
+            <input type="hidden" name="perfil" value="medio" />
+            <p className="text-tinta-suave">
+              O un tablero de margen y audiencia con trece meses de un medio ficticio (portal, radio y TV por cable; 8 municipios y 30 anunciantes),
+              con costos por línea y audiencia.
+            </p>
+            <button className="rounded-md border border-tinta px-3 py-1.5 font-medium hover:bg-tinta hover:text-white">Crear medio de ejemplo</button>
           </form>
         </Seccion>
       </div>
@@ -72,7 +88,19 @@ async function Contenido() {
                 <Link href={`/tablero/${t.empresaId}`} className="font-medium hover:underline">
                   {t.nombre}
                 </Link>
-                {t.esEjemplo && <span className="text-xs text-tinta-suave">ejemplo</span>}
+                <span className="flex items-center gap-3 text-xs text-tinta-suave">
+                  {t.esEjemplo && <span>ejemplo</span>}
+                  <form action={cambiarPerfil.bind(null, t.empresaId)} className="flex items-center gap-1">
+                    <select name="perfil" defaultValue={t.perfil} aria-label={`Perfil de ${t.nombre}`} className="rounded-md border border-borde px-1.5 py-1">
+                      {PERFILES.map((p) => (
+                        <option key={p} value={p}>
+                          {CONFIG_PERFIL[p].nombre}
+                        </option>
+                      ))}
+                    </select>
+                    <button className="rounded-md border border-borde px-2 py-1 hover:border-tinta">Cambiar perfil</button>
+                  </form>
+                </span>
               </div>
               {miembros[i].length > 0 && (
                 <ul className="divide-y divide-borde text-sm">

@@ -17,6 +17,6 @@ export const cargarTablero = cache(async (empresaId: string) => {
   const ficha = await a.ficha(empresaId);
   if (!ficha) return null;
   const [datos, lb] = await Promise.all([a.datos(empresaId), a.lineaBase(empresaId)]);
-  return { ficha, datos, analisis: analizar(datos, ficha.supuestos, lb.lineaBase, lb.metas), lineaBase: lb.lineaBase, metas: lb.metas };
+  return { ficha, datos, analisis: analizar(datos, ficha.supuestos, lb.lineaBase, lb.metas, ficha.perfil), lineaBase: lb.lineaBase, metas: lb.metas };
 });
 export type TableroCargado = NonNullable<Awaited<ReturnType<typeof cargarTablero>>>;

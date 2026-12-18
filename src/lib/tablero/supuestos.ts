@@ -3,9 +3,52 @@
  * o egresos, el costo de servir y la caja parten de estos supuestos acordados y se afinan mes a mes.
  */
 import { z } from "zod";
+import { SOPORTES, TIPOS_CLIENTE } from "./tipos";
 
 const monto = z.number().min(0).max(1e13);
 const fraccion = z.number().min(0).max(1);
+const textoRegla = z.string().trim().min(1).max(120);
+const partes = z.array(z.object({ soporte: z.enum(SOPORTES), fraccion })).min(1).max(SOPORTES.length);
+
+/**
+ * Supuestos del perfil medio: cómo asignar soporte y tipo de cliente cuando el archivo de ventas no
+ * los trae, cómo repartir los contratos que cubren varios soportes y los costos compartidos.
+ */
+export const supuestosMedioSchema = z.object({
+  /** Si el producto o la glosa contiene el texto, la línea es de ese soporte. */
+  reglasSoporte: z.array(z.object({ texto: textoRegla, soporte: z.enum(SOPORTES) })).max(100),
+  /** Si el código, el RUT o el nombre del cliente contiene el texto, el cliente es de ese tipo. */
+  reglasTipoCliente: z.array(z.object({ texto: textoRegla, tipo: z.enum(TIPOS_CLIENTE) })).max(300),
+  /** Marcar como municipales los clientes con RUT 69.xxx.xxx (rango de las municipalidades). */
+  rut69Municipal: z.boolean(),
+  /** Contratos o productos que cubren varios soportes: la venta se reparte según las fracciones. */
+  repartos: z.array(z.object({ texto: textoRegla, partes })).max(50),
+  /** Costos compartidos: en proporción a los ingresos del mes de cada soporte, o en fracciones fijas. */
+  compartidos: z.object({ regla: z.enum(["ingresos", "fijo"]), fijo: z.array(z.object({ soporte: z.enum(SOPORTES), fraccion })).max(SOPORTES.length) }),
+});
+export type SupuestosMedio = z.infer<typeof supuestosMedioSchema>;
+
+export const SUPUESTOS_MEDIO_POR_DEFECTO: SupuestosMedio = {
+  reglasSoporte: [
+    { texto: "web", soporte: "portal" },
+    { texto: "portal", soporte: "portal" },
+    { texto: "digital", soporte: "portal" },
+    { texto: "banner", soporte: "portal" },
+    { texto: "radio", soporte: "radio" },
+    { texto: "frase", soporte: "radio" },
+    { texto: "cuña", soporte: "radio" },
+    { texto: "tv", soporte: "tv_cable" },
+    { texto: "televis", soporte: "tv_cable" },
+    { texto: "cable", soporte: "tv_cable" },
+  ],
+  reglasTipoCliente: [
+    { texto: "municipalidad", tipo: "municipal" },
+    { texto: "municipio", tipo: "municipal" },
+  ],
+  rut69Municipal: true,
+  repartos: [],
+  compartidos: { regla: "ingresos", fijo: [] },
+};
 
 export const supuestosSchema = z.object({
   margen: z.object({
@@ -54,6 +97,8 @@ export const supuestosSchema = z.object({
     /** Avisar cuando un documento de un cliente pase estos días de atraso. */
     diasAtraso: z.number().int().min(15).max(365),
   }),
+  /** Solo en el perfil medio. Los tableros de distribuidora no lo tienen. */
+  medio: supuestosMedioSchema.optional(),
 });
 export type Supuestos = z.infer<typeof supuestosSchema>;
 
@@ -81,7 +126,12 @@ export function normalizarSupuestos(valor: unknown): Supuestos {
     caja: { ...SUPUESTOS_POR_DEFECTO.caja, ...(v.caja ?? {}) },
     estresado: { ...SUPUESTOS_POR_DEFECTO.estresado, ...(v.estresado ?? {}) },
     alertas: { ...SUPUESTOS_POR_DEFECTO.alertas, ...(v.alertas ?? {}) },
+    // El bloque del medio solo se completa si existe: los supuestos de una distribuidora quedan iguales.
+    ...(v.medio ? { medio: { ...SUPUESTOS_MEDIO_POR_DEFECTO, ...v.medio } } : {}),
   };
   const r = supuestosSchema.safeParse(mezcla);
   return r.success ? r.data : SUPUESTOS_POR_DEFECTO;
 }
+
+/** Supuestos del medio, o los de por defecto si el tablero aún no los tiene. */
+export const medioDe = (s: Supuestos): SupuestosMedio => s.medio ?? SUPUESTOS_MEDIO_POR_DEFECTO;

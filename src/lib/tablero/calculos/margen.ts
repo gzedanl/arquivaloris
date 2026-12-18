@@ -12,18 +12,21 @@
  */
 import { finDeMes } from "../fechas";
 import type { Supuestos } from "../supuestos";
-import type { LineaVenta } from "../tipos";
+import { NOMBRE_SOPORTE, NOMBRE_TIPO_CLIENTE, type LineaVenta, type Soporte, type TipoCliente } from "../tipos";
 import type { ComportamientoPago } from "./cartera";
 
 export const IVA = 0.19;
 
-export const DIMENSIONES = ["cliente", "producto", "ruta", "vendedor"] as const;
+/** Cortes de la pestaña Margen. Cada perfil muestra los suyos (perfiles.ts). */
+export const DIMENSIONES = ["cliente", "producto", "ruta", "vendedor", "soporte", "tipoCliente"] as const;
 export type Dimension = (typeof DIMENSIONES)[number];
 export const NOMBRE_DIMENSION: Record<Dimension, string> = {
   cliente: "Cliente",
   producto: "Producto",
   ruta: "Ruta",
   vendedor: "Vendedor",
+  soporte: "Soporte",
+  tipoCliente: "Tipo de cliente",
 };
 
 export interface LineaCosteada extends LineaVenta {
@@ -103,6 +106,12 @@ const claveDe = (l: LineaVenta, d: Dimension): [string, string] => {
       return [l.ruta ?? "(sin ruta)", l.ruta ?? "(sin ruta)"];
     case "vendedor":
       return [l.vendedor ?? "(sin vendedor)", l.vendedor ?? "(sin vendedor)"];
+    case "soporte":
+      return l.soporte ? [l.soporte, NOMBRE_SOPORTE[l.soporte as Soporte] ?? l.soporte] : ["(sin soporte)", "(sin soporte)"];
+    case "tipoCliente":
+      return l.tipoCliente
+        ? [l.tipoCliente, NOMBRE_TIPO_CLIENTE[l.tipoCliente as TipoCliente] ?? l.tipoCliente]
+        : ["(sin tipo)", "(sin tipo)"];
   }
 };
 

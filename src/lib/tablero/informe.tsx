@@ -3,14 +3,18 @@ import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-p
 import { MARCA } from "@/lib/marca";
 import { LogotipoPdf } from "@/lib/informe/MarcaPdf";
 import type { Analisis } from "./calculos/analisis";
-import { avance, indicadoresMes, NOMBRE_INDICADOR, SENTIDO } from "./calculos/analisis";
+import { avance, cobrosMunicipales, indicadoresMes, NOMBRE_INDICADOR, SENTIDO } from "./calculos/analisis";
+import { deudores, fotoCartera } from "./calculos/cartera";
+import type { FilaLinea } from "./calculos/lineas";
 import { calcularAlertas } from "./calculos/alertas";
 import { TRAMOS } from "./calculos/cartera";
 import { margenPor, margenTotal } from "./calculos/margen";
 import { diaMes, fechaCorta, finDeMes, nombreMes } from "./fechas";
-import { dias, millones, pct, pesos } from "./formato";
+import { dias, formatoIndicador, millones, numero, pct, pesos } from "./formato";
+import { cifrasMes, ultimosMeses } from "./medio";
+import { configPerfil } from "./perfiles";
 import type { FichaTablero } from "./datos/tipos";
-import type { DatosTablero, Indicadores } from "./tipos";
+import type { DatosTablero } from "./tipos";
 
 const s = StyleSheet.create({
   pagina: { padding: 36, paddingBottom: 48, fontSize: 9, color: MARCA.tinta, fontFamily: "Helvetica", lineHeight: 1.35 },
@@ -26,9 +30,7 @@ const s = StyleSheet.create({
   pie: { position: "absolute", bottom: 20, left: 36, right: 36, fontSize: 7, color: MARCA.tintaSuave, flexDirection: "row", justifyContent: "space-between" },
 });
 
-const CLAVES: (keyof Indicadores)[] = ["diasCalle", "carteraVencida30", "montoRecuperado", "margenContribucion"];
-const fmt = (k: keyof Indicadores, v: number | null | undefined) =>
-  v === null || v === undefined ? "—" : k === "diasCalle" ? dias(v) : k === "montoRecuperado" ? millones(v) : pct(v);
+const fmt = formatoIndicador;
 
 function T({ cols, filas, anchos, alinear }: { cols: string[]; filas: (string | number)[][]; anchos: number[]; alinear?: ("l" | "r")[] }) {
   const estilo = (i: number) => ({ width: `${anchos[i]}%`, textAlign: (alinear?.[i] ?? (i === 0 ? "l" : "r")) === "r" ? ("right" as const) : ("left" as const), paddingHorizontal: 2 });
@@ -54,12 +56,12 @@ function T({ cols, filas, anchos, alinear }: { cols: string[]; filas: (string | 
   );
 }
 
-function Cabecera({ empresa, mes }: { empresa: string; mes: string }) {
+function Cabecera({ empresa, mes, producto = "Tablero de Margen y Caja" }: { empresa: string; mes: string; producto?: string }) {
   return (
     <View style={s.cabecera} fixed>
       <View>
         <LogotipoPdf alto={18} />
-        <Text style={[s.pequeno, { marginTop: 4 }]}>Programa Margen y Caja · Tablero de Margen y Caja</Text>
+        <Text style={[s.pequeno, { marginTop: 4 }]}>Programa Margen y Caja · {producto}</Text>
       </View>
       <View style={{ alignItems: "flex-end" }}>
         <Text style={{ fontFamily: "Helvetica-Bold" }}>{empresa}</Text>
@@ -73,7 +75,10 @@ export async function generarInformeTablero(p: { ficha: FichaTablero; datos: Dat
   const { ficha, datos, analisis: a, mes } = p;
   const hasta = finDeMes(mes) > a.corte ? a.corte : finDeMes(mes);
   const delMes = a.lineas.filter((l) => l.fecha >= `${mes}-01` && l.fecha <= hasta);
-  const ind = indicadoresMes(datos, a.lineas, mes, a.corte);
+  const ind = indicadoresMes(datos, a.lineas, mes, a.corte, a.medio);
+  const perfil = configPerfil(ficha.perfil);
+  const CLAVES = perfil.indicadores;
+  const medio = ficha.perfil === "medio";
   const lb = a.lineaBase;
   const total = margenTotal(delMes);
   const rutas = margenPor(delMes, "ruta");
@@ -86,10 +91,10 @@ export async function generarInformeTablero(p: { ficha: FichaTablero; datos: Dat
   const doc = (
     <Document title={`Informe ${nombreMes(mes)} · ${ficha.nombre}`} author="Arquivaloris">
       <Page size="A4" style={s.pagina}>
-        <Cabecera empresa={ficha.nombre} mes={mes} />
+        <Cabecera empresa={ficha.nombre} mes={mes} producto={perfil.producto} />
         <Text style={s.h1}>Informe mensual para el comité · {nombreMes(mes)}</Text>
         <Text style={s.pequeno}>
-          Datos al {fechaCorta(a.corte)}.{ficha.esEjemplo ? " Datos de ejemplo de una distribuidora ficticia." : ""}{" "}
+          Datos al {fechaCorta(a.corte)}.{ficha.esEjemplo ? ` D${perfil.ejemplo.slice(1)}.` : ""}{" "}
           {lb ? `Línea base: ${nombreMes(lb.periodo)}.` : "Sin línea base fijada."}
         </Text>
 
@@ -141,6 +146,7 @@ export async function generarInformeTablero(p: { ficha: FichaTablero; datos: Dat
         </View>
       </Page>
 
+      {medio ? <PaginaMedio ficha={ficha} datos={datos} a={a} mes={mes} /> : (
       <Page size="A4" style={s.pagina}>
         <Cabecera empresa={ficha.nombre} mes={mes} />
         <Text style={s.h2}>Margen de contribución de {nombreMes(mes)}: {pct(total.pctContribucion)} ({millones(total.margenContribucion)})</Text>
@@ -188,7 +194,89 @@ export async function generarInformeTablero(p: { ficha: FichaTablero; datos: Dat
           <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
         </View>
       </Page>
+      )}
     </Document>
   );
   return renderToBuffer(doc);
+}
+
+const filasLinea = (filas: FilaLinea[], total: FilaLinea) =>
+  [...filas, total].map((f) => [f.nombre, millones(f.ingresos), millones(f.costosDirectos), millones(f.costoFinanciero), pct(f.pctContribucion), millones(f.compartidos), pct(f.pctFinal)]);
+const COLS_LINEA = ["Ingresos", "Costos dir.", "Costo fin.", "Contrib. %", "Compartidos", "Final %"];
+
+/** Segunda página del perfil medio: margen por línea de negocio, audiencia y cartera de municipios. */
+function PaginaMedio({ ficha, datos, a, mes }: { ficha: FichaTablero; datos: DatosTablero; a: Analisis; mes: string }) {
+  const c = cifrasMes(a, datos, ficha.supuestos, mes);
+  const previo = cifrasMes(a, datos, ficha.supuestos, ultimosMeses(mes, 2)[0]);
+  const t = c.margen.total;
+  const municipales = a.medio ? cobrosMunicipales(datos, a.medio) : [];
+  const foto = municipales.length ? fotoCartera(municipales, a.corte, a.corte) : null;
+  const deudas = municipales.length ? deudores(municipales, a.corte, datos.compromisos) : [];
+  const conc = a.conciliacion.find((m) => m.mes === mes);
+  const v = (x: number | null, dec = 0) => (x === null ? "—" : dec ? x.toFixed(dec).replace(".", ",") : numero(x));
+  const r = (x: number | null) => (x === null ? "—" : pesos(x));
+  return (
+    <Page size="A4" style={s.pagina}>
+      <Cabecera empresa={ficha.nombre} mes={mes} producto={configPerfil("medio").producto} />
+      <Text style={s.h2}>
+        Ingresos y margen de {nombreMes(mes)}: {millones(t.ingresos)}, contribución directa {pct(t.pctContribucion)}, margen final {pct(t.pctFinal)}
+      </Text>
+      <Text style={s.pequeno}>
+        {c.margen.mesesSinCostos.length
+          ? "Sin costos cargados para el mes: la contribución queda sobrestimada."
+          : `Costos directos ${millones(t.costosDirectos)}, costo financiero del plazo ${millones(t.costoFinanciero)} y costos compartidos ${millones(c.margen.compartidos)}.`}
+      </Text>
+      <View style={{ marginTop: 6 }}>
+        <T cols={["Soporte", ...COLS_LINEA]} anchos={[25, 13, 13, 12, 12, 13, 12]} filas={filasLinea(c.margen.porSoporte, t)} />
+      </View>
+      <View style={{ marginTop: 8 }}>
+        <T cols={["Tipo de cliente", ...COLS_LINEA]} anchos={[25, 13, 13, 12, 12, 13, 12]} filas={filasLinea(c.margen.porTipo, t)} />
+      </View>
+
+      <Text style={s.h2}>Audiencia de {nombreMes(mes)}</Text>
+      <T
+        cols={["Soporte", "Métrica", nombreMes(previo.mes), nombreMes(mes), "Indicador cruzado", "Valor"]}
+        anchos={[16, 16, 15, 15, 24, 14]}
+        alinear={["l", "l", "r", "r", "l", "r"]}
+        filas={[
+          ["Portal web", "Visitas", v(previo.visitas), v(c.visitas), "Ingreso por mil visitas", r(c.cruces.ingresoPorMilVisitas)],
+          ["", "", "", "", "Costo por mil visitas", r(c.cruces.costoPorMilVisitas)],
+          ["Radio", "Oyentes", v(previo.oyentes), v(c.oyentes), "Ingreso por oyente", r(c.cruces.ingresoPorOyente)],
+          ["TV por cable", "Rating", v(previo.rating, 2), v(c.rating, 2), "Ingreso por punto de rating", r(c.cruces.ingresoPorPuntoRating)],
+        ]}
+      />
+
+      <Text style={s.h2}>
+        Cartera de municipios al {fechaCorta(a.corte)}: {foto ? `${millones(foto.saldo)}, ${dias(foto.diasCalle)} de calle` : "sin documentos"}
+      </Text>
+      {foto && (
+        <T
+          cols={TRAMOS.map((x) => x.nombre)}
+          anchos={TRAMOS.map(() => 20)}
+          alinear={TRAMOS.map(() => "r")}
+          filas={[TRAMOS.map((x) => millones(foto.tramos[x.id])), TRAMOS.map((x) => pct(foto.saldo ? foto.tramos[x.id] / foto.saldo : null))]}
+        />
+      )}
+      {deudas.length > 0 && (
+        <View style={{ marginTop: 8 }}>
+          <T
+            cols={["Municipio", "Saldo", "Vencido", "Atraso máx.", "Compromiso"]}
+            anchos={[38, 15, 15, 12, 20]}
+            filas={deudas.slice(0, 8).map((d) => [d.clienteNombre, pesos(d.saldo), pesos(d.vencido), d.atrasoMaximo > 0 ? `${d.atrasoMaximo} d` : "al día", d.compromiso ? `${pesos(d.compromiso.monto)} ${fechaCorta(d.compromiso.fecha)}` : ""])}
+          />
+        </View>
+      )}
+
+      <Text style={s.h2}>Evidencia: ventas conciliadas con el SII</Text>
+      <Text>
+        {conc
+          ? `${nombreMes(mes)}: ventas netas ${pesos(conc.ventasErp)} y SII ${pesos(conc.ventasSii)}; diferencia ${pct(conc.pctDiferencia, 2)}: ${conc.cuadra ? "cuadra" : "no cuadra, hay folios por revisar"}.`
+          : "Sin registro de ventas del SII para este mes."}
+      </Text>
+      <View style={s.pie} fixed>
+        <Text>Costos compartidos repartidos según Supuestos; la contribución directa no depende de ese reparto.</Text>
+        <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
+      </View>
+    </Page>
+  );
 }

@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { borrarCarga, confirmarCarga, enviarFilas, iniciarCarga } from "@/app/tablero/acciones";
 import { FILAS_POR_ENVIO } from "@/lib/tablero/importar/esquemas";
 import { aTexto, filaEncabezado, leerCsv, type Tabla } from "@/lib/tablero/importar/leer";
-import { CAMPOS, camposFaltantes, convertir, mapeoPorNombre, proponerMapeo, type Mapeo } from "@/lib/tablero/importar/mapeo";
-import { NOMBRE_CARGA, TIPOS_CARGA, type TipoCarga } from "@/lib/tablero/tipos";
+import { camposDe, camposFaltantes, convertir, mapeoPorNombre, proponerMapeo, type Mapeo } from "@/lib/tablero/importar/mapeo";
+import type { Perfil } from "@/lib/tablero/perfiles";
+import { NOMBRE_CARGA, NOMBRE_SOPORTE, SOPORTES, TIPOS_CARGA, type Soporte, type TipoCarga } from "@/lib/tablero/tipos";
 
 const AYUDA: Record<TipoCarga, string> = {
   ventas: "Detalle de ventas del ERP, una fila por producto facturado: fecha, documento, cliente, producto, venta neta y costo. Ruta y vendedor, si los tiene.",
@@ -15,7 +16,15 @@ const AYUDA: Record<TipoCarga, string> = {
   banco: "Cartola de cada cuenta corriente, en Excel o CSV tal como la entrega el banco. El saldo de la última fila es el saldo de hoy.",
   sii_ventas: "Registro de Ventas: en sii.cl, Servicios online → Factura electrónica → Registro de compras y ventas → Ventas → Descargar detalles.",
   sii_compras: "Registro de Compras: en el mismo Registro de compras y ventas del SII, pestaña Compras → Descargar detalles.",
+  costos:
+    "Costos de cada mes por soporte (portal, radio, TV), del estado de resultados por centro de costo o de una planilla: mes, soporte, concepto y monto neto. Sin soporte = costo compartido. Cada carga reemplaza los meses que trae.",
+  audiencia:
+    "Audiencia por fecha o mes, con una columna por métrica: la exportación de Google Analytics (sesiones, usuarios, vistas), la medición de radio (oyentes) o el rating de TV.",
 };
+
+/** Ayuda de las ventas en el perfil medio. */
+const AYUDA_VENTAS_MEDIO =
+  "Detalle de facturación, una fila por aviso o contrato facturado: fecha, documento, cliente (con RUT), producto o glosa y venta neta. Soporte y tipo de cliente, si los trae; si no, se asignan con las reglas de Supuestos.";
 
 /** Lee un archivo CSV (UTF-8 o Windows-1252) o Excel en una tabla de celdas. */
 async function leerArchivo(archivo: File): Promise<Tabla> {
@@ -30,9 +39,22 @@ async function leerArchivo(archivo: File): Promise<Tabla> {
   return leerCsv(texto);
 }
 
-export function Cargador({ empresaId, mapeos }: { empresaId: string; mapeos: Partial<Record<TipoCarga, Record<string, string>>> }) {
+export function Cargador({
+  empresaId,
+  mapeos,
+  perfil = "distribuidora",
+  tipos = TIPOS_CARGA.slice(0, 6) as TipoCarga[],
+}: {
+  empresaId: string;
+  mapeos: Partial<Record<TipoCarga, Record<string, string>>>;
+  perfil?: Perfil;
+  /** Tipos de carga del perfil. */
+  tipos?: TipoCarga[];
+}) {
   const router = useRouter();
   const [tipo, setTipo] = useState<TipoCarga>("ventas");
+  const [soporteFijo, setSoporteFijo] = useState<Soporte | null>(null);
+  const opciones = useMemo(() => ({ perfil, soporteFijo }), [perfil, soporteFijo]);
   const [archivo, setArchivo] = useState<string | null>(null);
   const [tabla, setTabla] = useState<Tabla | null>(null);
   const [mapeo, setMapeo] = useState<Mapeo>({});
@@ -42,11 +64,12 @@ export function Cargador({ empresaId, mapeos }: { empresaId: string; mapeos: Par
   const fila0 = tabla ? filaEncabezado(tabla) : 0;
   const encabezados = useMemo(() => (tabla ? (tabla[fila0] ?? []).map((c, i) => aTexto(c) || `Columna ${i + 1}`) : []), [tabla, fila0]);
   const datos = useMemo(() => (tabla ? tabla.slice(fila0 + 1) : []), [tabla, fila0]);
-  const conversion = useMemo(() => (tabla ? convertir(tipo, datos, mapeo, fila0 + 2) : null), [tabla, tipo, datos, mapeo, fila0]);
-  const faltan = tabla ? camposFaltantes(tipo, mapeo) : [];
+  const conversion = useMemo(() => (tabla ? convertir(tipo, datos, mapeo, fila0 + 2, opciones) : null), [tabla, tipo, datos, mapeo, fila0, opciones]);
+  const faltan = tabla ? camposFaltantes(tipo, mapeo, opciones) : [];
 
   function reiniciar(t: TipoCarga) {
     setTipo(t);
+    setSoporteFijo(null);
     setTabla(null);
     setArchivo(null);
     setEstado(null);
@@ -60,7 +83,7 @@ export function Cargador({ empresaId, mapeos }: { empresaId: string; mapeos: Par
       if (t.length < 2) throw new Error("El archivo no tiene filas de datos.");
       const i = filaEncabezado(t);
       const enc = (t[i] ?? []).map((c, k) => aTexto(c) || `Columna ${k + 1}`);
-      setMapeo(proponerMapeo(tipo, enc, mapeos[tipo]));
+      setMapeo(proponerMapeo(tipo, enc, mapeos[tipo], perfil));
       setTabla(t);
       setArchivo(f.name);
     } catch (e) {
@@ -96,7 +119,7 @@ export function Cargador({ empresaId, mapeos }: { empresaId: string; mapeos: Par
   return (
     <div className="space-y-4 rounded-lg border border-borde bg-white p-4 text-sm">
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Tipo de archivo">
-        {TIPOS_CARGA.map((t) => (
+        {tipos.map((t) => (
           <button
             key={t}
             role="radio"
@@ -109,8 +132,8 @@ export function Cargador({ empresaId, mapeos }: { empresaId: string; mapeos: Par
         ))}
       </div>
       <p className="text-tinta-suave">
-        {AYUDA[tipo]}{" "}
-        <a href={`/api/tablero/plantilla/${tipo}`} className="underline">
+        {perfil === "medio" && tipo === "ventas" ? AYUDA_VENTAS_MEDIO : AYUDA[tipo]}{" "}
+        <a href={`/api/tablero/plantilla/${tipo}${perfil === "medio" ? "?perfil=medio" : ""}`} className="underline">
           Descargar planilla de ejemplo
         </a>
       </p>
@@ -131,7 +154,7 @@ export function Cargador({ empresaId, mapeos }: { empresaId: string; mapeos: Par
             <strong>{archivo}</strong>: {datos.length} filas. Revisa qué columna corresponde a cada dato; la próxima vez se recordará.
           </p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {CAMPOS[tipo].map((c) => (
+            {camposDe(tipo, perfil).map((c) => (
               <label key={c.id} className="block">
                 <span className="text-xs text-tinta-suave">
                   {c.nombre}
@@ -152,6 +175,25 @@ export function Cargador({ empresaId, mapeos }: { empresaId: string; mapeos: Par
                 {c.ayuda && <span className="text-[11px] text-tinta-suave">{c.ayuda}</span>}
               </label>
             ))}
+            {tipo === "audiencia" && (mapeo.soporte === null || mapeo.soporte === undefined) && (
+              <label className="block">
+                <span className="text-xs text-tinta-suave">
+                  Soporte de todo el archivo<span className="text-alerta"> *</span>
+                </span>
+                <select
+                  value={soporteFijo ?? ""}
+                  onChange={(e) => setSoporteFijo((e.target.value || null) as Soporte | null)}
+                  className={`mt-0.5 w-full rounded-md border px-2 py-1.5 ${soporteFijo ? "border-borde" : "border-alerta"}`}
+                >
+                  <option value="">— elegir —</option>
+                  {SOPORTES.map((s) => (
+                    <option key={s} value={s}>
+                      {NOMBRE_SOPORTE[s]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
 
           {faltan.length > 0 ? (

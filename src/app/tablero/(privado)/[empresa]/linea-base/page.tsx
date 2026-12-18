@@ -4,8 +4,8 @@ import { Seccion, SinDatos, Tabla } from "@/components/tablero/Kpi";
 import { fijarLineaBase } from "@/app/tablero/acciones";
 import { avance, NOMBRE_INDICADOR, SENTIDO } from "@/lib/tablero/calculos/analisis";
 import { fechaCorta, nombreMes, nombreMesCorto } from "@/lib/tablero/fechas";
-import { dias, millones, pct } from "@/lib/tablero/formato";
-import type { Indicadores } from "@/lib/tablero/tipos";
+import { formatoIndicador } from "@/lib/tablero/formato";
+import { configPerfil } from "@/lib/tablero/perfiles";
 import { obtenerTablero } from "../comun";
 import { FormMetas } from "./FormMetas";
 
@@ -17,15 +17,14 @@ export default function LineaBase({ params }: PageProps<"/tablero/[empresa]/line
   );
 }
 
-const CLAVES: (keyof Indicadores)[] = ["diasCalle", "carteraVencida30", "montoRecuperado", "margenContribucion"];
-const formato = (k: keyof Indicadores, v: number | null | undefined) =>
-  v === null || v === undefined ? "—" : k === "diasCalle" ? dias(v) : k === "montoRecuperado" ? millones(v) : pct(v);
+const formato = formatoIndicador;
 
 async function Contenido({ params }: { params: Promise<{ empresa: string }> }) {
   const { ficha, analisis: a, lineaBase, metas, acceso } = await obtenerTablero(params);
   if (!a) return <SinDatos>Carga datos para fijar la línea base.</SinDatos>;
   const lb = lineaBase?.indicadores;
   const mesesProgramaDesde = lineaBase?.periodo;
+  const CLAVES = configPerfil(ficha.perfil).indicadores;
 
   return (
     <div className="space-y-8">
@@ -123,7 +122,7 @@ async function Contenido({ params }: { params: Promise<{ empresa: string }> }) {
             </select>
             <button className="rounded-md bg-tinta px-4 py-2 font-medium text-white">Fijar línea base</button>
           </form>
-          <FormMetas empresaId={ficha.empresaId} metas={metas} />
+          <FormMetas empresaId={ficha.empresaId} metas={metas} claves={CLAVES} />
         </div>
       )}
     </div>

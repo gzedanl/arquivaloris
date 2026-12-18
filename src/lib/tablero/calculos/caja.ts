@@ -73,8 +73,9 @@ export function baseProyeccion(datos: DatosTablero, s: Supuestos, corte: string)
     .filter((d) => d.libro === "compras" && d.fecha >= desde && d.fecha <= corte)
     .reduce((a, d) => a + (d.tipoDoc === 61 ? -1 : 1) * (d.neto + d.exento), 0);
   // Sin registro de compras, se usa el costo de lo vendido como aproximación de las compras.
-  const compras =
-    comprasSii > 0 ? comprasSii : datos.ventas.filter((l) => l.fecha >= desde && l.fecha <= corte).reduce((a, l) => a + l.costo, 0);
+  const costoVendido = datos.ventas.filter((l) => l.fecha >= desde && l.fecha <= corte).reduce((a, l) => a + l.costo, 0);
+  // Un medio no tiene costo de lo vendido: se usan sus costos cargados, sin remuneraciones (van en Supuestos).
+  const compras = comprasSii > 0 ? comprasSii : costoVendido > 0 ? costoVendido : costosNoRemuneraciones(datos, desde, corte, semanas);
   const banco = saldoBanco(datos.banco);
   return {
     saldoHoy: banco.saldo,
@@ -83,6 +84,21 @@ export function baseProyeccion(datos: DatosTablero, s: Supuestos, corte: string)
     compraSemanalNeta: compras / semanas,
     diasPagoGeneral: comportamientoPago(datos.cobros).get("*")!.diasPago,
   };
+}
+
+const ES_REMUNERACION = /sueld|remuner|honorar|leyes sociales|imposic|previsi|finiquit|personal/i;
+
+/** Costos mensuales cargados (sin remuneraciones) llevados a las semanas de historia. */
+function costosNoRemuneraciones(datos: DatosTablero, desde: string, corte: string, semanas: number): number {
+  const filas = (datos.costos ?? []).filter((c) => !ES_REMUNERACION.test(`${c.concepto} ${c.centro ?? ""}`));
+  const meses = new Map<string, number>();
+  for (const c of filas) {
+    const mes = c.fecha.slice(0, 7);
+    if (mes >= desde.slice(0, 7) && mes <= corte.slice(0, 7)) meses.set(mes, (meses.get(mes) ?? 0) + c.monto);
+  }
+  if (meses.size === 0) return 0;
+  const promedioMensual = [...meses.values()].reduce((a, b) => a + b, 0) / meses.size;
+  return ((promedioMensual * 12) / 52) * semanas;
 }
 
 export function proyectarCaja(

@@ -16,7 +16,9 @@ function separador(linea: string): string {
 /** Parser CSV con comillas dobles (RFC 4180). */
 export function leerCsv(texto: string): Tabla {
   const limpio = texto.replace(/^﻿/, "");
-  const sep = separador(limpio.split(/\r?\n/, 1)[0] ?? "");
+  // Las exportaciones de Google Analytics empiezan con líneas de comentario ("# ----"): no cuentan para el separador.
+  const primera = limpio.split(/\r?\n/).find((l) => l.trim() !== "" && !l.startsWith("#")) ?? "";
+  const sep = separador(primera);
   const filas: Tabla = [];
   let fila: Celda[] = [];
   let campo = "";
@@ -95,6 +97,8 @@ export function aFechaIso(v: Celda): string | null {
     return Number.isNaN(v.getTime()) ? null : `${v.getUTCFullYear()}-${pad(v.getUTCMonth() + 1)}-${pad(v.getUTCDate())}`;
   }
   if (typeof v === "number") {
+    // AAAAMMDD como número (Google Analytics exportado a Excel).
+    if (Number.isInteger(v) && v >= 19900101 && v <= 21001231) return aFechaIso(String(v));
     // Número de serie de Excel (días desde 1899-12-30).
     if (v < 20000 || v > 80000) return null;
     const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86_400_000);
@@ -102,6 +106,9 @@ export function aFechaIso(v: Celda): string | null {
   }
   if (typeof v !== "string") return null;
   const s = v.trim();
+  // AAAAMMDD (Google Analytics).
+  const g = s.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (g) return valida(Number(g[1]), Number(g[2]), Number(g[3]));
   let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
   if (m) return valida(Number(m[1]), Number(m[2]), Number(m[3]));
   m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
@@ -120,6 +127,30 @@ function valida(a: number, m: number, d: number): string | null {
   return `${a}-${pad(m)}-${pad(d)}`;
 }
 
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const MESES_EN = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** Mes "AAAA-MM" desde una fecha completa o un mes suelto: "2026-11", "11-2026", "nov-2026", "Noviembre 2026", "202611". */
+export function aMes(v: Celda): string | null {
+  const f = aFechaIso(v);
+  if (f) return f.slice(0, 7);
+  if (typeof v !== "string") return null;
+  const s = normalizarEncabezado(v);
+  const ok = (a: number, m: number) => (a >= 1990 && a <= 2100 && m >= 1 && m <= 12 ? `${a}-${String(m).padStart(2, "0")}` : null);
+  let x: RegExpMatchArray | null = s.match(/^(\d{4}) (\d{1,2})$/) ?? s.match(/^(\d{4})(\d{2})$/);
+  if (x) return ok(Number(x[1]), Number(x[2]));
+  x = s.match(/^(\d{1,2}) (\d{4})$/);
+  if (x) return ok(Number(x[2]), Number(x[1]));
+  const y = s.match(/^([a-z]+) (?:de )?(\d{2,4})$/);
+  if (y) {
+    const k3 = y[1].slice(0, 3);
+    const i = MESES.indexOf(k3) >= 0 ? MESES.indexOf(k3) : MESES_EN.indexOf(k3);
+    const a = Number(y[2]) < 100 ? 2000 + Number(y[2]) : Number(y[2]);
+    return i >= 0 ? ok(a, i + 1) : null;
+  }
+  return null;
+}
+
 export const aTexto = (v: Celda): string => {
   if (v === null || v === undefined) return "";
   if (v instanceof Date) return aFechaIso(v) ?? "";
@@ -135,11 +166,18 @@ export const normalizarEncabezado = (s: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-/** Busca la fila de encabezados: la primera con al menos 3 celdas de texto no numérico. */
+const esComentario = (f: Celda[]) => typeof f[0] === "string" && f[0].trimStart().startsWith("#");
+
+/**
+ * Busca la fila de encabezados: la primera con al menos 3 celdas de texto no numérico. Las líneas de
+ * comentario ("# …", como en Google Analytics) se saltan; si ninguna calza, la primera que no es comentario.
+ */
 export function filaEncabezado(tabla: Tabla): number {
   for (let i = 0; i < Math.min(tabla.length, 15); i++) {
+    if (esComentario(tabla[i])) continue;
     const textos = tabla[i].filter((c) => typeof c === "string" && c.trim() !== "" && aNumero(c) === null);
     if (textos.length >= 3) return i;
   }
-  return 0;
+  const primera = tabla.findIndex((f) => !esComentario(f));
+  return primera < 0 ? 0 : primera;
 }

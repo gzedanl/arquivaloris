@@ -11,7 +11,7 @@ import { generarEjemplo } from "@/lib/tablero/ejemplo";
 import { SUPUESTOS_POR_DEFECTO, normalizarSupuestos } from "@/lib/tablero/supuestos";
 import type { DatosTablero, DocumentoCobro, LineaVenta } from "@/lib/tablero/tipos";
 
-const vacio = (): DatosTablero => ({ ventas: [], cobros: [], pagos: [], banco: [], sii: [], compromisos: [] });
+const vacio = (): DatosTablero => ({ ventas: [], cobros: [], pagos: [], banco: [], sii: [], compromisos: [], costos: [], audiencia: [] });
 const linea = (p: Partial<LineaVenta>): LineaVenta => ({
   fecha: "2026-11-10", documento: "1", clienteCodigo: "C1", clienteNombre: "Uno", producto: "P", ruta: "R1",
   vendedor: "V", cantidad: 1, ventaNeta: 100_000, costo: 70_000, descuento: 0, ...p,

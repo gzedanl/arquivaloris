@@ -3,9 +3,12 @@ import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
 import { BarrasHorizontales } from "@/components/tablero/BarrasHorizontales";
 import { Kpi, Seccion, SinDatos, Tabla } from "@/components/tablero/Kpi";
-import { DIMENSIONES, margenPor, margenTotal, NOMBRE_DIMENSION, type Dimension, type FilaMargen } from "@/lib/tablero/calculos/margen";
+import { margenPor, margenTotal, NOMBRE_DIMENSION, type Dimension, type FilaMargen } from "@/lib/tablero/calculos/margen";
 import { millones, numero, pct, pesos } from "@/lib/tablero/formato";
+import { Filtro } from "@/components/tablero/Filtro";
+import { configPerfil } from "@/lib/tablero/perfiles";
 import { obtenerTablero, periodo, PERIODOS } from "../comun";
+import { MargenMedio } from "./MargenMedio";
 
 const ORDENES = {
   venta: { nombre: "Venta neta", f: (a: FilaMargen, b: FilaMargen) => b.ventaNeta - a.ventaNeta },
@@ -23,9 +26,11 @@ export default function Margen(props: PageProps<"/tablero/[empresa]/margen">) {
 }
 
 async function Contenido({ params, searchParams }: PageProps<"/tablero/[empresa]/margen">) {
-  const [{ ficha, analisis: a }, sp] = await Promise.all([obtenerTablero(params), searchParams]);
+  const [{ ficha, datos, analisis: a }, sp] = await Promise.all([obtenerTablero(params), searchParams]);
   if (!a || a.lineas.length === 0) return <SinDatos>Sube las ventas del ERP en Datos para ver el margen.</SinDatos>;
-  const por = (DIMENSIONES as readonly string[]).includes(String(sp.por)) ? (sp.por as Dimension) : "cliente";
+  if (ficha.perfil === "medio") return <MargenMedio ficha={ficha} datos={datos} a={a} sp={sp} />;
+  const dimensiones = configPerfil(ficha.perfil).dimensiones;
+  const por = (dimensiones as readonly string[]).includes(String(sp.por)) ? (sp.por as Dimension) : "cliente";
   const per = periodo(String(sp.periodo ?? ""), a.corte);
   const orden = (String(sp.orden ?? "") in ORDENES ? sp.orden : "venta") as keyof typeof ORDENES;
   const lineas = a.lineas.filter((l) => l.fecha >= per.desde && l.fecha <= per.hasta);
@@ -42,7 +47,7 @@ async function Contenido({ params, searchParams }: PageProps<"/tablero/[empresa]
     <div className="space-y-8">
       {/* Filtros en una sola fila */}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-        <Filtro titulo="Ver por" opciones={DIMENSIONES.map((d) => ({ id: d, nombre: NOMBRE_DIMENSION[d], href: url({ por: d }) }))} actual={por} />
+        <Filtro titulo="Ver por" opciones={dimensiones.map((d) => ({ id: d, nombre: NOMBRE_DIMENSION[d], href: url({ por: d }) }))} actual={por} />
         <Filtro titulo="Período" opciones={PERIODOS.map((p) => ({ id: p.id, nombre: p.nombre, href: url({ periodo: p.id }) }))} actual={per.id} />
       </div>
 
@@ -138,23 +143,6 @@ async function Contenido({ params, searchParams }: PageProps<"/tablero/[empresa]
           <Link href={`/tablero/${ficha.empresaId}/supuestos`} className="underline">Cambiar supuestos</Link>
         </p>
       </Seccion>
-    </div>
-  );
-}
-
-function Filtro({ titulo, opciones, actual }: { titulo: string; opciones: { id: string; nombre: string; href: string }[]; actual: string }) {
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 text-tinta-suave">{titulo}</span>
-      {opciones.map((o) => (
-        <Link
-          key={o.id}
-          href={o.href}
-          className={`rounded-full border px-3 py-1 ${o.id === actual ? "border-tinta bg-tinta text-white" : "border-borde bg-white hover:border-tinta"}`}
-        >
-          {o.nombre}
-        </Link>
-      ))}
     </div>
   );
 }

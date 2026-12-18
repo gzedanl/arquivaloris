@@ -1,6 +1,6 @@
 /** Validación en el servidor de las filas que llegan del navegador. */
 import { z } from "zod";
-import type { TipoCarga } from "../tipos";
+import { METRICAS, SOPORTES, type TipoCarga } from "../tipos";
 
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const texto = (max = 200) => z.string().max(max);
@@ -11,6 +11,7 @@ export const ESQUEMAS = {
     fecha, documento: texto(60).min(1), clienteCodigo: texto(80).min(1), clienteNombre: texto(200).min(1),
     producto: texto(200).min(1), ruta: texto(80).nullable(), vendedor: texto(120).nullable(),
     cantidad: z.number().min(-1e9).max(1e9), ventaNeta: entero, costo: entero, descuento: entero,
+    soporte: texto(80).nullable().optional(), tipoCliente: texto(80).nullable().optional(),
   }),
   cobros: z.object({
     documento: texto(60).min(1), clienteCodigo: texto(80).min(1), clienteNombre: texto(200).min(1),
@@ -22,6 +23,8 @@ export const ESQUEMAS = {
     libro: z.enum(["ventas", "compras"]), tipoDoc: z.number().int().min(0).max(999), folio: texto(40).min(1), rut: texto(20),
     razonSocial: texto(200), fecha, exento: entero, neto: entero, iva: entero, total: entero,
   }),
+  costos: z.object({ fecha: z.string().regex(/^\d{4}-\d{2}-01$/), soporte: texto(80).nullable(), concepto: texto(200), monto: entero, centro: texto(80).nullable() }),
+  audiencia: z.object({ fecha, soporte: z.enum(SOPORTES), metrica: z.enum(METRICAS), valor: z.number().min(0).max(1e13), fuente: texto(120).nullable() }),
 } as const;
 
 export const esquemaDe = (tipo: TipoCarga) => (tipo === "sii_ventas" || tipo === "sii_compras" ? ESQUEMAS.sii : ESQUEMAS[tipo]);
