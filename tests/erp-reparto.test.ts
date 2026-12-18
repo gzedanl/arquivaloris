@@ -8,12 +8,12 @@ import {
   retenidoPorPropiedad,
   totalizar,
   type Asignacion,
+  type ConfigReparto,
   type CobroReparto,
 } from "@/lib/erp/reparto";
 
 // Montos y participantes ficticios.
-const CFG = { modelo: [10, 15, 5, 70], liberada: "reinversion", exitoConVenta: true } as const;
-const cfg = { ...CFG, modelo: [...CFG.modelo] };
+const cfg: Pick<ConfigReparto, "modelo" | "liberada" | "exitoConVenta"> = { modelo: [10, 15, 5, 70], liberada: "reinversion", exitoConVenta: true };
 let n = 0;
 const cobro = (p: Partial<CobroReparto>): CobroReparto => ({
   id: `c${++n}`,
