@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { clienteServicio, clienteUsuario } from "@/lib/supabase/clientes";
+import { normalizarConfigCalculadora } from "../calculadora";
 import { normalizarConfigCotizador, type EstadoPropuesta, type ItemPropuesta, type Modalidad } from "../propuestas";
 import type { AlmacenPropuestaPublica, AlmacenPropuestas, DatosPropuesta, Propuesta } from "../tipos";
 
@@ -86,18 +87,32 @@ async function leer(sb: SupabaseClient, id: string) {
   return data ? aPropuesta(data as R) : null;
 }
 
+/** erp_config.config: parámetros del cotizador y, bajo `calculadora`, la calculadora de precios por producto. */
+async function leerConfig(): Promise<R> {
+  const sb = await clienteUsuario();
+  const { data } = await sb.from("erp_config").select("config").eq("id", 1).maybeSingle();
+  const c = data?.config;
+  return c && typeof c === "object" ? (c as R) : {};
+}
+
+async function escribirConfig(config: R, autorId: string, contexto: string) {
+  const sb = await clienteUsuario();
+  tocada(contexto, await sb.from("erp_config").update({ config, updated_by: autorId, updated_at: new Date().toISOString() }).eq("id", 1).select("id"));
+}
+
 export const almacenPropuestasSupabase: AlmacenPropuestas = {
   async config() {
-    const sb = await clienteUsuario();
-    const { data } = await sb.from("erp_config").select("config").eq("id", 1).maybeSingle();
-    return normalizarConfigCotizador(data?.config);
+    return normalizarConfigCotizador(await leerConfig());
   },
   async guardarConfig(config, autorId) {
-    const sb = await clienteUsuario();
-    tocada(
-      "guardar parámetros",
-      await sb.from("erp_config").update({ config, updated_by: autorId, updated_at: new Date().toISOString() }).eq("id", 1).select("id"),
-    );
+    // Conserva la calculadora, que vive en el mismo JSON.
+    await escribirConfig({ ...config, calculadora: (await leerConfig()).calculadora }, autorId, "guardar parámetros");
+  },
+  async calculadora() {
+    return normalizarConfigCalculadora((await leerConfig()).calculadora);
+  },
+  async guardarCalculadora(calculadora, autorId) {
+    await escribirConfig({ ...(await leerConfig()), calculadora }, autorId, "guardar la calculadora");
   },
   async listar({ empresaId }) {
     const sb = await clienteUsuario();

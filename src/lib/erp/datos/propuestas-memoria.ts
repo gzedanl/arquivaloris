@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { demoDb } from "@/lib/datos/memoria";
+import { CONFIG_CALCULADORA_DEFECTO, type ConfigCalculadora } from "../calculadora";
 import { CONFIG_COTIZADOR_DEFECTO, type ConfigCotizador } from "../propuestas";
 import { hoyChile } from "../pipeline";
 import type { AlmacenPropuestaPublica, AlmacenPropuestas, Propuesta } from "../tipos";
@@ -8,8 +9,20 @@ import type { AlmacenPropuestaPublica, AlmacenPropuestas, Propuesta } from "../t
 /** Modo demostración: propuestas en memoria, sobre las empresas del panel. */
 type PropuestaDemo = Omit<Propuesta, "empresa" | "contacto"> & { tokenHash: string | null };
 
-const g = globalThis as unknown as { __arqPropuestas?: { config: ConfigCotizador; lista: PropuestaDemo[]; numero: number } };
+/** Productos ficticios para el modo demostración (las tarifas reales se cargan en /erp/calculadora). */
+const CALCULADORA_DEMO: ConfigCalculadora = {
+  ...CONFIG_CALCULADORA_DEFECTO,
+  productos: [
+    { id: "ejemplo-a", nombre: "Producto de ejemplo A", descripcion: "Datos ficticios", tarifaUfHora: 1, horas: 100, otrosUf: 0, mensualUf: 2, margenPct: 50 },
+    { id: "ejemplo-b", nombre: "Producto de ejemplo B", descripcion: "Datos ficticios", tarifaUfHora: 1, horas: 40, otrosUf: 5, mensualUf: 0, margenPct: 40 },
+  ],
+};
+
+const g = globalThis as unknown as {
+  __arqPropuestas?: { config: ConfigCotizador; calculadora?: ConfigCalculadora; lista: PropuestaDemo[]; numero: number };
+};
 const est = (g.__arqPropuestas ??= { config: CONFIG_COTIZADOR_DEFECTO, lista: [], numero: 0 });
+est.calculadora ??= CALCULADORA_DEMO;
 
 function completar(p: PropuestaDemo): Propuesta {
   const db = demoDb();
@@ -43,6 +56,12 @@ export const almacenPropuestasMemoria: AlmacenPropuestas = {
   },
   async guardarConfig(c) {
     est.config = c;
+  },
+  async calculadora() {
+    return est.calculadora ?? CALCULADORA_DEMO;
+  },
+  async guardarCalculadora(c) {
+    est.calculadora = c;
   },
   async listar({ empresaId }) {
     return est.lista

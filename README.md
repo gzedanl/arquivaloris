@@ -194,7 +194,7 @@ con el mismo ingreso del equipo que el panel, y trabaja sobre la misma ficha de 
 | 3. Encargos y cobranza | Encargo desde la propuesta aceptada con sus cobros agendados, hitos, horas por consultor, cobranza con folio del SII y fee de éxito desde la ronda de la Sala | Construida |
 
 Rutas: `/erp` (pipeline; `?ver=mias` solo las propias), `/erp/empresas/nueva`, `/erp/empresas/:id` (ficha), `/erp/tareas`, `/erp/agenda`,
-`/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/herramientas`, `/erp/ajustes` (parámetros del cotizador) y,
+`/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/calculadora`, `/erp/herramientas`, `/erp/ajustes` (parámetros del cotizador) y,
 para el cliente, `/propuesta/:id?t=…`.
 
 | Qué | Archivo |
@@ -221,6 +221,19 @@ para el cliente, `/propuesta/:id?t=…`.
   facturado no cambia de monto (se anula y se crea otro). El fee de éxito se calcula sobre lo cerrado (etapa "cierre") en la
   ronda de la sala vinculada, en la moneda de la sala, descontando lo ya agendado.
 - Pruebas: `tests/erp-pipeline.test.ts`, `tests/erp-propuestas.test.ts`, `tests/erp-cobranza.test.ts` y `tests/erp-rls.test.ts`.
+
+### Calculadora de precios
+
+`/erp/calculadora` dice cuánto cobra AXIS por desarrollar cada producto (UF por hora + IVA, horas estimadas, otros cobros
+únicos y cobro mensual) y a cuánto venderlo para tener el margen buscado: precio = costo / (1 − margen).
+
+- Se puede sumar trabajo propio (horas por el costo por hora de `/erp/ajustes`), probar un precio y ver qué margen deja, y
+  comparar escenarios de 30 a 70%.
+- Por defecto el IVA de AXIS es crédito fiscal (el costo es el neto); en Ajustes se puede marcar que no se recupera.
+- **Las tarifas viven en la base, no en el repo** (este repositorio es público): se guardan en `erp_config.config.calculadora`,
+  junto a los parámetros del cotizador, así que no hace falta migración. Las ven todos los del equipo y solo un administrador
+  las cambia. En modo demostración aparecen dos productos ficticios.
+- Cálculos: `src/lib/erp/calculadora.ts`. Pruebas: `tests/erp-calculadora.test.ts`.
 
 ### Herramientas HTML
 
