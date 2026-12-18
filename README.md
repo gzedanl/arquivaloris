@@ -229,6 +229,9 @@ para el cliente, `/propuesta/:id?t=…`.
 
 - Se puede sumar trabajo propio (horas por el costo por hora de `/erp/ajustes`), probar un precio y ver qué margen deja, y
   comparar escenarios de 30 a 70%.
+- **Como SaaS:** reparte el desarrollo entre los clientes esperados; una parte se cobra en la activación y el resto se
+  recupera en la mensualidad durante el plazo, sumada al cobro mensual de AXIS, todo con el margen buscado. Muestra también
+  la mensualidad una vez recuperado el desarrollo y lo que queda con todos los clientes.
 - Por defecto el IVA de AXIS es crédito fiscal (el costo es el neto); en Ajustes se puede marcar que no se recupera.
 - **Las tarifas viven en la base, no en el repo** (este repositorio es público): se guardan en `erp_config.config.calculadora`,
   junto a los parámetros del cotizador, así que no hace falta migración. Las ven todos los del equipo y solo un administrador
