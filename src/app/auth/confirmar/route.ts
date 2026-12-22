@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
 
   // Destino después de entrar: solo rutas internas conocidas (evita redirecciones abiertas)
   const siguiente = url.searchParams.get("next") ?? "";
-  const destino = /^\/(panel|erp|sala)(\/[A-Za-z0-9/_-]*)?$/.test(siguiente) ? siguiente : "/panel";
-  const ingreso = destino.startsWith("/sala") ? "/sala/ingresar" : "/panel/ingresar";
+  const destino = /^\/(panel|erp|sala|cliente)(\/[A-Za-z0-9/_-]*)?$/.test(siguiente) ? siguiente : "/panel";
+  const ingreso = destino.startsWith("/sala") ? "/sala/ingresar" : destino.startsWith("/cliente") ? "/cliente/ingresar" : "/panel/ingresar";
   return NextResponse.redirect(new URL(error ? `${ingreso}?error=enlace` : destino, url.origin));
 }

@@ -6,7 +6,7 @@ import { calcularSemaforo, formatoMonto, resumirRonda } from "@/lib/sala/calculo
 import { listarChecklist, listarInversionistas } from "@/lib/sala/datos";
 import { VERSION_NDA } from "@/lib/sala/nda";
 import { INSTRUMENTOS, PILARES_SALA, TIPOS_SALA } from "@/lib/sala/plantilla";
-import { clienteServicio } from "@/lib/supabase/clientes";
+import { almacenServicios } from "@/lib/servicios";
 import { cambiarEstadoSala, eliminarSala, exigirNdaVigente, guardarSala, invitarMiembro, quitarMiembro } from "../acciones";
 import { BotonAccion, FormAccion, claseCampo, claseEtiqueta } from "../_componentes/Formularios";
 import { EliminarSala } from "../_componentes/EliminarSala";
@@ -213,16 +213,11 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]">["para
 
 const NOMBRE_ROL: Record<string, string> = { dueno: "Dueño", editor: "Editor", lector: "Lector" };
 
-/** Solo para el equipo (la página ya lo verificó): personas del cliente con acceso a la empresa. */
+/** Solo para el equipo (la página ya lo verificó): personas del cliente con acceso a la Sala. */
 async function Personas({ salaId, empresaId }: { salaId: string; empresaId: string }) {
   await contextoInterno(salaId, (r) => r === "equipo");
-  const svc = clienteServicio();
-  const { data: miembros } = await svc.from("miembros_empresa").select("user_id, rol").eq("empresa_id", empresaId);
-  const personas = await Promise.all(
-    (miembros ?? []).map(async (m) => {
-      const { data } = await svc.auth.admin.getUserById(m.user_id);
-      return { userId: m.user_id as string, rol: m.rol as string, correo: data.user?.email ?? "—" };
-    }),
+  const personas = (await almacenServicios().personas(empresaId)).flatMap((p) =>
+    p.accesos.sala ? [{ userId: p.userId, correo: p.correo, rol: p.accesos.sala }] : [],
   );
   return (
     <section className="rounded-lg border border-borde bg-white p-5">
@@ -237,7 +232,7 @@ async function Personas({ salaId, empresaId }: { salaId: string; empresaId: stri
               <span>
                 {p.correo} <span className="text-tinta-suave">· {NOMBRE_ROL[p.rol] ?? p.rol}</span>
               </span>
-              <BotonAccion accion={quitarMiembro.bind(null, salaId, p.userId)} variante="peligro" confirmar="¿Quitar el acceso a la empresa?">
+              <BotonAccion accion={quitarMiembro.bind(null, salaId, p.userId)} variante="peligro" confirmar="¿Quitar el acceso a la Sala?">
                 Quitar
               </BotonAccion>
             </li>

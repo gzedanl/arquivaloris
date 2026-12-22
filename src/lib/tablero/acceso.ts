@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { z } from "zod";
 import { modoDemo } from "@/lib/entorno";
+import { almacenServicios } from "@/lib/servicios";
 import { clienteUsuario } from "@/lib/supabase/clientes";
 
 export interface UsuarioTablero {
@@ -41,10 +42,8 @@ export const exigirAccesoTablero = cache(async (empresaId: string): Promise<Acce
   const usuario = await exigirUsuarioTablero();
   if (!z.uuid().safeParse(empresaId).success) notFound();
   if (usuario.esEquipo) return { usuario, puedeEditar: true, rol: "equipo" };
-  const sb = await clienteUsuario();
-  const { data } = await sb.from("miembros_empresa").select("rol").eq("empresa_id", empresaId).eq("user_id", usuario.id).maybeSingle();
-  if (!data) notFound();
-  const rol = data.rol as AccesoTablero["rol"];
+  const rol = await almacenServicios().rol(empresaId, "tablero");
+  if (!rol) notFound();
   return { usuario, puedeEditar: rol === "dueno" || rol === "editor", rol };
 });
 

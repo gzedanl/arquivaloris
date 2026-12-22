@@ -9,6 +9,7 @@ const SECCIONES = [
   { href: "/erp/tareas", texto: "Tareas" },
   { href: "/erp/agenda", texto: "Agenda" },
   { href: "/erp/propuestas", texto: "Propuestas" },
+  { href: "/erp/servicios", texto: "Servicios" },
   { href: "/erp/encargos", texto: "Encargos" },
   { href: "/erp/cobranza", texto: "Cobranza" },
   { href: "/erp/liquidaciones", texto: "Liquidaciones" },

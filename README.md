@@ -67,7 +67,7 @@ En modo demostración aparece ya cargada la "Distribuidora Ejemplo SpA" (datos f
   el servidor valida y guarda por partes; `tmc_confirmar_carga` reemplaza el mismo tipo y período en una transacción.
 - **SII sin claves:** el cliente descarga el registro desde sii.cl y lo sube. No se guarda ninguna credencial
   (decidido el 14-12-2026; la conexión automática queda para cuando se defina la custodia).
-- **Accesos:** el equipo ve todo; un cliente ve solo su empresa. Dueño y editor cargan datos, cambian supuestos y
+- **Accesos:** el equipo ve todo; un cliente ve solo su empresa, si tiene acceso al servicio Tablero (ver [Servicios](#servicios-de-los-clientes)). Dueño y editor cargan datos, cambian supuestos y
   registran compromisos; lector solo mira. La línea base y las metas las fija solo el equipo.
 - **Alertas:** Vercel Cron llama `/api/tablero/alertas` los lunes 8:00 (Chile) con `CRON_SECRET`; avisa una sola vez
   cada cliente que pasa el umbral de atraso y cada semana con caja negativa.
@@ -181,6 +181,31 @@ npx supabase db reset         # aplica las migraciones
 # copiar API URL, Publishable key y Secret key en .env.local
 npm run dev
 ```
+
+## Servicios de los clientes
+
+Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servicios` (tabla de clientes y servicios), el cuadro
+**Servicios** de cada ficha (`/erp/empresas/:id`), `/erp/servicios/mapa` (cuestionario del Mapa de dependencias) y, para el
+cliente, `/cliente` (portada con sus servicios), `/cliente/ingresar` y `/cliente/mapa/:empresa`.
+
+| Qué | Archivo |
+| --- | --- |
+| Catálogo de servicios | `src/lib/servicios/catalogo.ts` y la tabla `srv_catalogo` (una prueba exige que coincidan) |
+| Clasificación del mapa | `src/lib/mapa/motor.ts` (solo la mecánica) |
+| Preguntas, reglas y textos del mapa | En la base, se publican en `/erp/servicios/mapa`. No van en el repositorio, que es público |
+| Tablas y políticas de acceso | `supabase/migrations/20261223000000_servicios_clientes.sql` |
+
+- **Acceso por servicio.** Quien entra al Tablero ya no ve la Sala por eso: cada persona tiene un rol por servicio
+  (`srv_accesos`). Pausar o terminar un servicio corta el acceso de los clientes y conserva los datos; el equipo sigue viendo todo.
+  La migración copia los accesos que ya existían, así nadie pierde el suyo.
+- **Solicitudes.** Si el cliente pide un servicio desde su portada, queda en su ficha y crea una tarea para hoy a nombre del
+  responsable. Activar el servicio la da por atendida.
+- **Cuotas.** La cuota mensual es informativa y solo la ve el equipo: no crea cobros en Cobranza.
+- **Versiones del cuestionario.** Cada archivo publicado es una versión nueva y cada mapa conserva la suya. El formato es el de
+  `src/lib/mapa/ejemplo.ts`, que es ficticio.
+- **Al publicar:** ejecutar la migración antes de desplegar el código (el Tablero y la Sala usan sus funciones), y después subir el
+  cuestionario en `/erp/servicios/mapa`. En el ingreso de Supabase, `<sitio>/auth/confirmar**` debe estar en Redirect URLs.
+- Pruebas: `tests/servicios-rls.test.ts` y `tests/mapa-motor.test.ts`.
 
 ## ERP de la consultora
 

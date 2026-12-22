@@ -30,6 +30,7 @@ import {
   type TipoSala,
   type TipoFijo,
 } from "@/lib/sala/plantilla";
+import { almacenServicios } from "@/lib/servicios";
 import { clienteServicio, clienteUsuario } from "@/lib/supabase/clientes";
 
 /**
@@ -421,16 +422,11 @@ export async function invitarMiembro(
         `Arquivaloris te dio acceso a la sala "${ctx.sala.nombre}" de ${ctx.sala.empresa}, donde se ordena la evidencia para la ronda de capital.`,
       ],
     });
-    // miembros_empresa no se escribe con la sesión del usuario: se hace aquí, tras verificar que es del equipo
-    ok(
-      await clienteServicio().from("miembros_empresa").upsert(
-        {
-          empresa_id: ctx.sala.empresaId,
-          user_id: inv.userId,
-          rol: d.data.rol,
-        },
-        { onConflict: "empresa_id,user_id" },
-      ),
+    await almacenServicios().cambiarAcceso(
+      ctx.sala.empresaId,
+      inv.userId,
+      "sala",
+      d.data.rol,
     );
     mensaje = inv.mensaje;
   } catch (e) {
@@ -446,12 +442,12 @@ export async function quitarMiembro(
 ): Promise<Estado> {
   try {
     const ctx = await equipo(salaId);
-    ok(
-      await clienteServicio()
-        .from("miembros_empresa")
-        .delete()
-        .eq("empresa_id", ctx.sala.empresaId)
-        .eq("user_id", uuid.parse(userId)),
+    // Solo la Sala: si la persona también entra al Tablero u otro servicio, lo conserva.
+    await almacenServicios().cambiarAcceso(
+      ctx.sala.empresaId,
+      uuid.parse(userId),
+      "sala",
+      null,
     );
   } catch (e) {
     return falla(e);
