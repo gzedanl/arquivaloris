@@ -7,8 +7,12 @@ const HOST_DIAGNOSTICO = "diagnostico-arquivaloris.vercel.app";
  * NEXT_PUBLIC_URL_SITIO y con la Site URL de Supabase. arquivaloris.com ya redirige a www en Vercel.
  */
 const HOST_SITIO = "www.arquivaloris.com";
-/** Dominios anteriores: sus áreas privadas redirigen al dominio del sitio. */
-const HOSTS_ANTERIORES = [HOST_DIAGNOSTICO, "arquivaloris.vercel.app"];
+/**
+ * Dominios anteriores: sus áreas privadas redirigen al dominio del sitio.
+ * TEMPORAL: HOST_DIAGNOSTICO queda fuera para que las sesiones ya abiertas ahí sigan sirviendo mientras se
+ * configura el correo de ingreso (SMTP propio en Supabase). Después, volver a agregarlo a esta lista.
+ */
+const HOSTS_ANTERIORES = ["arquivaloris.vercel.app"];
 
 const nextConfig: NextConfig = {
   /* config options here */
