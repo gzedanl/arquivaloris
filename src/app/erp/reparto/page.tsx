@@ -43,6 +43,13 @@ export default function PaginaReparto() {
           Cuánto le toca a cada socio, a la empresa y a terceros de lo que entra por cada encargo. Toma los cobros de Cobranza,
           descuenta los costos externos y aplica el modelo de la mesa comercial según quién trajo la venta y quién ejecuta.
         </p>
+        <p className="mt-2 max-w-3xl text-sm">
+          Esta pantalla es una proyección. Lo que se le debe a cada persona por los pagos recibidos está en{" "}
+          <Link href="/erp/liquidaciones" className="underline">
+            Liquidaciones
+          </Link>
+          , que usa el reparto de cada ítem de cobro y puede dar otro resultado.
+        </p>
       </div>
       <Suspense fallback={<Cargando />}>
         <Contenido />

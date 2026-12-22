@@ -320,3 +320,89 @@ describe("ERP: equipo", () => {
     await como(CON, `update equipo set rol = 'admin' where user_id = '${ADM}'`);
   });
 });
+
+describe("ERP: liquidaciones", () => {
+  const ADM = "00000000-0000-0000-0000-0000000000a3";
+  const CON = "00000000-0000-0000-0000-0000000000a4";
+  let E: string;
+  let CUOTAS: string;
+  let EXITO: string;
+  const reparto = (neto: number) =>
+    JSON.stringify([
+      { rol: "consultor", participante_id: "a", beneficiario: "Ana", pct: 70, monto: Math.round(neto * 0.7) },
+      { rol: "empresa", participante_id: null, beneficiario: null, pct: 30, monto: neto - Math.round(neto * 0.7) },
+    ]);
+  const pagar = (uid: string, item: string, monto: number, uf: number | null, neto: number, descuento = 0, cobro: string | null = null, r = reparto(neto)) =>
+    como<{ id: string }>(uid, `select erp_registrar_pago('${item}', ${cobro ? `'${cobro}'` : "null"}, '2026-12-22', ${monto}, ${uf}, ${neto}, ${descuento}, null, '${r}'::jsonb) as id`).then((f) => f[0].id);
+  const estado = async (id: string) => (await db.query<{ estado: string }>(`select estado from erp_cobros where id = '${id}'`)).rows[0]?.estado;
+
+  beforeAll(async () => {
+    await db.exec(`
+      insert into auth.users values ('${ADM}', 'adm3@x.cl'), ('${CON}', 'con4@x.cl');
+      insert into equipo (user_id, nombre, correo, rol) values ('${ADM}', 'Admin 3', 'adm3@x.cl', 'admin'), ('${CON}', 'Consultor 4', 'con4@x.cl', 'consultor');
+    `);
+    E = (await como<{ id: string }>(ADM, `insert into erp_encargos (empresa_id, nombre) values ('${A}', 'Levantamiento') returning id`))[0].id;
+    await como(ADM, `insert into erp_acuerdos (encargo_id, consultor_a) values ('${E}', 'a')`);
+    CUOTAS = (await como<{ id: string }>(ADM, `insert into erp_items (encargo_id, nombre, forma, valor, cuotas, descuenta_exito) values ('${E}', 'Evaluación', 'cuotas', 100, 2, true) returning id`))[0].id;
+    EXITO = (await como<{ id: string }>(ADM, `insert into erp_items (encargo_id, nombre, forma, moneda, fee_pct, pct_referidor) values ('${E}', 'Éxito', 'exito', 'CLP', 8, 0) returning id`))[0].id;
+  });
+
+  it("solo un administrador ve repartos, y nadie los escribe sin pasar por las funciones", async () => {
+    await expect(pagar(CON, CUOTAS, 10, 40000, 400000)).rejects.toThrow(/Solo un administrador/);
+    await expect(pagar(U.cliente, CUOTAS, 10, 40000, 400000)).rejects.toThrow(/Solo un administrador/);
+    expect(await como(CON, `select * from erp_acuerdos`)).toHaveLength(0);
+    expect(await como(CON, `select * from erp_items where encargo_id = '${E}'`)).toHaveLength(2);
+    expect(await como(CON, `update erp_items set valor = 1 where id = '${CUOTAS}' returning id`)).toHaveLength(0);
+    expect(await como(U.cliente, `select * from erp_items`)).toHaveLength(0);
+    for (const t of ["erp_acuerdos", "erp_items", "erp_pagos", "erp_liquidaciones"]) await expect(como(null, `select * from ${t}`, "anon")).rejects.toThrow(/permission denied/);
+    await expect(como(ADM, `insert into erp_pagos (encargo_id, item_id, fecha, monto_origen, monto_neto) values ('${E}', '${CUOTAS}', '2026-12-22', 1, 1)`)).rejects.toThrow(/permission denied/);
+    await expect(como(ADM, `update erp_liquidaciones set estado = 'pagado'`)).rejects.toThrow(/permission denied/);
+    await expect(como(null, `select erp_eliminar_pago('${E}')`, "anon")).rejects.toThrow(/permission denied/);
+  });
+
+  it("rechaza montos y repartos que no cuadran", async () => {
+    await expect(pagar(ADM, CUOTAS, 10, 40000, 500000)).rejects.toThrow(/no cuadra/);
+    await expect(pagar(ADM, CUOTAS, 10, 40000, 400000, 0, null, reparto(300000))).rejects.toThrow(/no suma/);
+    await expect(pagar(ADM, CUOTAS, 101, 40000, 4040000)).rejects.toThrow(/supera/);
+    await expect(pagar(ADM, CUOTAS, 10, null, 400000)).rejects.toThrow(/UF/);
+  });
+
+  it("un cobro ligado a un ítem se paga registrando el pago; un abono lo deja abierto", async () => {
+    const [c] = await como<{ id: string }>(ADM, `insert into erp_cobros (encargo_id, item_id, concepto, origen, monto, vence) values ('${E}', '${CUOTAS}', 'Cuota 1', 'unico', 50, '2026-12-22') returning id`);
+    await expect(como(ADM, `update erp_cobros set estado = 'pagado', pagado_el = '2026-12-22' where id = '${c.id}'`)).rejects.toThrow(/registra el pago/);
+    const abono = await pagar(ADM, CUOTAS, 20, 40000, 800000, 0, c.id);
+    expect(await estado(c.id)).toBe("pendiente");
+    await expect(como(ADM, `update erp_cobros set estado = 'pagado', pagado_el = '2026-12-22' where id = '${c.id}'`)).rejects.toThrow(/registra el pago/);
+    await expect(como(CON, `update erp_cobros set estado = 'anulado' where id = '${c.id}'`)).rejects.toThrow(/pagos registrados/);
+    const resto = await pagar(ADM, CUOTAS, 30, 40000, 1200000, 0, c.id);
+    expect(await estado(c.id)).toBe("pagado");
+    await como(ADM, `select erp_eliminar_pago('${resto}')`);
+    expect(await estado(c.id)).toBe("pendiente");
+    await como(ADM, `select erp_eliminar_pago('${abono}')`);
+    expect(await como(ADM, `delete from erp_cobros where id = '${c.id}' returning id`)).toHaveLength(1);
+  });
+
+  it("un pago no agendado aparece en Cobranza, se liquida una sola vez y se descuenta del éxito una sola vez", async () => {
+    const p = await pagar(ADM, CUOTAS, 100, 52000, 5200000);
+    const [c] = (await db.query<{ estado: string; monto: string }>(`select c.estado, c.monto from erp_cobros c join erp_pagos p on p.cobro_id = c.id where p.id = '${p}'`)).rows;
+    expect(c).toMatchObject({ estado: "pagado", monto: "100.00" });
+
+    await expect(pagar(ADM, EXITO, 100000000, null, 8000000)).rejects.toThrow(/por descontar cambió/);
+    const x = await pagar(ADM, EXITO, 100000000, null, 2800000, 5200000);
+    await expect(pagar(ADM, EXITO, 100000000, null, 2800000, 5200000)).rejects.toThrow(/por descontar cambió/);
+    await expect(como(ADM, `select erp_eliminar_pago('${p}')`)).rejects.toThrow(/ya se descontó/);
+
+    const [l] = await como<{ id: string }>(ADM, `select id from erp_liquidaciones where pago_id = '${x}' and rol = 'consultor'`);
+    const [emp] = await como<{ id: string }>(ADM, `select id from erp_liquidaciones where pago_id = '${x}' and rol = 'empresa'`);
+    await como(ADM, `select erp_pagar_liquidacion('${l.id}', '2026-12-23')`);
+    await expect(como(ADM, `select erp_pagar_liquidacion('${l.id}', '2026-12-23')`)).rejects.toThrow(/ya estaba pagada/);
+    await expect(como(ADM, `select erp_pagar_liquidacion('${emp.id}', '2026-12-23')`)).rejects.toThrow(/no existe/);
+    await expect(como(CON, `select erp_deshacer_liquidacion('${l.id}')`)).rejects.toThrow(/Solo un administrador/);
+    await expect(como(ADM, `select erp_eliminar_pago('${x}')`)).rejects.toThrow(/deshaz primero/);
+    await como(ADM, `select erp_deshacer_liquidacion('${l.id}')`);
+    await como(ADM, `select erp_eliminar_pago('${x}')`);
+    await como(ADM, `select erp_eliminar_pago('${p}')`);
+    expect((await db.query(`select id from erp_cobros where encargo_id = '${E}'`)).rows).toHaveLength(0);
+    expect((await db.query(`select id from erp_liquidaciones`)).rows).toHaveLength(0);
+  });
+});

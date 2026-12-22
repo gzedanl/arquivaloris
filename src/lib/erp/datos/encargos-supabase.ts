@@ -1,6 +1,7 @@
 import "server-only";
 import { clienteUsuario } from "@/lib/supabase/clientes";
 import type { EstadoCobro, Moneda, OrigenCobro } from "../cobranza";
+import { filaItem } from "./liquidaciones-supabase";
 import type { AlmacenEncargos, Cobro, Encargo, EstadoEncargo } from "../tipos";
 
 type R = Record<string, unknown>;
@@ -47,7 +48,7 @@ function aEncargo(e: R, nombres: Map<string, string>): Encargo {
 }
 
 const COL_COBRO =
-  "id, encargo_id, concepto, origen, moneda, monto, vence, estado, folio_sii, facturado_el, pagado_el, base_exito, pct_exito, erp_encargos(nombre, empresa_id, empresas(nombre))";
+  "id, encargo_id, concepto, origen, moneda, monto, vence, estado, folio_sii, facturado_el, pagado_el, base_exito, pct_exito, item_id, erp_encargos(nombre, empresa_id, empresas(nombre))";
 
 function aCobro(c: R): Cobro {
   const enc = c.erp_encargos as { nombre: string; empresa_id: string; empresas: { nombre: string } | null } | null;
@@ -68,6 +69,7 @@ function aCobro(c: R): Cobro {
     pagadoEl: (c.pagado_el as string) ?? null,
     baseExito: num(c.base_exito),
     pctExito: num(c.pct_exito),
+    itemId: (c.item_id as string) ?? null,
   };
 }
 
@@ -147,8 +149,9 @@ export const almacenEncargosSupabase: AlmacenEncargos = {
         .select("id")
         .single(),
     );
-    if (e.cobros.length) {
-      ok("crear cobros", await sb.from("erp_cobros").insert(e.cobros.map((c) => ({ encargo_id: fila.id, ...c }))));
+    for (const { datos, cobros } of e.items) {
+      const item = ok<{ id: string }>("crear ítem", await sb.from("erp_items").insert({ encargo_id: fila.id, ...filaItem(datos) }).select("id").single());
+      if (cobros.length) ok("crear cobros", await sb.from("erp_cobros").insert(cobros.map((c) => ({ encargo_id: fila.id, item_id: item.id, ...c }))));
     }
     if (e.hitos.length) {
       ok("crear hitos", await sb.from("erp_hitos").insert(e.hitos.map((nombre) => ({ encargo_id: fila.id, nombre }))));
@@ -210,6 +213,7 @@ export const almacenEncargosSupabase: AlmacenEncargos = {
         vence: c.vence,
         base_exito: c.baseExito ?? null,
         pct_exito: c.pctExito ?? null,
+        item_id: c.itemId ?? null,
       }),
     );
   },

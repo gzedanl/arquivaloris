@@ -68,9 +68,15 @@ export function TablaCobros({ cobros, conEmpresa = false }: { cobros: Cobro[]; c
                             <input name="fecha" type="date" defaultValue={hoy} aria-label="Fecha de la factura" className="rounded border border-borde px-2 py-1 text-xs" />
                           </FormResultado>
                         )}
-                        <FormResultado accion={pagarCobro.bind(null, c.id)} boton="Marcar pagado" className="flex flex-wrap items-end gap-2">
-                          <input name="fecha" type="date" defaultValue={hoy} aria-label="Fecha de pago" className="rounded border border-borde px-2 py-1 text-xs" />
-                        </FormResultado>
+                        {c.itemId ? (
+                          <p className="text-xs">
+                            Este cobro se reparte: <Link href={`/erp/encargos/${c.encargoId}`} className="underline">registra el pago en el encargo</Link>.
+                          </p>
+                        ) : (
+                          <FormResultado accion={pagarCobro.bind(null, c.id)} boton="Marcar pagado" className="flex flex-wrap items-end gap-2">
+                            <input name="fecha" type="date" defaultValue={hoy} aria-label="Fecha de pago" className="rounded border border-borde px-2 py-1 text-xs" />
+                          </FormResultado>
+                        )}
                         <div className="flex gap-2">
                           <BotonResultado accion={anularCobro.bind(null, c.id)} confirmar="¿Anular este cobro?" peligro>
                             Anular

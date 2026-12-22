@@ -5,13 +5,19 @@ import { z } from "zod";
 import { Cargando } from "@/components/Cargando";
 import { exigirEquipo } from "@/lib/auth";
 import { feeExito, formatoMoneda, MONEDAS } from "@/lib/erp/cobranza";
-import { almacenEncargos, almacenErp } from "@/lib/erp/datos";
+import { almacenEncargos, almacenErp, almacenLiquidaciones, almacenPropuestas } from "@/lib/erp/datos";
+import { exitoPorAgendar, pendienteItem, saldoPorDescontar, type Item } from "@/lib/erp/liquidaciones";
 import { fechaChile, hoyChile } from "@/lib/erp/pipeline";
+import type { DetalleEncargo as Detalle } from "@/lib/erp/tipos";
 import { agregarHito, borrarHito, borrarHoras, cobrarExito, crearCobro, guardarEncargo, registrarHoras } from "../acciones";
 import { Campo, claseInput, SelectorPersona } from "../../_componentes/Campos";
 import { CasillaHito } from "../../_componentes/CasillaHito";
 import { BotonResultado, FormResultado } from "../../_componentes/FormResultado";
+import { FormPago } from "../../_componentes/FormPago";
+import { Items } from "../../_componentes/Items";
+import { ListaPagos } from "../../_componentes/Liquidaciones";
 import { TablaCobros } from "../../_componentes/TablaCobros";
+import { guardarEquipo } from "../../liquidaciones/acciones";
 
 export default function DetalleEncargo({ params }: PageProps<"/erp/encargos/[id]">) {
   return (
@@ -40,7 +46,7 @@ async function Contenido({ params }: { params: PageProps<"/erp/encargos/[id]">["
   const almacen = almacenEncargos();
   const e = await almacen.obtener(id);
   if (!e) notFound();
-  const [equipo, salas] = await Promise.all([almacenErp().equipo(), almacen.salasDeEmpresa(e.empresaId)]);
+  const [equipo, salas, items] = await Promise.all([almacenErp().equipo(), almacen.salasDeEmpresa(e.empresaId), almacenLiquidaciones().items({ encargoId: id })]);
   const hoy = hoyChile();
 
   const vigentes = e.cobros.filter((c) => c.estado !== "anulado");
@@ -51,6 +57,8 @@ async function Contenido({ params }: { params: PageProps<"/erp/encargos/[id]">["
     e.ronda && e.feeExitoPct !== null
       ? feeExito(e.ronda.cerrado, e.feeExitoPct, vigentes.filter((c) => c.origen === "exito").reduce((s, c) => s + c.monto, 0))
       : null;
+  const itemExito = items.find((i) => i.forma === "exito" && i.activo);
+  const pctExito = itemExito?.feePct ?? e.feeExitoPct;
   const porPersona = new Map<string, number>();
   for (const h of e.horas) porPersona.set(h.persona.nombre, (porPersona.get(h.persona.nombre) ?? 0) + h.horas);
 
@@ -94,6 +102,8 @@ async function Contenido({ params }: { params: PageProps<"/erp/encargos/[id]">["
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
+          {yo.rol === "admin" && <Reparto e={e} items={items} hoy={hoy} />}
+
           <Tarjeta titulo="Cobros">
             <TablaCobros cobros={e.cobros} />
             <details className="mt-4">
@@ -107,13 +117,27 @@ async function Contenido({ params }: { params: PageProps<"/erp/encargos/[id]">["
                 </select>
                 <input name="monto" required inputMode="decimal" placeholder="Monto neto" aria-label="Monto neto" className={claseInput} />
                 <input name="vence" type="date" required defaultValue={hoy} aria-label="Vence" className={claseInput} />
+                {items.some((i) => i.forma !== "exito") && (
+                  <select name="itemId" defaultValue="" aria-label="Ítem" className={claseInput}>
+                    <option value="">Sin ítem (no se reparte)</option>
+                    {items
+                      .filter((i) => i.forma !== "exito")
+                      .map((i) => (
+                        <option key={i.id} value={i.id}>
+                          {i.nombre}
+                        </option>
+                      ))}
+                  </select>
+                )}
               </FormResultado>
             </details>
           </Tarjeta>
 
-          {e.feeExitoPct !== null && (
-            <Tarjeta titulo={`Fee de éxito (${e.feeExitoPct}%)`}>
-              {e.ronda && exito ? (
+          {pctExito !== null && (
+            <Tarjeta titulo={`Fee de éxito (${pctExito}%)`}>
+              {e.ronda && itemExito ? (
+                yo.rol === "admin" && <ExitoConDescuento e={e} item={itemExito} items={items} />
+              ) : e.ronda && exito ? (
                 <div className="space-y-2 text-sm">
                   <p>
                     Ronda de{" "}
@@ -222,6 +246,102 @@ async function Contenido({ params }: { params: PageProps<"/erp/encargos/[id]">["
           </Tarjeta>
         </div>
       </div>
+    </>
+  );
+}
+
+/** Fee sobre lo cerrado en la ronda, menos lo pagado por los ítems que se descuentan. */
+async function ExitoConDescuento({ e, item, items }: { e: Detalle; item: Item; items: Item[] }) {
+  const ronda = e.ronda!;
+  const f = exitoPorAgendar(ronda.cerrado, item, items, await almacenLiquidaciones().pagos({ encargoId: e.id }), e.cobros);
+  return (
+    <div className="space-y-2 text-sm">
+      <p>
+        Ronda de{" "}
+        <Link href={`/sala/${e.salaId}/ronda`} className="underline">
+          {ronda.salaNombre}
+        </Link>
+        : {formatoMoneda(ronda.cerrado, ronda.moneda)} cerrados de {formatoMoneda(ronda.comprometido, ronda.moneda)} comprometidos.
+      </p>
+      {ronda.moneda !== "CLP" ? (
+        <p>La ronda no está en pesos. Registra el pago en pesos cuando llegue.</p>
+      ) : (
+        <>
+          <p>
+            Sobre lo que falta cobrar: {formatoMoneda(f.fee, "CLP")}, menos {formatoMoneda(f.descuento, "CLP")} ya pagados. Quedan{" "}
+            <strong>{formatoMoneda(f.neto, "CLP")}</strong>.
+          </p>
+          {f.agendado ? (
+            <p className="text-tinta-suave">Ya hay un cobro de éxito abierto.</p>
+          ) : (
+            f.neto > 0 && <BotonResultado accion={cobrarExito.bind(null, e.id)}>Agendar cobro del fee</BotonResultado>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Equipo, ítems de cobro y pagos del encargo, con lo que le toca a cada uno. Solo administradores. */
+async function Reparto({ e, items, hoy }: { e: Detalle; items: Item[]; hoy: string }) {
+  const almacen = almacenLiquidaciones();
+  const [[acuerdo], pagos, cfg] = await Promise.all([almacen.acuerdos({ encargoId: e.id }), almacen.pagos({ encargoId: e.id }), almacenPropuestas().reparto()]);
+  const personas = cfg.participantes.map(({ id, nombre }) => ({ id, nombre }));
+  const pendientes = Object.fromEntries(items.map((i) => [i.id, pendienteItem(i, pagos, hoy)]));
+  const saldo = saldoPorDescontar(items, pagos);
+  const abiertos = e.cobros
+    .filter((c) => c.itemId && (c.estado === "pendiente" || c.estado === "facturado"))
+    .map((c) => ({ ...c, falta: Math.max(0, Math.round((c.monto - pagos.filter((p) => p.cobroId === c.id).reduce((s, p) => s + (p.montoOrigen ?? 0), 0)) * 100) / 100) }));
+  const selector = (nombre: string, vacio: string, valor: string | null | undefined, requerido = false) => (
+    <select name={nombre} defaultValue={valor ?? ""} required={requerido} className={claseInput}>
+      <option value="">{vacio}</option>
+      {personas.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.nombre}
+        </option>
+      ))}
+    </select>
+  );
+  return (
+    <>
+      <Tarjeta titulo="Equipo del encargo">
+        <FormResultado key={JSON.stringify(acuerdo ?? null)} accion={guardarEquipo.bind(null, e.id)} boton="Guardar equipo">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Campo etiqueta="Consultor 1">{selector("consultorA", "Elige", acuerdo?.consultorA, true)}</Campo>
+            <Campo etiqueta="Consultor 2 (opcional)">{selector("consultorB", "Nadie más", acuerdo?.consultorB)}</Campo>
+            <Campo etiqueta="Quién trajo al cliente (opcional)">{selector("referidor", "Nadie: queda en la empresa", acuerdo?.referidor)}</Campo>
+          </div>
+        </FormResultado>
+        <p className="mt-2 text-xs text-tinta-suave">
+          La división entre los dos consultores se elige en cada ítem. Si falta una persona, agrégala en{" "}
+          <Link href="/erp/reparto" className="underline">
+            Reparto
+          </Link>
+          .
+        </p>
+      </Tarjeta>
+
+      <Tarjeta titulo="Ítems de cobro">
+        <Items encargoId={e.id} acuerdo={acuerdo ?? null} items={items} pendientes={pendientes} personas={personas} valores={cfg.valoresItem} hoy={hoy} />
+      </Tarjeta>
+
+      <Tarjeta titulo="Pagos y reparto">
+        <div className="space-y-5">
+          {saldo > 0 && items.some((i) => i.forma === "exito") && (
+            <p className="text-sm">
+              Ya pagado, por descontar de la comisión de éxito: <strong>{formatoMoneda(saldo, "CLP")}</strong>
+            </p>
+          )}
+          {!acuerdo ? (
+            <p className="text-sm text-tinta-suave">Guarda el equipo para registrar pagos.</p>
+          ) : items.length === 0 ? (
+            <p className="text-sm text-tinta-suave">Agrega un ítem de cobro para registrar pagos.</p>
+          ) : (
+            <FormPago encargoId={e.id} acuerdo={acuerdo} items={items} cobros={abiertos} pendientes={pendientes} saldo={saldo} personas={personas} hoy={hoy} />
+          )}
+          <ListaPagos pagos={pagos} items={items} />
+        </div>
+      </Tarjeta>
     </>
   );
 }
