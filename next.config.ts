@@ -2,22 +2,31 @@ import type { NextConfig } from "next";
 
 /** Dominio que muestra el Diagnóstico en su raíz (sin protocolo). */
 const HOST_DIAGNOSTICO = "diagnostico-arquivaloris.vercel.app";
-/** Dominios de la landing corporativa (sin protocolo). arquivaloris.com ya redirige a www en Vercel. */
-const HOSTS_LANDING = ["www.arquivaloris.com", "arquivaloris.vercel.app"];
+/**
+ * Dominio del sitio (sin protocolo): la landing y todas las áreas privadas. Debe coincidir con
+ * NEXT_PUBLIC_URL_SITIO y con la Site URL de Supabase. arquivaloris.com ya redirige a www en Vercel.
+ */
+const HOST_SITIO = "www.arquivaloris.com";
+/**
+ * Dominios anteriores: sus áreas privadas redirigen al dominio del sitio.
+ * TEMPORAL: HOST_DIAGNOSTICO queda fuera para que las sesiones ya abiertas ahí sigan sirviendo mientras se
+ * configura el correo de ingreso (SMTP propio en Supabase). Después, volver a agregarlo a esta lista.
+ */
+const HOSTS_ANTERIORES = ["arquivaloris.vercel.app"];
 
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   async redirects() {
-    // Las áreas privadas viven en el dominio del sitio (NEXT_PUBLIC_URL_SITIO y Site URL de Supabase).
-    // Los enlaces de ingreso vuelven a ese dominio y la sesión es por dominio: si alguien pide el
-    // enlace desde la landing, la cookie de verificación quedaría en otro dominio y el enlace fallaría.
+    // Las áreas privadas viven solo en el dominio del sitio. Los enlaces de ingreso vuelven a ese
+    // dominio y la sesión es por dominio: si alguien pide el enlace desde otro, la cookie de
+    // verificación queda allá y el enlace falla. Los parámetros (?next=, token_hash) se conservan.
     return ["/panel", "/panel/:path*", "/erp", "/erp/:path*", "/sala", "/sala/:path*", "/tablero", "/tablero/:path*", "/cliente", "/cliente/:path*", "/auth/:path*"].flatMap((source) =>
-      HOSTS_LANDING.map((host) => ({
+      HOSTS_ANTERIORES.map((host) => ({
         source,
         has: [{ type: "host" as const, value: host }],
-        destination: `https://${HOST_DIAGNOSTICO}${source}`,
+        destination: `https://${HOST_SITIO}${source}`,
         permanent: false,
       })),
     );
