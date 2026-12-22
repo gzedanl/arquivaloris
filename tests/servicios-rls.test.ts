@@ -124,7 +124,7 @@ describe("accesos por servicio", () => {
   });
 
   it("anon no tiene ningún permiso", async () => {
-    for (const t of ["srv_catalogo", "srv_servicios_empresa", "srv_accesos", "srv_solicitudes", "dep_cuestionarios", "dep_mapas", "sol_modelos", "sol_evaluaciones"])
+    for (const t of ["srv_catalogo", "srv_servicios_empresa", "srv_accesos", "srv_solicitudes", "dep_cuestionarios", "dep_mapas", "sol_modelos", "sol_evaluaciones", "neg_modelos", "neg_diagnosticos"])
       await expect(como(null, `select * from ${t}`, "anon")).rejects.toThrow(/permission denied/);
     for (const f of ["srv_mi_portada()", `srv_solicitar('${A}', 'mapa')`, `srv_personas('${A}')`, `srv_mi_rol('${A}', 'sala')`, `srv_dar_acceso('${A}', '${U.ajeno}', 'sala', 'dueno')`, `srv_quitar_acceso('${A}', '${U.lector}')`])
       await expect(como(null, `select ${f}`, "anon")).rejects.toThrow(/permission denied/);
@@ -255,5 +255,49 @@ describe("índice de solvencia", () => {
     expect(await como(U.antiguo, "select * from sol_modelos")).toHaveLength(0);
     await como(U.equipo, `update srv_servicios_empresa set estado = 'activo' where empresa_id = '${A}' and servicio = 'solvencia'`);
     expect(await como(U.antiguo, "delete from sol_evaluaciones returning id")).toHaveLength(1);
+  });
+});
+
+describe("índice de negociabilidad", () => {
+  const crear = (uid: string, empresa = A) =>
+    como<{ id: string }>(uid, `insert into neg_diagnosticos (empresa_id, nombre, ruta, modelo, consentimiento_version) values ('${empresa}', 'Crédito', 'credito', 1, 'v1') returning id`);
+
+  beforeAll(async () => {
+    await como(U.equipo, `insert into neg_modelos (contenido) values ('{"ejemplo": true}')`);
+    await como(U.equipo, `insert into srv_servicios_empresa (empresa_id, servicio) values ('${A}', 'capital')`);
+    await como(U.equipo, `select srv_dar_acceso('${A}', '${U.antiguo}', 'capital', 'dueno'), srv_dar_acceso('${A}', '${U.lector}', 'capital', 'lector')`);
+    await crear(U.antiguo);
+  });
+
+  it("el lector mira pero no crea, cambia ni borra", async () => {
+    expect(await como(U.lector, "select * from neg_diagnosticos")).toHaveLength(1);
+    await expect(crear(U.lector)).rejects.toThrow(/row-level security/);
+    expect(await como(U.lector, `update neg_diagnosticos set respuestas = '{"a": 1}' returning id`)).toHaveLength(0);
+    expect(await como(U.lector, "delete from neg_diagnosticos returning id")).toHaveLength(0);
+  });
+
+  it("la versión sube con cada cambio y no se cambia de empresa ni de modelo", async () => {
+    const guardar = (v: number, r: string) => como(U.antiguo, `update neg_diagnosticos set respuestas = '${r}' where version = ${v} returning version`);
+    expect(await guardar(0, '{"a": 1}')).toEqual([{ version: 1 }]);
+    expect(await guardar(0, '{"a": 2}')).toHaveLength(0);
+    await expect(como(U.antiguo, `update neg_diagnosticos set empresa_id = '${B}'`)).rejects.toThrow(/permission denied/);
+    await expect(como(U.antiguo, "update neg_diagnosticos set modelo = 1")).rejects.toThrow(/permission denied/);
+  });
+
+  it("quien no tiene este servicio no ve los diagnósticos ni el modelo", async () => {
+    for (const uid of [U.otraEmpresa, U.ajeno]) {
+      expect(await como(uid, "select * from neg_diagnosticos")).toHaveLength(0);
+      expect(await como(uid, "select * from neg_modelos")).toHaveLength(0);
+      await expect(crear(uid)).rejects.toThrow(/row-level security/);
+    }
+    await expect(como(U.antiguo, `insert into neg_modelos (contenido) values ('{}')`)).rejects.toThrow(/row-level security/);
+  });
+
+  it("al pausar, el cliente deja de ver; al reactivar, el dueño puede borrar", async () => {
+    await como(U.equipo, `update srv_servicios_empresa set estado = 'pausado' where empresa_id = '${A}' and servicio = 'capital'`);
+    expect(await como(U.antiguo, "select * from neg_diagnosticos")).toHaveLength(0);
+    expect(await como(U.antiguo, "select * from neg_modelos")).toHaveLength(0);
+    await como(U.equipo, `update srv_servicios_empresa set estado = 'activo' where empresa_id = '${A}' and servicio = 'capital'`);
+    expect(await como(U.antiguo, "delete from neg_diagnosticos returning id")).toHaveLength(1);
   });
 });

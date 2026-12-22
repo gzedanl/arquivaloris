@@ -24,6 +24,9 @@ export default function Servicios() {
           <Link href="/erp/servicios/solvencia" className="underline">
             Modelo del Índice de solvencia
           </Link>
+          <Link href="/erp/servicios/capital" className="underline">
+            Cuestionario del Índice de negociabilidad
+          </Link>
         </div>
       </div>
       <Suspense fallback={<Cargando />}>
