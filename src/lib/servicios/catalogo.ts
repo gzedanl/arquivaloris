@@ -11,6 +11,18 @@ export const CATALOGO = [
     conAcceso: true,
   },
   {
+    id: "solvencia",
+    nombre: "Índice de solvencia",
+    descripcion: "Un puntaje de 0 a 100 con ocho cifras de tu balance, sus alertas y cómo cambia de un cierre a otro.",
+    conAcceso: true,
+  },
+  {
+    id: "capital",
+    nombre: "Negociación de capital",
+    descripcion: "Cuánto te cuesta aceptar más tasa en un crédito, o entregar más participación a un inversionista.",
+    conAcceso: true,
+  },
+  {
     id: "tablero",
     nombre: "Tablero de Margen y Caja",
     descripcion: "Margen por cliente y producto, cartera por cobrar y caja proyectada a 13 semanas.",
@@ -54,6 +66,8 @@ export const NOMBRE_ROL: Record<RolAcceso, string> = { dueno: "Dueño o gerente"
 /** Página del servicio para una empresa (null: vive fuera de la plataforma o no tiene página). */
 export function rutaServicio(id: string, empresaId: string): string | null {
   if (id === "mapa") return `/cliente/mapa/${empresaId}`;
+  if (id === "solvencia") return `/cliente/solvencia/${empresaId}`;
+  if (id === "capital") return `/cliente/capital/${empresaId}`;
   if (id === "tablero") return `/tablero/${empresaId}`;
   if (id === "sala") return "/sala";
   return null;

@@ -17,9 +17,14 @@ export default function Servicios() {
             Qué tiene activado cada cliente. Abre su ficha para activar o pausar un servicio y para invitar a sus personas.
           </p>
         </div>
-        <Link href="/erp/servicios/mapa" className="text-sm underline">
-          Cuestionario del Mapa de dependencias
-        </Link>
+        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          <Link href="/erp/servicios/mapa" className="underline">
+            Cuestionario del Mapa de dependencias
+          </Link>
+          <Link href="/erp/servicios/solvencia" className="underline">
+            Modelo del Índice de solvencia
+          </Link>
+        </div>
       </div>
       <Suspense fallback={<Cargando />}>
         <Contenido />
