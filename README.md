@@ -198,7 +198,7 @@ Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servic
 | Cálculo del Índice de solvencia | `src/lib/solvencia/motor.ts` (solo la mecánica) |
 | Pesos, tramos, alertas y textos del índice | En la base, se publican en `/erp/servicios/solvencia`. Tampoco van en el repositorio |
 | Simulador de crédito y de participación | `src/lib/capital/simulador.ts` (fórmulas estándar; calcula en el navegador y no guarda nada) |
-| Tablas y políticas de acceso | `supabase/migrations/20261223000000_servicios_clientes.sql` y `20261224000000_solvencia_capital.sql` |
+| Tablas y políticas de acceso | `supabase/migrations/20261223000000_servicios_clientes.sql` y `20261225000000_solvencia_capital.sql` |
 
 - **Acceso por servicio.** Quien entra al Tablero ya no ve la Sala por eso: cada persona tiene un rol por servicio
   (`srv_accesos`). Pausar o terminar un servicio corta el acceso de los clientes y conserva los datos; el equipo sigue viendo todo.
