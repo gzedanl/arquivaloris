@@ -124,7 +124,7 @@ describe("accesos por servicio", () => {
   });
 
   it("anon no tiene ningún permiso", async () => {
-    for (const t of ["srv_catalogo", "srv_servicios_empresa", "srv_accesos", "srv_solicitudes", "dep_cuestionarios", "dep_mapas"])
+    for (const t of ["srv_catalogo", "srv_servicios_empresa", "srv_accesos", "srv_solicitudes", "dep_cuestionarios", "dep_mapas", "sol_modelos", "sol_evaluaciones"])
       await expect(como(null, `select * from ${t}`, "anon")).rejects.toThrow(/permission denied/);
     for (const f of ["srv_mi_portada()", `srv_solicitar('${A}', 'mapa')`, `srv_personas('${A}')`, `srv_mi_rol('${A}', 'sala')`, `srv_dar_acceso('${A}', '${U.ajeno}', 'sala', 'dueno')`, `srv_quitar_acceso('${A}', '${U.lector}')`])
       await expect(como(null, `select ${f}`, "anon")).rejects.toThrow(/permission denied/);
@@ -212,5 +212,48 @@ describe("mapas de dependencias", () => {
     expect(await como(U.antiguo, "select * from dep_cuestionarios")).toHaveLength(0);
     await como(U.equipo, `update srv_servicios_empresa set estado = 'activo' where empresa_id = '${A}' and servicio = 'mapa'`);
     expect(await como(U.antiguo, `delete from dep_mapas where id = '${mapa}' returning id`)).toHaveLength(1);
+  });
+});
+
+describe("índice de solvencia", () => {
+  const crear = (uid: string, corte: string, empresa = A) =>
+    como<{ id: string }>(uid, `insert into sol_evaluaciones (empresa_id, corte, modelo, moneda, cifras, consentimiento_version) values ('${empresa}', '${corte}', 1, 'clp', '{}', 'v1') returning id`);
+
+  beforeAll(async () => {
+    await como(U.equipo, `insert into sol_modelos (contenido) values ('{"ejemplo": true}')`);
+    await como(U.equipo, `insert into srv_servicios_empresa (empresa_id, servicio) values ('${A}', 'solvencia')`);
+    await como(U.equipo, `select srv_dar_acceso('${A}', '${U.antiguo}', 'solvencia', 'dueno'), srv_dar_acceso('${A}', '${U.lector}', 'solvencia', 'lector')`);
+    await crear(U.antiguo, "2025-12-31");
+  });
+
+  it("el dueño guarda y corrige; el lector solo mira", async () => {
+    expect(await como(U.antiguo, `update sol_evaluaciones set cifras = '{"a": 1}' returning id`)).toHaveLength(1);
+    expect(await como(U.lector, "select * from sol_evaluaciones")).toHaveLength(1);
+    await expect(crear(U.lector, "2024-12-31")).rejects.toThrow(/row-level security/);
+    expect(await como(U.lector, "update sol_evaluaciones set moneda = 'uf' returning id")).toHaveLength(0);
+    expect(await como(U.lector, "delete from sol_evaluaciones returning id")).toHaveLength(0);
+  });
+
+  it("hay un solo balance por fecha y no se cambia de empresa ni de modelo", async () => {
+    await expect(crear(U.antiguo, "2025-12-31")).rejects.toThrow(/duplicate key/);
+    await expect(como(U.antiguo, `update sol_evaluaciones set empresa_id = '${B}'`)).rejects.toThrow(/permission denied/);
+    await expect(como(U.antiguo, "update sol_evaluaciones set modelo = 1")).rejects.toThrow(/permission denied/);
+  });
+
+  it("quien no tiene este servicio no ve los balances ni el modelo", async () => {
+    for (const uid of [U.otraEmpresa, U.ajeno]) {
+      expect(await como(uid, "select * from sol_evaluaciones")).toHaveLength(0);
+      expect(await como(uid, "select * from sol_modelos")).toHaveLength(0);
+      await expect(crear(uid, "2025-12-31")).rejects.toThrow(/row-level security/);
+    }
+    await expect(como(U.antiguo, `insert into sol_modelos (contenido) values ('{}')`)).rejects.toThrow(/row-level security/);
+  });
+
+  it("al pausar, el cliente deja de ver; al reactivar, el dueño puede borrar", async () => {
+    await como(U.equipo, `update srv_servicios_empresa set estado = 'pausado' where empresa_id = '${A}' and servicio = 'solvencia'`);
+    expect(await como(U.antiguo, "select * from sol_evaluaciones")).toHaveLength(0);
+    expect(await como(U.antiguo, "select * from sol_modelos")).toHaveLength(0);
+    await como(U.equipo, `update srv_servicios_empresa set estado = 'activo' where empresa_id = '${A}' and servicio = 'solvencia'`);
+    expect(await como(U.antiguo, "delete from sol_evaluaciones returning id")).toHaveLength(1);
   });
 });

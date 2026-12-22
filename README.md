@@ -185,15 +185,19 @@ npm run dev
 ## Servicios de los clientes
 
 Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servicios` (tabla de clientes y servicios), el cuadro
-**Servicios** de cada ficha (`/erp/empresas/:id`), `/erp/servicios/mapa` (cuestionario del Mapa de dependencias) y, para el
-cliente, `/cliente` (portada con sus servicios), `/cliente/ingresar` y `/cliente/mapa/:empresa`.
+**Servicios** de cada ficha (`/erp/empresas/:id`), `/erp/servicios/mapa` (cuestionario del Mapa de dependencias),
+`/erp/servicios/solvencia` (modelo del Índice de solvencia) y, para el cliente, `/cliente` (portada con sus servicios),
+`/cliente/ingresar`, `/cliente/mapa/:empresa`, `/cliente/solvencia/:empresa` y `/cliente/capital/:empresa`.
 
 | Qué | Archivo |
 | --- | --- |
 | Catálogo de servicios | `src/lib/servicios/catalogo.ts` y la tabla `srv_catalogo` (una prueba exige que coincidan) |
 | Clasificación del mapa | `src/lib/mapa/motor.ts` (solo la mecánica) |
 | Preguntas, reglas y textos del mapa | En la base, se publican en `/erp/servicios/mapa`. No van en el repositorio, que es público |
-| Tablas y políticas de acceso | `supabase/migrations/20261223000000_servicios_clientes.sql` |
+| Cálculo del Índice de solvencia | `src/lib/solvencia/motor.ts` (solo la mecánica) |
+| Pesos, tramos, alertas y textos del índice | En la base, se publican en `/erp/servicios/solvencia`. Tampoco van en el repositorio |
+| Simulador de crédito y de participación | `src/lib/capital/simulador.ts` (fórmulas estándar; calcula en el navegador y no guarda nada) |
+| Tablas y políticas de acceso | `supabase/migrations/20261223000000_servicios_clientes.sql` y `20261224000000_solvencia_capital.sql` |
 
 - **Acceso por servicio.** Quien entra al Tablero ya no ve la Sala por eso: cada persona tiene un rol por servicio
   (`srv_accesos`). Pausar o terminar un servicio corta el acceso de los clientes y conserva los datos; el equipo sigue viendo todo.
@@ -205,7 +209,10 @@ cliente, `/cliente` (portada con sus servicios), `/cliente/ingresar` y `/cliente
   `src/lib/mapa/ejemplo.ts`, que es ficticio.
 - **Al publicar:** ejecutar la migración antes de desplegar el código (el Tablero y la Sala usan sus funciones), y después subir el
   cuestionario en `/erp/servicios/mapa`. En el ingreso de Supabase, `<sitio>/auth/confirmar**` debe estar en Redirect URLs.
-- Pruebas: `tests/servicios-rls.test.ts` y `tests/mapa-motor.test.ts`.
+- **Índice de solvencia.** Se guardan solo las cifras de cada balance (uno por fecha) y la versión del modelo; el puntaje se
+  calcula al mostrarlo. Una alerta activa limita el nivel aunque el puntaje sea alto. El modelo de `src/lib/solvencia/ejemplo.ts`
+  es ficticio: al publicar hay que subir el real en `/erp/servicios/solvencia`.
+- Pruebas: `tests/servicios-rls.test.ts`, `tests/mapa-motor.test.ts`, `tests/solvencia-motor.test.ts` y `tests/capital-simulador.test.ts`.
 
 ## ERP de la consultora
 

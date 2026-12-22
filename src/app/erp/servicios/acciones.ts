@@ -8,6 +8,8 @@ import { almacenMapas } from "@/lib/mapa/datos";
 import { cuestionarioSchema } from "@/lib/mapa/motor";
 import { almacenServicios } from "@/lib/servicios";
 import { ESTADOS_SERVICIO, IDS_CON_ACCESO, IDS_SERVICIO, NOMBRE_ESTADO_SERVICIO, ROLES_ACCESO, servicioPorId } from "@/lib/servicios/catalogo";
+import { almacenSolvencia } from "@/lib/solvencia/datos";
+import { modeloSchema } from "@/lib/solvencia/motor";
 import { almacenTablero } from "@/lib/tablero/datos";
 import type { EstadoForm } from "../acciones";
 
@@ -85,11 +87,10 @@ export async function cambiarAccesoPersona(empresaId: string, userId: string, se
   refresh();
 }
 
-/** Publica una versión nueva del cuestionario del mapa. Los mapas ya creados conservan la suya. */
-export async function publicarCuestionario(_prev: EstadoForm | null, form: FormData): Promise<EstadoForm> {
-  await exigirEquipo();
+/** Lee un archivo .json subido y lo valida. Si algo falla, devuelve el mensaje para quien lo subió. */
+async function leerJson<T>(form: FormData, esquema: z.ZodType<T>): Promise<{ ok: true; datos: T } | { ok: false; mensaje: string }> {
   const archivo = form.get("archivo");
-  if (!(archivo instanceof File) || archivo.size === 0) return { ok: false, mensaje: "Elige el archivo .json del cuestionario." };
+  if (!(archivo instanceof File) || archivo.size === 0) return { ok: false, mensaje: "Elige el archivo .json." };
   if (archivo.size > 200_000) return { ok: false, mensaje: "El archivo pesa demasiado (máximo 200 KB)." };
   let crudo: unknown;
   try {
@@ -97,16 +98,36 @@ export async function publicarCuestionario(_prev: EstadoForm | null, form: FormD
   } catch {
     return { ok: false, mensaje: "El archivo no es un JSON válido." };
   }
-  const c = cuestionarioSchema.safeParse(crudo);
-  if (!c.success) {
-    const p = c.error.issues[0];
-    return { ok: false, mensaje: `Revisa "${p.path.join(".") || "el archivo"}": ${p.message}` };
-  }
+  const d = esquema.safeParse(crudo);
+  if (d.success) return { ok: true, datos: d.data };
+  const p = d.error.issues[0];
+  return { ok: false, mensaje: `Revisa "${p.path.join(".") || "el archivo"}": ${p.message}` };
+}
+
+/** Publica una versión nueva del cuestionario del mapa. Los mapas ya creados conservan la suya. */
+export async function publicarCuestionario(_prev: EstadoForm | null, form: FormData): Promise<EstadoForm> {
+  await exigirEquipo();
+  const c = await leerJson(form, cuestionarioSchema);
+  if (!c.ok) return c;
   try {
-    await almacenMapas().publicarCuestionario(c.data);
+    await almacenMapas().publicarCuestionario(c.datos);
   } catch (e) {
     return error(e);
   }
   refresh();
-  return { ok: true, mensaje: `Publicado: ${c.data.bloques.length} bloques y ${c.data.reglas.length} reglas.` };
+  return { ok: true, mensaje: `Publicado: ${c.datos.bloques.length} bloques y ${c.datos.reglas.length} reglas.` };
+}
+
+/** Publica una versión nueva del modelo del Índice de solvencia. Los balances ya guardados conservan la suya. */
+export async function publicarModeloSolvencia(_prev: EstadoForm | null, form: FormData): Promise<EstadoForm> {
+  await exigirEquipo();
+  const m = await leerJson(form, modeloSchema);
+  if (!m.ok) return m;
+  try {
+    await almacenSolvencia().publicarModelo(m.datos);
+  } catch (e) {
+    return error(e);
+  }
+  refresh();
+  return { ok: true, mensaje: `Publicado: ${m.datos.niveles.length} niveles y ${m.datos.alertas.length} alertas.` };
 }
