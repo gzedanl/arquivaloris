@@ -133,7 +133,7 @@ export const CONFIG_COTIZADOR_DEFECTO: ConfigCotizador = {
   pisoMultiplicador: 1.5,
   techoPctValor: 20,
   diasValidez: 30,
-  feeExitoPct: 7,
+  feeExitoPct: 8,
 };
 
 export function normalizarConfigCotizador(raw: unknown): ConfigCotizador {

@@ -128,7 +128,7 @@ Al crear la sala se elige el tipo, que define la plantilla y no se cambia despu�
 
 En ambos tipos la ronda puede registrar el instrumento (acciones, nota convertible o SAFE), la valorización pre-money o
 el tope de valorización, el descuento y el ticket mínimo. El inversionista los ve después de aceptar el acuerdo, por la
-función `sala_terminos` (sin meta ni fee). El fee de éxito admite un mínimo opcional, que se cobra solo si la ronda
+función `sala_terminos` (sin meta ni fee). El fee de éxito parte en 8%, se cambia en cada sala y admite un mínimo opcional, que se cobra solo si la ronda
 cierra algo. Las plantillas están en `src/lib/sala/plantilla.ts` y son borradores para que Fernando las valide.
 
 **Quién ve qué**
