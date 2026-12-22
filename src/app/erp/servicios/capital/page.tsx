@@ -62,7 +62,7 @@ async function Contenido() {
                 </ol>
               </div>
             ))}
-            <p>La solidez financiera pesa {num(m.solvencia.peso)} dentro de la base.</p>
+            <p>La solidez financiera pesa {num(m.solvencia.peso)} dentro de la base. {m.solvencia.desdeBalance ? "Se ofrece usar el puntaje del Índice de solvencia." : "Se escribe a mano."}</p>
             <h2 className="font-serif text-xl">Verificaciones previas</h2>
             <ul className="list-disc space-y-1 pl-5">
               {m.verificaciones.map((v) => (

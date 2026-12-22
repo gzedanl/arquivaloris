@@ -217,8 +217,8 @@ Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servic
   calcula al mostrarlo. Una alerta activa limita el nivel aunque el puntaje sea alto. El modelo de `src/lib/solvencia/ejemplo.ts`
   es ficticio: al publicar hay que subir el real en `/erp/servicios/solvencia`.
 - **Índice de negociabilidad.** Es parte del servicio Negociación de capital. "No sé" no baja el puntaje, baja la confianza. La
-  solidez financiera se toma del último balance del Índice de solvencia, si la persona también tiene acceso a ese servicio, o se
-  escribe. El modelo de `src/lib/negociabilidad/ejemplo.ts` es ficticio: el real se sube en `/erp/servicios/capital`.
+  solidez financiera se escribe a mano. Con `solvencia.desdeBalance` en el modelo, además se ofrece el puntaje del último balance
+  del Índice de solvencia a quien tenga acceso a ese servicio. El modelo de `src/lib/negociabilidad/ejemplo.ts` es ficticio: el real se sube en `/erp/servicios/capital`.
 - Pruebas: `tests/servicios-rls.test.ts`, `tests/mapa-motor.test.ts`, `tests/solvencia-motor.test.ts`,
   `tests/capital-simulador.test.ts` y `tests/negociabilidad-motor.test.ts`.
 

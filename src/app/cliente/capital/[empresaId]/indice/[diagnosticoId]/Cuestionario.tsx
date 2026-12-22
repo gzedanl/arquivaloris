@@ -200,7 +200,7 @@ function Solvencia({ valor, balance, pendiente, alGuardar }: { valor: Respuestas
           ? `Guardado: ${guardada.puntaje.toLocaleString("es-CL")} de 100.`
           : valor === "sin_dato"
             ? "Elegiste seguir sin este dato: el resultado será parcial."
-            : "Falta el puntaje de solidez financiera, de 0 a 100. Se obtiene con el balance de la empresa."}
+            : "Falta el puntaje de solidez financiera, de 0 a 100. Si no lo tienes, puedes seguir sin este dato."}
       </p>
       {balance && (
         <div className="rounded-md bg-papel p-4">

@@ -41,7 +41,7 @@ async function Contenido({ params }: { params: Params }) {
         </Link>
         <h1 className="mt-2 font-serif text-3xl">{d.nombre}</h1>
       </div>
-      <Cuestionario empresaId={empresaId} id={d.id} version={d.version} iniciales={d.respuestas} balance={await ultimoBalance(empresaId)} {...paraResponder(d.modelo)} />
+      <Cuestionario empresaId={empresaId} id={d.id} version={d.version} iniciales={d.respuestas} balance={d.modelo.solvencia.desdeBalance ? await ultimoBalance(empresaId) : null} {...paraResponder(d.modelo)} />
     </div>
   );
 }

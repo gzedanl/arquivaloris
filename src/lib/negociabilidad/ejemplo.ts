@@ -36,7 +36,7 @@ export const MODELO_EJEMPLO: Modelo = {
     pregunta("C2", "personas", "estructural"),
   ],
   opcionalidad: { bloque: "alternativas", peso: 50 },
-  solvencia: { peso: 2 },
+  solvencia: { peso: 2, desdeBalance: true },
   niveles: [
     { id: "rojo", hasta: 30, nombre: "Rojo (ejemplo)", descripcion: "Nivel bajo de ejemplo.", tono: "alerta" },
     { id: "amarillo", hasta: 60, nombre: "Amarillo (ejemplo)", descripcion: "Nivel medio de ejemplo.", tono: "atencion" },

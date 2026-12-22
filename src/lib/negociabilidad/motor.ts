@@ -70,8 +70,11 @@ export const modeloSchema = z
     preguntas: z.array(pregunta).min(1).max(60).refine(distintos, "hay preguntas con el mismo id"),
     /** Bloque que se informa por separado. `peso`: qué porcentaje del índice aporta; con 0 queda fuera del cálculo. */
     opcionalidad: z.strictObject({ bloque: id, peso: z.number().min(0).max(99) }),
-    /** Peso de la solidez financiera dentro de la base, si se conoce. */
-    solvencia: z.strictObject({ peso: z.number().positive().max(100) }),
+    /**
+     * Peso de la solidez financiera dentro de la base, si se conoce. `desdeBalance`: ofrecer el puntaje del Índice de
+     * solvencia; solo si ambos miden lo mismo.
+     */
+    solvencia: z.strictObject({ peso: z.number().positive().max(100), desdeBalance: z.boolean().default(false) }),
     /** De peor a mejor. `hasta` incluye el límite; el último llega a 100. */
     niveles: z
       .array(z.strictObject({ id, hasta: puntos, nombre: texto(60), descripcion: texto(), tono: z.enum(TONOS) }))
