@@ -38,7 +38,7 @@ export function recomendarPorSolvencia(r: Pick<ResultadoSolvencia, "nivel" | "in
       { servicio: "valorizacion", motivo: "Tu solvencia es buena. Es un buen momento para saber cuánto vale tu empresa, con respaldo, y qué la haría valer más." },
       { servicio: "tablero", motivo: "Te permite seguir tu margen y tu caja todos los meses, para mantener este resultado." },
     ];
-  const margenYCaja: Recomendacion = { servicio: "tablero", motivo: "Muestra qué clientes y productos dejan margen y cuánta caja tendrás en las próximas 13 semanas." };
+  const margenYCaja: Recomendacion = { servicio: "tablero", motivo: "Este servicio muestra qué clientes y productos dejan margen y cuánta caja tendrás en las próximas 13 semanas." };
   const valor: Recomendacion = { servicio: "valorizacion", motivo: "La hoja de ruta ordena qué corregir primero en la estructura financiera de tu empresa." };
   const punto = `Tu punto más débil es ${debil.nombre} (${debil.valor}). `;
   const [primero, segundo] = DE_MARGEN_Y_CAJA.includes(debil.id) ? [margenYCaja, valor] : [valor, margenYCaja];
