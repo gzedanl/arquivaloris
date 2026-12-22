@@ -48,10 +48,19 @@ async function Usuario() {
   const { data } = await sb.auth.getClaims();
   if (!data?.claims.sub) return null;
   const yo = { correo: String(data.claims.email ?? "") };
+  // La portada es para personas de una empresa cliente; un inversionista no la ve
+  const { count } = await sb.from("miembros_empresa").select("empresa_id", { count: "exact", head: true }).eq("user_id", data.claims.sub);
   return (
-    <form action="/sala/salir" method="post" className="flex items-center gap-2 text-tinta-suave">
-      <span className="hidden sm:inline">{yo.correo}</span>
-      <button className="underline">Salir</button>
-    </form>
+    <>
+      {Boolean(count) && (
+        <Link href="/cliente" className="hover:underline">
+          Mis servicios
+        </Link>
+      )}
+      <form action="/sala/salir" method="post" className="flex items-center gap-2 text-tinta-suave">
+        <span className="hidden sm:inline">{yo.correo}</span>
+        <button className="underline">Salir</button>
+      </form>
+    </>
   );
 }

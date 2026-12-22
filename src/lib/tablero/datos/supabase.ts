@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { clienteServicio, clienteUsuario } from "@/lib/supabase/clientes";
 import { entorno } from "@/lib/entorno";
+import { almacenServicios } from "@/lib/servicios";
 import { EMPRESA_EJEMPLO, corteEjemplo, generarEjemplo } from "../ejemplo";
 import { EMPRESA_MEDIO_EJEMPLO, generarEjemploMedio } from "../ejemplo-medio";
 import { perfilDe, type Perfil } from "../perfiles";
@@ -385,7 +386,7 @@ export const almacenTableroSupabase: AlmacenTablero = {
   },
 
   async darAcceso(empresaId, correo, rol) {
-    // Altas de usuarios y membresías: solo el servidor, después de verificar que quien llama es del equipo.
+    // Altas de usuarios: solo el servidor, después de verificar que quien llama es del equipo.
     const admin = clienteServicio();
     const { data: existente } = await admin.rpc("tmc_usuario_por_correo", { p_correo: correo });
     let userId = existente as string | null;
@@ -396,13 +397,12 @@ export const almacenTableroSupabase: AlmacenTablero = {
       userId = data.user.id;
       resultado = "invitado";
     }
-    const { error } = await admin.from("miembros_empresa").upsert({ empresa_id: empresaId, user_id: userId, rol }, { onConflict: "empresa_id,user_id" });
-    if (error) fallar("dar acceso", error);
+    await almacenServicios().cambiarAcceso(empresaId, userId, "tablero", rol);
     return resultado;
   },
 
   async quitarAcceso(empresaId, userId) {
-    const { error } = await clienteServicio().from("miembros_empresa").delete().eq("empresa_id", empresaId).eq("user_id", userId);
-    if (error) fallar("quitar acceso", error);
+    // Solo el Tablero: si la persona también entra a la Sala u otro servicio, lo conserva.
+    await almacenServicios().cambiarAcceso(empresaId, userId, "tablero", null);
   },
 };

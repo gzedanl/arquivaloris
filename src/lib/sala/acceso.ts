@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { z } from "zod";
 import { supabaseConfigurado } from "@/lib/entorno";
+import { almacenServicios } from "@/lib/servicios";
 import { clienteUsuario } from "@/lib/supabase/clientes";
 import type { Instrumento, TipoSala } from "./plantilla";
 
@@ -109,15 +110,7 @@ export async function contextoSala(salaIdCrudo: string): Promise<ContextoSala> {
 
   if (s) {
     let rol: Exclude<RolSala, "inversionista"> | null = (await esEquipo(usuario.id)) ? "equipo" : null;
-    if (!rol) {
-      const { data: m } = await sb
-        .from("miembros_empresa")
-        .select("rol")
-        .eq("empresa_id", s.empresa_id)
-        .eq("user_id", usuario.id)
-        .maybeSingle();
-      rol = (m?.rol as "dueno" | "editor" | "lector" | undefined) ?? null;
-    }
+    rol ??= await almacenServicios().rol(s.empresa_id, "sala");
     if (rol) {
       return {
         usuario,

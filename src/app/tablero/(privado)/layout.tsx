@@ -35,6 +35,11 @@ async function Usuario() {
   const yo = await exigirUsuarioTablero();
   return (
     <>
+      {!yo.esEquipo && (
+        <Link href="/cliente" className="hover:underline">
+          Mis servicios
+        </Link>
+      )}
       {yo.esEquipo && (
         <>
           <Link href="/tablero/admin" className="hover:underline">

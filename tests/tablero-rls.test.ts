@@ -62,6 +62,8 @@ beforeAll(async () => {
     insert into empresas (id, nombre) values ('${A}', 'Empresa A'), ('${B}', 'Empresa B');
     insert into miembros_empresa (empresa_id, user_id, rol) values
       ('${A}', '${U.duenoA}', 'dueno'), ('${A}', '${U.lectorA}', 'lector'), ('${B}', '${U.duenoB}', 'dueno');
+    insert into srv_servicios_empresa (empresa_id, servicio) values ('${A}', 'tablero'), ('${B}', 'tablero');
+    insert into srv_accesos (empresa_id, user_id, servicio, rol) select empresa_id, user_id, 'tablero', rol from miembros_empresa;
   `);
 });
 

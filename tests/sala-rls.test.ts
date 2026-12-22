@@ -71,6 +71,7 @@ beforeAll(async () => {
     insert into salas (id, empresa_id, nombre, nda_version, estado, meta_monto) values
       ('${SALA}', '${EMP}', 'Serie A', 'nda-v1', 'abierta', 1000),
       ('${SALA2}', '${EMP2}', 'Otra ronda', 'nda-v1', 'abierta', 500);
+    insert into srv_accesos (empresa_id, user_id, servicio, rol) select empresa_id, user_id, 'sala', rol from miembros_empresa;
     insert into sala_carpetas (id, sala_id, nombre, de_consultora) values
       ('${CARP_FIN}', '${SALA}', 'Financiero', false), ('${CARP_LEGAL}', '${SALA}', 'Legal', false),
       ('${CARP_CONS}', '${SALA}', 'Arquivaloris', true), ('${CARP_S2}', '${SALA2}', 'Financiero', false);

@@ -8,6 +8,7 @@ import { NOMBRE_ESTADO, type EstadoComercial } from "@/lib/datos/tipos";
 import { almacenEncargos, almacenErp, almacenPropuestas } from "@/lib/erp/datos";
 import { estadoVisible, NOMBRE_ESTADO_PROPUESTA, totalesPropuesta } from "@/lib/erp/propuestas";
 import { nombreDesafio } from "@/lib/erp/solicitud";
+import { servicioPorId } from "@/lib/servicios/catalogo";
 import { COLOR_ESTADO } from "../../_componentes/estilos";
 import { fechaHoraChile, formatoUf, hoyChile } from "@/lib/erp/pipeline";
 import { NOMBRE_INTERACCION, TIPOS_INTERACCION, type Actividad, type TipoInteraccion } from "@/lib/erp/tipos";
@@ -21,6 +22,7 @@ import {
   registrarInteraccion,
 } from "../../acciones";
 import { Campo, CamposCita, CamposTarea, claseInput, FilaCita, ListaTareas, SelectorPersona, SelectorServicio } from "../../_componentes/Campos";
+import { ServiciosEmpresa } from "../../servicios/ServiciosEmpresa";
 import { FormAccion, SelectorEstadoErp } from "../../_componentes/Formularios";
 
 export default function FichaEmpresa({ params }: PageProps<"/erp/empresas/[id]">) {
@@ -45,6 +47,10 @@ function textoActividad(a: Actividad): string {
   if (a.tipo === "solicitud_web") {
     const w = (a.detalle ?? {}) as { nombre?: string; desafio?: string; mensaje?: string | null };
     return `Pidió una conversación desde la web (${w.nombre ?? ""}): ${nombreDesafio(w.desafio)}${w.mensaje ? `. «${w.mensaje}»` : ""}`;
+  }
+  if (a.tipo === "solicitud_servicio") {
+    const s = (a.detalle as { servicio?: string } | null)?.servicio ?? "";
+    return `Solicitó un servicio desde su portada: ${servicioPorId(s)?.nombre ?? s}`;
   }
   if (a.tipo === "creada") return `Empresa creada a mano${d.origen ? ` (origen: ${d.origen})` : ""}`;
   if ((TIPOS_INTERACCION as readonly string[]).includes(a.tipo)) return `${NOMBRE_INTERACCION[a.tipo as TipoInteraccion]}: ${d.texto ?? ""}`;
@@ -234,6 +240,10 @@ async function Contenido({ params }: { params: PageProps<"/erp/empresas/[id]">["
                 </Campo>
               </div>
             </FormAccion>
+          </Tarjeta>
+
+          <Tarjeta titulo="Servicios">
+            <ServiciosEmpresa empresaId={f.empresaId} />
           </Tarjeta>
 
           <Tarjeta titulo="Contactos">
