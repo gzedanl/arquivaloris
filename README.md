@@ -102,7 +102,8 @@ diagnóstico guarda la configuración y la versión de preguntas con que se calc
 1. **Supabase**: crear un proyecto (o usar el de AXIS) y ejecutar `supabase/migrations/*.sql` en el SQL Editor
    (o `supabase db push` con la CLI).
 2. **Auth**: en Authentication → URL Configuration, poner `NEXT_PUBLIC_URL_SITIO` como Site URL y agregar
-   `<sitio>/auth/confirmar` a Redirect URLs. El primer administrador se crea a mano: invitarlo en Authentication → Users y
+   `<sitio>/**` a Redirect URLs (cubre `/auth/confirmar?next=…` y `/tablero/auth/confirmar`). En producción el sitio es
+   `https://www.arquivaloris.com`; si cambia, actualizar también `HOST_SITIO` en `next.config.ts`. El primer administrador se crea a mano: invitarlo en Authentication → Users y
    ejecutar `supabase/equipo.sql` con su correo. Al resto del equipo lo invita ese administrador desde `/erp/equipo`.
 3. **Resend**: crear cuenta, verificar el dominio de envío y copiar la API key.
 4. **Vercel**: importar este repositorio y cargar las variables de `.env.example` (la clave secreta solo como variable de servidor).
