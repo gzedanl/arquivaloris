@@ -405,4 +405,19 @@ describe("ERP: liquidaciones", () => {
     expect((await db.query(`select id from erp_cobros where encargo_id = '${E}'`)).rows).toHaveLength(0);
     expect((await db.query(`select id from erp_liquidaciones`)).rows).toHaveLength(0);
   });
+
+  it("supuestos: solo un administrador los ve y los cambia", async () => {
+    const [s] = await como<{ id: string; created_by: string }>(ADM, `insert into erp_supuestos (encargo_id, nombre, datos) values ('${E}', 'Base', '{}') returning id, created_by`);
+    expect(s.created_by).toBe(ADM);
+    await como(ADM, `insert into erp_supuestos (proyecto, nombre, datos) values ('Proyecto nuevo', 'Base', '{}')`);
+    await expect(como(ADM, `insert into erp_supuestos (nombre, datos) values ('Sin proyecto', '{}')`)).rejects.toThrow(/check constraint/);
+    for (const uid of [CON, U.cliente]) {
+      expect(await como(uid, `select * from erp_supuestos`)).toHaveLength(0);
+      expect(await como(uid, `update erp_supuestos set nombre = 'x' returning id`)).toHaveLength(0);
+      await expect(como(uid, `insert into erp_supuestos (proyecto, nombre, datos) values ('x', 'x', '{}')`)).rejects.toThrow(/row-level security/);
+    }
+    await expect(como(null, `select * from erp_supuestos`, "anon")).rejects.toThrow(/permission denied/);
+    expect(await como(ADM, `update erp_supuestos set nombre = 'Optimista' where id = '${s.id}' returning id`)).toHaveLength(1);
+    expect(await como(ADM, `delete from erp_supuestos returning id`)).toHaveLength(2);
+  });
 });

@@ -12,6 +12,7 @@ import { almacenHerramientasMemoria, almacenHerramientasSupabase } from "./herra
 import type { AlmacenHerramientas } from "../herramientas";
 import { almacenLiquidacionesMemoria } from "./liquidaciones-memoria";
 import { almacenLiquidacionesSupabase } from "./liquidaciones-supabase";
+import { almacenSupuestosMemoria, almacenSupuestosSupabase, type AlmacenSupuestos } from "./supuestos";
 import type { AlmacenEncargos, AlmacenErp, AlmacenLiquidaciones, AlmacenPropuestaPublica, AlmacenPropuestas } from "../tipos";
 
 export function almacenHerramientas(): AlmacenHerramientas {
@@ -43,6 +44,11 @@ export function almacenEncargos(): AlmacenEncargos {
 export function almacenLiquidaciones(): AlmacenLiquidaciones {
   exigirConfiguracion();
   return modoDemo ? almacenLiquidacionesMemoria : almacenLiquidacionesSupabase;
+}
+
+export function almacenSupuestos(): AlmacenSupuestos {
+  exigirConfiguracion();
+  return modoDemo ? almacenSupuestosMemoria : almacenSupuestosSupabase;
 }
 
 /** Solo para /api/contacto (formulario público de la landing), después de validar el formulario. */
