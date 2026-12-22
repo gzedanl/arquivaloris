@@ -227,7 +227,7 @@ con el mismo ingreso del equipo que el panel, y trabaja sobre la misma ficha de 
 | 3. Encargos y cobranza | Encargo desde la propuesta aceptada con sus cobros agendados, hitos, horas por consultor, cobranza con folio del SII y fee de éxito desde la ronda de la Sala | Construida |
 
 Rutas: `/erp` (pipeline; `?ver=mias` solo las propias), `/erp/empresas/nueva`, `/erp/empresas/:id` (ficha), `/erp/tareas`, `/erp/agenda`,
-`/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/liquidaciones`, `/erp/reparto`, `/erp/calculadora`, `/erp/herramientas`, `/erp/ajustes` (parámetros del cotizador) y,
+`/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/liquidaciones`, `/erp/supuestos`, `/erp/reparto`, `/erp/calculadora`, `/erp/herramientas`, `/erp/ajustes` (parámetros del cotizador) y,
 para el cliente, `/propuesta/:id?t=…`.
 
 | Qué | Archivo |
@@ -292,6 +292,21 @@ fondo de la empresa.
   `/erp/liquidaciones` y viven en la base, porque el repositorio es público.
 - `/erp/reparto` es una proyección con el modelo de la mesa comercial y puede dar otro resultado.
 - Cálculos: `src/lib/erp/liquidaciones.ts`. Pruebas: `tests/erp-liquidaciones.test.ts` y `tests/erp-rls.test.ts`.
+
+### Supuestos
+
+`/erp/supuestos` guarda escenarios por proyecto con ingresos, gastos y repartos proyectados, mes a mes. Solo para
+administradores. No crea ni cambia cobros, pagos ni liquidaciones.
+
+- El proyecto es un encargo (el escenario parte con su equipo y sus ítems abiertos) o solo un nombre, y se puede ligar al
+  encargo después. "Duplicar" sirve para probar variantes; la lista las compara.
+- Usa las reglas de [Liquidaciones](#liquidaciones), incluido el descuento de la comisión de éxito. Las cuotas se proyectan
+  una por mes.
+- Los gastos salen de la parte de la empresa, como en los pagos reales. Un gasto pagado "entre todos" se descuenta antes de
+  repartir, para comparar; si aún no hay cobros que lo cubran, se recupera con los siguientes.
+- Montos sin IVA, en pesos con el valor de la UF guardado en cada escenario.
+- Tabla `erp_supuestos` (`supabase/migrations/20261224000000_erp_supuestos.sql`). Cálculos: `src/lib/erp/supuestos.ts`.
+  Pruebas: `tests/erp-supuestos.test.ts` y `tests/erp-rls.test.ts`.
 
 ### Reparto de ingresos
 

@@ -77,6 +77,14 @@ async function Contenido({ params }: { params: PageProps<"/erp/encargos/[id]">["
               </Link>
             </>
           )}
+          {yo.rol === "admin" && (
+            <>
+              {" · "}
+              <Link href={`/erp/supuestos?encargo=${e.id}`} className="underline">
+                Supuestos
+              </Link>
+            </>
+          )}
         </p>
         <h1 className="font-serif text-3xl">{e.nombre}</h1>
         <p className="text-sm text-tinta-suave">Desde el {fechaChile(e.inicio)}</p>
