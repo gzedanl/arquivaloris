@@ -194,7 +194,7 @@ con el mismo ingreso del equipo que el panel, y trabaja sobre la misma ficha de 
 | 3. Encargos y cobranza | Encargo desde la propuesta aceptada con sus cobros agendados, hitos, horas por consultor, cobranza con folio del SII y fee de éxito desde la ronda de la Sala | Construida |
 
 Rutas: `/erp` (pipeline; `?ver=mias` solo las propias), `/erp/empresas/nueva`, `/erp/empresas/:id` (ficha), `/erp/tareas`, `/erp/agenda`,
-`/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/reparto`, `/erp/calculadora`, `/erp/herramientas`, `/erp/ajustes` (parámetros del cotizador) y,
+`/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/liquidaciones`, `/erp/reparto`, `/erp/calculadora`, `/erp/herramientas`, `/erp/ajustes` (parámetros del cotizador) y,
 para el cliente, `/propuesta/:id?t=…`.
 
 | Qué | Archivo |
@@ -237,6 +237,28 @@ para el cliente, `/propuesta/:id?t=…`.
   junto a los parámetros del cotizador, así que no hace falta migración. Las ven todos los del equipo y solo un administrador
   las cambia. En modo demostración aparecen dos productos ficticios.
 - Cálculos: `src/lib/erp/calculadora.ts`. Pruebas: `tests/erp-calculadora.test.ts`.
+
+### Liquidaciones
+
+En cada encargo, un administrador define el **equipo** (uno o dos consultores y quién trajo al cliente), los **ítems de
+cobro** y registra los **pagos**. `/erp/liquidaciones` suma lo cobrado, lo que falta pagarle a cada persona, lo pagado y el
+fondo de la empresa.
+
+- Reparto por defecto de cada ítem: 70% consultores, 10% quien trajo al cliente, 20% empresa. Comisión de éxito: 8%,
+  repartida 70% consultores y 30% empresa. La división entre dos consultores se elige en cada ítem.
+- Se reparte el neto sin IVA efectivamente pagado, en pesos enteros; la empresa absorbe el redondeo. Sin nadie que haya
+  traído al cliente, ese 10% queda en la empresa. Los gastos del proyecto salen de la parte de la empresa.
+- Lo pagado por los ítems marcados "se descuenta" se rebaja de la comisión de éxito, una sola vez.
+- Al abrir un encargo desde una propuesta, cada línea crea su ítem y sus cobros quedan ligados a él. Esos cobros se pagan
+  registrando el pago en el encargo, no con "Marcar pagado". Un pago no agendado crea su cobro, ya pagado, en Cobranza.
+- Cada pago guarda una foto del reparto: cambiar el equipo o el ítem después no altera lo ya liquidado.
+- Tablas `erp_acuerdos`, `erp_items`, `erp_pagos` y `erp_liquidaciones` (`supabase/migrations/20261222000000_erp_liquidaciones.sql`).
+  Pagos y liquidaciones solo se escriben con las funciones `erp_registrar_pago`, `erp_eliminar_pago`, `erp_pagar_liquidacion`
+  y `erp_deshacer_liquidacion`, que exigen un administrador.
+- Las personas son los participantes de `/erp/reparto`. Los valores de los ítems frecuentes se cargan en
+  `/erp/liquidaciones` y viven en la base, porque el repositorio es público.
+- `/erp/reparto` es una proyección con el modelo de la mesa comercial y puede dar otro resultado.
+- Cálculos: `src/lib/erp/liquidaciones.ts`. Pruebas: `tests/erp-liquidaciones.test.ts` y `tests/erp-rls.test.ts`.
 
 ### Reparto de ingresos
 

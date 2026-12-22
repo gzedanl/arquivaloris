@@ -86,6 +86,8 @@ export const configRepartoSchema = z.object({
     /** Valor de la UF para pasar a pesos. null = usar el de la calculadora. */
     valorUfClp: z.number().positive().max(1e6).nullable(),
   }),
+  /** Valor en UF de los ítems de cobro frecuentes (ver PLANTILLAS_ITEM en liquidaciones.ts). */
+  valoresItem: z.record(z.string().max(60), z.number().positive().max(1e6)),
 });
 export type ConfigReparto = z.infer<typeof configRepartoSchema>;
 
@@ -96,6 +98,7 @@ export const CONFIG_REPARTO_DEFECTO: ConfigReparto = {
   participantes: [],
   encargos: {},
   sueldos: { gastosFijosClp: 0, sueldoBrutoClp: 0, retencionPct: 16, valorUfClp: null },
+  valoresItem: {},
 };
 
 export const ASIGNACION_VACIA: Asignacion = { venta: [], ejecucion: [], terceros: [], costoExterno: 0, monedaCosto: "UF", todoBasal: false };
@@ -104,7 +107,7 @@ export const ASIGNACION_VACIA: Asignacion = { venta: [], ejecucion: [], terceros
 export function normalizarConfigReparto(raw: unknown): ConfigReparto {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const forma = configRepartoSchema.shape;
-  const campo = <K extends "modelo" | "liberada" | "exitoConVenta" | "sueldos">(k: K): ConfigReparto[K] => {
+  const campo = <K extends "modelo" | "liberada" | "exitoConVenta" | "sueldos" | "valoresItem">(k: K): ConfigReparto[K] => {
     const v = forma[k].safeParse(r[k]);
     return (v.success ? v.data : CONFIG_REPARTO_DEFECTO[k]) as ConfigReparto[K];
   };
@@ -119,7 +122,7 @@ export function normalizarConfigReparto(raw: unknown): ConfigReparto {
       if (v.success) encargos[id] = v.data;
     }
   }
-  return { modelo: campo("modelo"), liberada: campo("liberada"), exitoConVenta: campo("exitoConVenta"), participantes, encargos, sueldos: campo("sueldos") };
+  return { modelo: campo("modelo"), liberada: campo("liberada"), exitoConVenta: campo("exitoConVenta"), participantes, encargos, sueldos: campo("sueldos"), valoresItem: campo("valoresItem") };
 }
 
 /** Porcentajes de un cobro sin comisión de venta: el 10% de venta se mueve según la política. */

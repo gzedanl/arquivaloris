@@ -1,16 +1,17 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { demoDb } from "@/lib/datos/memoria";
+import { estLiquidaciones } from "./liquidaciones-memoria";
 import type { AlmacenEncargos, Cobro, Encargo, Hito, RegistroHoras } from "../tipos";
 
 /** Modo demostración: encargos y cobros en memoria. Sin salas (la Sala no tiene modo demostración). */
 type EncargoDemo = Omit<Encargo, "empresa" | "responsable" | "horasRegistradas"> & { responsableId: string | null };
-type CobroDemo = Omit<Cobro, "encargo" | "empresaId" | "empresa">;
+export type CobroDemo = Omit<Cobro, "encargo" | "empresaId" | "empresa">;
 
 const g = globalThis as unknown as {
   __arqEncargos?: { encargos: EncargoDemo[]; hitos: (Hito & { encargoId: string })[]; horas: (RegistroHoras & { encargoId: string })[]; cobros: CobroDemo[] };
 };
-const est = (g.__arqEncargos ??= { encargos: [], hitos: [], horas: [], cobros: [] });
+export const est = (g.__arqEncargos ??= { encargos: [], hitos: [], horas: [], cobros: [] });
 
 const YO = { id: "demo", nombre: "Modo demostración" };
 const empresa = (id: string) => demoDb().empresas.find((e) => e.id === id)?.nombre ?? "—";
@@ -75,8 +76,12 @@ export const almacenEncargosMemoria: AlmacenEncargos = {
       feeExitoPct: n.feeExitoPct,
       notas: null,
     });
-    for (const c of n.cobros) {
-      est.cobros.push({ id: randomUUID(), encargoId: id, ...c, estado: "pendiente", folioSii: null, facturadoEl: null, pagadoEl: null, baseExito: null, pctExito: null });
+    for (const { datos, cobros } of n.items) {
+      const itemId = randomUUID();
+      estLiquidaciones.items.push({ ...datos, id: itemId, encargoId: id, activo: true });
+      for (const c of cobros) {
+        est.cobros.push({ id: randomUUID(), encargoId: id, ...c, estado: "pendiente", folioSii: null, facturadoEl: null, pagadoEl: null, baseExito: null, pctExito: null, itemId });
+      }
     }
     for (const nombre of n.hitos) est.hitos.push({ id: randomUUID(), encargoId: id, nombre, fecha: null, hechoAt: null });
     return id;
@@ -128,6 +133,7 @@ export const almacenEncargosMemoria: AlmacenEncargos = {
       pagadoEl: null,
       baseExito: c.baseExito ?? null,
       pctExito: c.pctExito ?? null,
+      itemId: c.itemId ?? null,
     });
   },
   async facturarCobro(id, folio, fecha) {
@@ -138,15 +144,18 @@ export const almacenEncargosMemoria: AlmacenEncargos = {
   async pagarCobro(id, fecha) {
     const c = buscarCobro(id);
     if (c.estado !== "pendiente" && c.estado !== "facturado") throw new Error("El cobro no está abierto");
+    if (c.itemId) throw new Error("Este cobro se reparte: registra el pago en el encargo");
     Object.assign(c, { estado: "pagado", pagadoEl: fecha });
   },
   async anularCobro(id) {
     const c = buscarCobro(id);
     if (c.estado === "pagado") throw new Error("Un cobro pagado no se anula");
+    if (estLiquidaciones.pagos.some((p) => p.cobroId === id)) throw new Error("El cobro tiene pagos registrados: elimínalos primero en el encargo");
     c.estado = "anulado";
   },
   async borrarCobro(id) {
     if (buscarCobro(id).estado !== "pendiente") throw new Error("Solo se borran cobros pendientes");
+    if (estLiquidaciones.pagos.some((p) => p.cobroId === id)) throw new Error("El cobro tiene pagos registrados: elimínalos primero en el encargo");
     est.cobros = est.cobros.filter((c) => c.id !== id);
   },
   async salasDeEmpresa() {

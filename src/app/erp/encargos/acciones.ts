@@ -5,7 +5,8 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { exigirEquipo } from "@/lib/auth";
 import { feeExito, MONEDAS, planDeCobros } from "@/lib/erp/cobranza";
-import { almacenEncargos, almacenErp, almacenPropuestas } from "@/lib/erp/datos";
+import { almacenEncargos, almacenErp, almacenLiquidaciones, almacenPropuestas } from "@/lib/erp/datos";
+import { exitoPorAgendar, itemDePropuesta } from "@/lib/erp/liquidaciones";
 import { hoyChile } from "@/lib/erp/pipeline";
 import { ROLES, type EntradaCotizador } from "@/lib/erp/propuestas";
 
@@ -25,7 +26,7 @@ const listo = (mensaje: string): ResultadoAccion => {
 
 /**
  * Abre el encargo de una propuesta aceptada: agenda sus cobros (pagos únicos al inicio, una cuota por mes de cada
- * mensualidad), deja los pagos únicos como hitos, toma las horas del cotizador como presupuesto y, si la empresa
+ * mensualidad), crea un ítem de cobro por línea, deja los pagos únicos como hitos, toma las horas del cotizador como presupuesto y, si la empresa
  * tiene una sola sala, la vincula para el fee de éxito.
  */
 export async function abrirEncargo(propuestaId: string): Promise<ResultadoAccion> {
@@ -54,7 +55,10 @@ export async function abrirEncargo(propuestaId: string): Promise<ResultadoAccion
       responsableId: ficha?.responsable?.id ?? yo.id,
       horasPresupuestadas: horas || null,
       feeExitoPct: plan.feeExitoPct,
-      cobros: plan.cobros,
+      items: p.items.flatMap((i) => {
+        const datos = itemDePropuesta(i, inicio);
+        return datos ? [{ datos, cobros: planDeCobros([i], inicio).cobros }] : [];
+      }),
       hitos: p.items.filter((i) => i.modalidad === "unico").map((i) => i.descripcion),
     });
   } catch (e) {
@@ -80,7 +84,7 @@ export async function crearEncargo(_prev: ResultadoAccion | null, form: FormData
       responsableId: yo.id,
       horasPresupuestadas: null,
       feeExitoPct: null,
-      cobros: [],
+      items: [],
       hitos: [],
     });
   } catch (e) {
@@ -176,16 +180,48 @@ export async function crearCobro(encargoId: string, _prev: ResultadoAccion | nul
     .object({ concepto: z.string().min(1).max(300), moneda: z.enum(MONEDAS), monto: z.number().gt(0).max(1e13), vence: z.iso.date() })
     .safeParse({ concepto: campo(form, "concepto"), moneda: campo(form, "moneda"), monto: numero(campo(form, "monto")), vence: campo(form, "vence") });
   if (!d.success) return { ok: false, mensaje: "El cobro necesita concepto, monto y fecha." };
-  await almacenEncargos().crearCobro(uuid.parse(encargoId), { ...d.data, origen: "otro" });
+  const almacen = almacenEncargos();
+  const encargo = uuid.parse(encargoId);
+  const itemId = campo(form, "itemId");
+  const item = itemId ? (await almacenLiquidaciones().items({ encargoId: encargo })).find((i) => i.id === itemId) : null;
+  if (itemId && !item) return { ok: false, mensaje: "El ítem no existe." };
+  if (item?.forma === "exito") return { ok: false, mensaje: "La comisión de éxito se agenda con lo cerrado en la ronda, o se registra al recibir el pago." };
+  if (item && item.moneda !== d.data.moneda) return { ok: false, mensaje: `Ese ítem se cobra en ${item.moneda}.` };
+  await almacen.crearCobro(encargo, { ...d.data, origen: item ? (item.forma === "mensual" ? "mensual" : "unico") : "otro", itemId: item?.id ?? null });
   return listo("Cobro agregado.");
 }
 
-/** Agenda el fee de éxito sobre lo cerrado en la ronda de la sala, descontando lo ya cobrado por éxito. */
+/**
+ * Agenda el fee de éxito sobre lo cerrado en la ronda de la sala, descontando lo ya cobrado por éxito. Si el encargo tiene
+ * un ítem de éxito, usa su porcentaje y rebaja también lo pagado por los ítems que se descuentan.
+ */
 export async function cobrarExito(encargoId: string): Promise<ResultadoAccion> {
-  await exigirEquipo();
+  const yo = await exigirEquipo();
   const almacen = almacenEncargos();
   const e = await almacen.obtener(uuid.parse(encargoId));
   if (!e) return { ok: false, mensaje: "Encargo no encontrado." };
+  const items = await almacenLiquidaciones().items({ encargoId: e.id });
+  const item = items.find((i) => i.forma === "exito" && i.activo);
+  if (item && e.ronda) {
+    if (yo.rol !== "admin") return { ok: false, mensaje: "Este fee se reparte: lo agenda un administrador." };
+    if (e.ronda.moneda !== "CLP") return { ok: false, mensaje: "La ronda no está en pesos: registra el pago en pesos cuando llegue." };
+    const pagos = await almacenLiquidaciones().pagos({ encargoId: e.id });
+    const f = exitoPorAgendar(e.ronda.cerrado, item, items, pagos, e.cobros);
+    if (f.agendado) return { ok: false, mensaje: "Ya hay un cobro de éxito abierto. Regístralo o anúlalo antes de agendar otro." };
+    if (f.base <= 0) return { ok: false, mensaje: "No hay capital cerrado nuevo sobre el cual cobrar." };
+    if (f.neto <= 0) return { ok: false, mensaje: "Lo ya pagado cubre toda la comisión: registra el pago por el monto cerrado para dejarla en cero." };
+    await almacen.crearCobro(e.id, {
+      concepto: `Fee de éxito ${item.feePct}% sobre lo cerrado en "${e.ronda.salaNombre}"`,
+      origen: "exito",
+      moneda: "CLP",
+      monto: f.neto,
+      vence: hoyChile(),
+      baseExito: f.base,
+      pctExito: item.feePct,
+      itemId: item.id,
+    });
+    return listo("Fee de éxito agendado.");
+  }
   if (!e.ronda || e.feeExitoPct === null) return { ok: false, mensaje: "El encargo no tiene sala ni fee de éxito." };
   const ya = e.cobros.filter((c) => c.origen === "exito" && c.estado !== "anulado").reduce((s, c) => s + c.monto, 0);
   const f = feeExito(e.ronda.cerrado, e.feeExitoPct, ya);
@@ -241,6 +277,7 @@ export async function borrarCobro(id: string): Promise<ResultadoAccion> {
   try {
     await almacenEncargos().borrarCobro(uuid.parse(id));
   } catch (e) {
+    if (e instanceof Error && e.message.includes("foreign key")) return { ok: false, mensaje: "El cobro tiene pagos registrados: elimínalos primero en el encargo." };
     return fallo(e, "Solo se borran cobros pendientes.");
   }
   return listo("Borrado.");

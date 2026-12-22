@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { refresh } from "next/cache";
 import { exigirEquipo } from "@/lib/auth";
 import { leerNumero } from "@/lib/erp/calculadora";
-import { almacenPropuestas } from "@/lib/erp/datos";
+import { almacenLiquidaciones, almacenPropuestas } from "@/lib/erp/datos";
 import { MONEDAS } from "@/lib/erp/cobranza";
 import { asignacionSchema, configRepartoSchema, LIBERADA, MODELOS, participanteSchema, TIPOS_PARTICIPANTE, type Parte } from "@/lib/erp/reparto";
 
@@ -79,6 +79,13 @@ export async function borrarParticipante(id: string): Promise<ResultadoAccion> {
     const cfg = await almacen.reparto();
     const usado = Object.values(cfg.encargos).some((a) => [...a.venta, ...a.ejecucion, ...a.terceros].some((x) => x.participanteId === id && x.pct > 0));
     if (usado) return { ok: false, mensaje: "Tiene porcentajes en algún encargo. Quítaselos antes de borrarlo." };
+    const liquidaciones = almacenLiquidaciones();
+    const [acuerdos, items, pagos] = await Promise.all([liquidaciones.acuerdos({}), liquidaciones.items({}), liquidaciones.pagos({})]);
+    const enEncargos =
+      acuerdos.some((a) => [a.consultorA, a.consultorB, a.referidor].includes(id)) ||
+      items.some((i) => i.consultorA === id || i.consultorB === id) ||
+      pagos.some((p) => p.liquidaciones.some((l) => l.participanteId === id));
+    if (enEncargos) return { ok: false, mensaje: "Está en el equipo o en los pagos de algún encargo, así que no se puede borrar." };
     await almacen.guardarReparto({ ...cfg, participantes: cfg.participantes.filter((p) => p.id !== id) }, yo.id);
     refresh();
     return { ok: true, mensaje: "Participante borrado." };

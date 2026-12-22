@@ -2,6 +2,7 @@ import type { EstadoComercial } from "@/lib/datos/tipos";
 import type { ConfigCalculadora } from "./calculadora";
 import type { ConfigReparto } from "./reparto";
 import type { ConfigCotizador, EstadoPropuesta, ItemPropuesta } from "./propuestas";
+import type { Acuerdo, DatosItem, Item, LineaLiquidacion, Pago } from "./liquidaciones";
 import type { CobroNuevo, EstadoCobro, Moneda, OrigenCobro } from "./cobranza";
 
 export const TIPOS_TAREA = ["seguimiento", "llamada", "correo", "reunion", "otro"] as const;
@@ -269,6 +270,8 @@ export interface Cobro {
   pagadoEl: string | null;
   baseExito: number | null;
   pctExito: number | null;
+  /** Ítem de cobro: su pago se registra en el encargo, con reparto. */
+  itemId: string | null;
 }
 
 export interface Hito {
@@ -322,7 +325,8 @@ export interface NuevoEncargo {
   responsableId: string | null;
   horasPresupuestadas: number | null;
   feeExitoPct: number | null;
-  cobros: CobroNuevo[];
+  /** Ítems de cobro, cada uno con los cobros que quedan agendados. */
+  items: { datos: DatosItem; cobros: CobroNuevo[] }[];
   hitos: string[];
 }
 
@@ -338,11 +342,46 @@ export interface AlmacenEncargos {
   registrarHoras(encargoId: string, r: { fecha: string; horas: number; descripcion: string | null }): Promise<void>;
   borrarHoras(id: string): Promise<void>;
   cobros(filtro: { encargoId?: string; abiertos?: boolean }): Promise<Cobro[]>;
-  crearCobro(encargoId: string, c: CobroNuevo & { baseExito?: number | null; pctExito?: number | null }): Promise<void>;
+  crearCobro(encargoId: string, c: CobroNuevo & { baseExito?: number | null; pctExito?: number | null; itemId?: string | null }): Promise<void>;
   facturarCobro(id: string, folio: string, fecha: string): Promise<void>;
   pagarCobro(id: string, fecha: string): Promise<void>;
   anularCobro(id: string): Promise<void>;
   borrarCobro(id: string): Promise<void>;
   /** Salas de la empresa, para vincular la ronda del fee de éxito. */
   salasDeEmpresa(empresaId: string): Promise<{ id: string; nombre: string }[]>;
+}
+
+// ---------------------------------------------------------------------------
+// Liquidaciones: equipo, ítems de cobro y pagos de cada encargo
+// ---------------------------------------------------------------------------
+
+export interface NuevoPago {
+  itemId: string;
+  /** Cobro agendado que se paga; null crea uno ya pagado en Cobranza. */
+  cobroId: string | null;
+  fecha: string;
+  /** En éxito, lo levantado; en los demás, lo pagado en la moneda del ítem. */
+  monto: number;
+  ufValor: number | null;
+  neto: number;
+  descuento: number;
+  nota: string | null;
+  reparto: (LineaLiquidacion & { beneficiario: string | null })[];
+}
+
+/** Solo administradores (los ítems los ve todo el equipo). */
+export interface AlmacenLiquidaciones {
+  acuerdos(filtro: { encargoId?: string }): Promise<(Acuerdo & { encargoId: string })[]>;
+  items(filtro: { encargoId?: string }): Promise<Item[]>;
+  /** Con su reparto, del más reciente al más antiguo. */
+  pagos(filtro: { encargoId?: string }): Promise<Pago[]>;
+  guardarAcuerdo(encargoId: string, a: Acuerdo): Promise<void>;
+  crearItem(encargoId: string, d: DatosItem): Promise<void>;
+  actualizarItem(id: string, d: DatosItem): Promise<void>;
+  activarItem(id: string, activo: boolean): Promise<void>;
+  borrarItem(id: string): Promise<void>;
+  registrarPago(p: NuevoPago): Promise<void>;
+  eliminarPago(id: string): Promise<void>;
+  pagarLiquidacion(id: string, fecha: string): Promise<void>;
+  deshacerLiquidacion(id: string): Promise<void>;
 }
