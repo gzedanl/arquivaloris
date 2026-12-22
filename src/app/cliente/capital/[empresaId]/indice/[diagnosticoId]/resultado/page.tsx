@@ -7,6 +7,7 @@ import { Cargando } from "@/components/Cargando";
 import { almacenNegociabilidad } from "@/lib/negociabilidad/datos";
 import { calcularNegociabilidad, RUTAS, type Resultado } from "@/lib/negociabilidad/motor";
 import { exigirAccesoServicio } from "@/lib/servicios/acceso";
+import { recomendarPorNegociabilidad } from "@/lib/servicios/recomendaciones";
 import { COLOR_TONO } from "../../../../../solvencia/[empresaId]/estilos";
 
 type Params = PageProps<"/cliente/capital/[empresaId]/indice/[diagnosticoId]/resultado">["params"];
@@ -52,7 +53,7 @@ async function Contenido({ params }: { params: Params }) {
         </Link>
       )}
 
-      {c.estado === "listo" && <Invitacion empresaId={empresaId} desde="capital" />}
+      {c.estado === "listo" && <Invitacion empresaId={empresaId} recomendaciones={recomendarPorNegociabilidad(c.resultado, d.ruta)} />}
     </div>
   );
 }

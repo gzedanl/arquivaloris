@@ -16,7 +16,7 @@ export default function Servicios() {
           <h1 className="font-serif text-3xl">Servicios</h1>
           <p className="mt-1 max-w-3xl text-sm text-tinta-suave">
             Qué tiene activado cada cliente. Abre su ficha para activar o pausar un servicio y para invitar a sus personas. Las
-            aplicaciones gratuitas no llevan cuota: muestran al cliente qué más puede contratar.
+            aplicaciones gratuitas no llevan cuota: sus resultados recomiendan qué contratar.
           </p>
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">

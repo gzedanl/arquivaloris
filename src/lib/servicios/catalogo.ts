@@ -9,9 +9,8 @@ export const CATALOGO = [
     descripcion: "De qué personas, proveedores y clientes depende tu empresa, y cuáles no tienen reemplazo a tiempo.",
     /** Personas del cliente entran a este servicio dentro de la plataforma, cada una con su rol. */
     conAcceso: true,
-    /** Sin cuota: su fin es que el cliente conozca y contrate los servicios de `invitaA`. */
+    /** Sin cuota: sus resultados recomiendan un servicio pagado (recomendaciones.ts). */
     gratis: true,
-    invitaA: ["valorizacion", "tablero"],
   },
   {
     id: "solvencia",
@@ -19,7 +18,6 @@ export const CATALOGO = [
     descripcion: "Un puntaje de 0 a 100 con ocho cifras de tu balance, sus alertas y cómo cambia de un cierre a otro.",
     conAcceso: true,
     gratis: true,
-    invitaA: ["tablero", "valorizacion"],
   },
   {
     id: "capital",
@@ -27,7 +25,6 @@ export const CATALOGO = [
     descripcion: "Cuánto te cuesta aceptar más tasa en un crédito, o entregar más participación a un inversionista.",
     conAcceso: true,
     gratis: true,
-    invitaA: ["valorizacion", "sala"],
   },
   {
     id: "tablero",
@@ -35,7 +32,6 @@ export const CATALOGO = [
     descripcion: "Margen por cliente y producto, cartera por cobrar y caja proyectada a 13 semanas.",
     conAcceso: true,
     gratis: false,
-    invitaA: [],
   },
   {
     id: "sala",
@@ -43,7 +39,6 @@ export const CATALOGO = [
     descripcion: "La evidencia de tu ronda de capital, ordenada y compartida con inversionistas bajo confidencialidad.",
     conAcceso: true,
     gratis: false,
-    invitaA: [],
   },
   {
     id: "valorizacion",
@@ -51,7 +46,6 @@ export const CATALOGO = [
     descripcion: "Cuánto vale tu empresa, con respaldo, y qué hacer para que valga más.",
     conAcceso: false,
     gratis: false,
-    invitaA: [],
   },
   {
     id: "ley_21719",
@@ -59,16 +53,12 @@ export const CATALOGO = [
     descripcion: "Cumplimiento de la ley de protección de datos personales.",
     conAcceso: false,
     gratis: false,
-    invitaA: [],
   },
 ] as const;
 
 export type ServicioId = (typeof CATALOGO)[number]["id"];
 export type Servicio = (typeof CATALOGO)[number];
 export const IDS_SERVICIO = CATALOGO.map((s) => s.id) as [ServicioId, ...ServicioId[]];
-/** Servicios pagados que se ofrecen junto a los resultados de una aplicación gratuita. */
-export const serviciosInvitados = (id: ServicioId): Servicio[] =>
-  (servicioPorId(id)!.invitaA as readonly string[]).map((x) => servicioPorId(x)!);
 export const SERVICIOS_CON_ACCESO = CATALOGO.filter((s) => s.conAcceso);
 export const IDS_CON_ACCESO = SERVICIOS_CON_ACCESO.map((s) => s.id) as [ServicioId, ...ServicioId[]];
 export const servicioPorId = (id: string): Servicio | undefined => CATALOGO.find((s) => s.id === id);

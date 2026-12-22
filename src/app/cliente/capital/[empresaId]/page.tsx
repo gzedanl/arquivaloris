@@ -4,6 +4,7 @@ import { Invitacion } from "@/app/cliente/Invitacion";
 import { Cargando } from "@/components/Cargando";
 import { almacenNegociabilidad } from "@/lib/negociabilidad/datos";
 import { exigirAccesoServicio } from "@/lib/servicios/acceso";
+import { RECOMENDACION_SIMULADOR } from "@/lib/servicios/recomendaciones";
 import { Simulador } from "./Simulador";
 
 export default function Capital({ params }: PageProps<"/cliente/capital/[empresaId]">) {
@@ -37,8 +38,13 @@ async function Contenido({ params }: { params: PageProps<"/cliente/capital/[empr
           </Link>
         </p>
       )}
-      <Simulador />
-      <Invitacion empresaId={empresaId} desde="capital" />
+      <Simulador
+        recomendacion={{
+          credito: <Invitacion empresaId={empresaId} recomendaciones={RECOMENDACION_SIMULADOR.credito} />,
+          pide_mas: <Invitacion empresaId={empresaId} recomendaciones={RECOMENDACION_SIMULADOR.pide_mas} />,
+          acorde: <Invitacion empresaId={empresaId} recomendaciones={RECOMENDACION_SIMULADOR.acorde} />,
+        }}
+      />
     </>
   );
 }

@@ -209,8 +209,9 @@ Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servic
 - **Solicitudes.** Si el cliente pide un servicio desde su portada, queda en su ficha y crea una tarea para hoy a nombre del
   responsable. Activar el servicio la da por atendida.
 - **Aplicaciones gratuitas.** El Mapa de dependencias, el Índice de solvencia y Negociación de capital no llevan cuota (`gratis` en el
-  catálogo). Al pie de sus resultados se ofrecen los servicios pagados de `invitaA` que la empresa todavía no tiene; pedir uno crea la
-  misma solicitud que la portada.
+  catálogo). Cada resultado
+  recomienda un servicio pagado y dice por qué; las reglas están en `src/lib/servicios/recomendaciones.ts`. Si la empresa ya lo tiene, se
+  recomienda el siguiente. Pedirlo crea la misma solicitud que la portada.
 - **Cuotas.** La cuota mensual es informativa y solo la ve el equipo: no crea cobros en Cobranza.
 - **Versiones del cuestionario.** Cada archivo publicado es una versión nueva y cada mapa conserva la suya. El formato es el de
   `src/lib/mapa/ejemplo.ts`, que es ficticio.

@@ -7,6 +7,7 @@ import { Cargando } from "@/components/Cargando";
 import { almacenMapas } from "@/lib/mapa/datos";
 import { calcularMapa, NIVELES, NOMBRE_NIVEL, type Cuestionario, type DependenciaClasificada, type Nivel } from "@/lib/mapa/motor";
 import { exigirAccesoServicio } from "@/lib/servicios/acceso";
+import { recomendarPorMapa } from "@/lib/servicios/recomendaciones";
 
 const COLOR: Record<Nivel, { texto: string; borde: string }> = {
   critica: { texto: "text-alerta", borde: "border-alerta" },
@@ -106,7 +107,7 @@ async function Contenido({ params }: { params: PageProps<"/cliente/mapa/[empresa
         </section>
       )}
 
-      {r.respondidos > 0 && <Invitacion empresaId={empresaId} desde="mapa" />}
+      {r.respondidos > 0 && <Invitacion empresaId={empresaId} recomendaciones={recomendarPorMapa(r)} />}
     </div>
   );
 }
