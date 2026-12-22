@@ -208,6 +208,9 @@ Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servic
   La migración copia los accesos que ya existían, así nadie pierde el suyo.
 - **Solicitudes.** Si el cliente pide un servicio desde su portada, queda en su ficha y crea una tarea para hoy a nombre del
   responsable. Activar el servicio la da por atendida.
+- **Aplicaciones gratuitas.** El Mapa de dependencias, el Índice de solvencia y Negociación de capital no llevan cuota (`gratis` en el
+  catálogo). Al pie de sus resultados se ofrecen los servicios pagados de `invitaA` que la empresa todavía no tiene; pedir uno crea la
+  misma solicitud que la portada.
 - **Cuotas.** La cuota mensual es informativa y solo la ve el equipo: no crea cobros en Cobranza.
 - **Versiones del cuestionario.** Cada archivo publicado es una versión nueva y cada mapa conserva la suya. El formato es el de
   `src/lib/mapa/ejemplo.ts`, que es ficticio.
@@ -219,6 +222,7 @@ Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servic
 - **Índice de negociabilidad.** Es parte del servicio Negociación de capital. "No sé" no baja el puntaje, baja la confianza. La
   solidez financiera se escribe a mano. Con `solvencia.desdeBalance` en el modelo, además se ofrece el puntaje del último balance
   del Índice de solvencia a quien tenga acceso a ese servicio. El modelo de `src/lib/negociabilidad/ejemplo.ts` es ficticio: el real se sube en `/erp/servicios/capital`.
+  Mientras no haya uno publicado, el cliente ve solo el simulador.
 - Pruebas: `tests/servicios-rls.test.ts`, `tests/mapa-motor.test.ts`, `tests/solvencia-motor.test.ts`,
   `tests/capital-simulador.test.ts` y `tests/negociabilidad-motor.test.ts`.
 

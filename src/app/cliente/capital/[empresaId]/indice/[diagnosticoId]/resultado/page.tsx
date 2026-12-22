@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { Invitacion } from "@/app/cliente/Invitacion";
 import { Cargando } from "@/components/Cargando";
 import { almacenNegociabilidad } from "@/lib/negociabilidad/datos";
 import { calcularNegociabilidad, RUTAS, type Resultado } from "@/lib/negociabilidad/motor";
@@ -50,6 +51,8 @@ async function Contenido({ params }: { params: Params }) {
           {c.estado === "incompleto" ? "Seguir respondiendo" : "Cambiar respuestas"}
         </Link>
       )}
+
+      {c.estado === "listo" && <Invitacion empresaId={empresaId} desde="capital" />}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { Invitacion } from "@/app/cliente/Invitacion";
 import { Cargando } from "@/components/Cargando";
 import { almacenMapas } from "@/lib/mapa/datos";
 import { calcularMapa, NIVELES, NOMBRE_NIVEL, type Cuestionario, type DependenciaClasificada, type Nivel } from "@/lib/mapa/motor";
@@ -104,6 +105,8 @@ async function Contenido({ params }: { params: PageProps<"/cliente/mapa/[empresa
           </ul>
         </section>
       )}
+
+      {r.respondidos > 0 && <Invitacion empresaId={empresaId} desde="mapa" />}
     </div>
   );
 }

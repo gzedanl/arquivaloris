@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
-import { CATALOGO } from "@/lib/servicios/catalogo";
+import { CATALOGO, serviciosInvitados } from "@/lib/servicios/catalogo";
 
 const U = {
   equipo: "00000000-0000-0000-0000-0000000000e1",
@@ -133,6 +133,9 @@ describe("accesos por servicio", () => {
   it("el catálogo de la base y el del código coinciden", async () => {
     const enBase = await como<{ id: string; nombre: string }>(U.equipo, "select id, nombre from srv_catalogo order by id");
     expect(enBase).toEqual(CATALOGO.map(({ id, nombre }) => ({ id, nombre })).sort((a, b) => (a.id < b.id ? -1 : 1)));
+    // Las aplicaciones gratuitas invitan solo a servicios pagados
+    expect(CATALOGO.filter((c) => c.gratis).map((c) => c.id)).toEqual(["mapa", "solvencia", "capital"]);
+    for (const c of CATALOGO.filter((x) => x.gratis)) expect(serviciosInvitados(c.id).map((x) => x.gratis)).toEqual([false, false]);
   });
 });
 

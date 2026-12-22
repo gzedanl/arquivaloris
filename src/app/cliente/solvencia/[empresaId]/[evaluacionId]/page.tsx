@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { Invitacion } from "@/app/cliente/Invitacion";
 import { Cargando } from "@/components/Cargando";
 import { hoyChile } from "@/lib/erp/pipeline";
 import { formatoMonto } from "@/lib/montos";
@@ -116,6 +117,8 @@ async function Contenido({ params }: { params: PageProps<"/cliente/solvencia/[em
           </details>
         )}
       </section>
+
+      <Invitacion empresaId={empresaId} desde="solvencia" />
     </div>
   );
 }

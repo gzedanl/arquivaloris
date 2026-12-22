@@ -44,7 +44,7 @@ export async function guardarServicio(empresaId: string, servicio: string, _prev
       const tableros = await almacenTablero().listarTableros();
       if (!tableros.some((t) => t.empresaId === ids.data.e)) await almacenTablero().activarTablero(ids.data.e);
     }
-    await almacenServicios().guardar(ids.data.e, ids.data.s, d.data);
+    await almacenServicios().guardar(ids.data.e, ids.data.s, servicioPorId(ids.data.s)!.gratis ? { ...d.data, cuotaUf: null } : d.data);
   } catch (e) {
     return error(e);
   }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Invitacion } from "@/app/cliente/Invitacion";
 import { Cargando } from "@/components/Cargando";
+import { almacenNegociabilidad } from "@/lib/negociabilidad/datos";
 import { exigirAccesoServicio } from "@/lib/servicios/acceso";
 import { Simulador } from "./Simulador";
 
@@ -22,16 +24,21 @@ export default function Capital({ params }: PageProps<"/cliente/capital/[empresa
 
 async function Contenido({ params }: { params: PageProps<"/cliente/capital/[empresaId]">["params"] }) {
   const { empresaId } = await params;
-  await exigirAccesoServicio(empresaId, "capital");
+  const acceso = await exigirAccesoServicio(empresaId, "capital");
+  // Sin cuestionario publicado, el cliente ve solo el simulador
+  const conIndice = acceso.rol === "equipo" || (await almacenNegociabilidad().modeloVigente()) !== null;
   return (
     <>
-      <p className="rounded-lg border border-borde bg-white p-4 text-sm">
-        ¿Qué tan preparada está tu empresa para negociar?{" "}
-        <Link href={`/cliente/capital/${empresaId}/indice`} className="font-medium underline">
-          Calcular el Índice de negociabilidad
-        </Link>
-      </p>
+      {conIndice && (
+        <p className="rounded-lg border border-borde bg-white p-4 text-sm">
+          ¿Qué tan preparada está tu empresa para negociar?{" "}
+          <Link href={`/cliente/capital/${empresaId}/indice`} className="font-medium underline">
+            Calcular el Índice de negociabilidad
+          </Link>
+        </p>
+      )}
       <Simulador />
+      <Invitacion empresaId={empresaId} desde="capital" />
     </>
   );
 }
