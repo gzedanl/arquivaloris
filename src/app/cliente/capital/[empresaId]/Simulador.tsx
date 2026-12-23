@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { simularCapital, simularDeuda, valorPorMultiplo, type ResultadoCapital } from "@/lib/capital/simulador";
 import { leerMonto } from "@/lib/montos";
 
@@ -15,7 +15,10 @@ function formatos(m: Moneda) {
 }
 const dec = (n: number, d = 1) => n.toLocaleString("es-CL", { maximumFractionDigits: d });
 
-export function Simulador() {
+/** Qué se recomienda bajo cada resultado. Llega armado desde el servidor. */
+type Recomendaciones = Record<"credito" | "pide_mas" | "acorde", ReactNode>;
+
+export function Simulador({ recomendacion }: { recomendacion: Recomendaciones }) {
   const [vista, setVista] = useState<"deuda" | "capital">("deuda");
   const [moneda, setMoneda] = useState<Moneda>("clp");
   const boton = (v: typeof vista, texto: string) => (
@@ -48,10 +51,10 @@ export function Simulador() {
       </div>
       {/* Las dos quedan montadas: cambiar de vista no borra lo escrito */}
       <div hidden={vista !== "deuda"}>
-        <Deuda dinero={formatos(moneda)} />
+        <Deuda dinero={formatos(moneda)} recomendacion={recomendacion.credito} />
       </div>
       <div hidden={vista !== "capital"}>
-        <Capital dinero={formatos(moneda)} />
+        <Capital dinero={formatos(moneda)} recomendacion={recomendacion} />
       </div>
     </div>
   );
@@ -82,7 +85,7 @@ function useCampos<K extends string>(iniciales: Record<K, string>) {
 const claseCuadro = "min-w-0 rounded-lg border border-borde bg-white p-5";
 const NADA = Number.NaN;
 
-function Deuda({ dinero }: { dinero: (n: number) => string }) {
+function Deuda({ dinero, recomendacion }: { dinero: (n: number) => string; recomendacion: ReactNode }) {
   const { campo, n, completos } = useCampos({ monto: "", tasa: "", anios: "" });
   const [pagos, setPagos] = useState(12);
   const [tipo, setTipo] = useState<"cuota" | "vencimiento">("cuota");
@@ -155,11 +158,12 @@ function Deuda({ dinero }: { dinero: (n: number) => string }) {
           </p>
         )}
       </div>
+      {r && <div className="lg:col-span-2">{recomendacion}</div>}
     </div>
   );
 }
 
-function Capital({ dinero }: { dinero: (n: number) => string }) {
+function Capital({ dinero, recomendacion }: { dinero: (n: number) => string; recomendacion: Recomendaciones }) {
   const { campo, n, completos } = useCampos({ previo: "", ebitda: "", multiplo: "", deuda: "", aporte: "", participacion: "" });
   const [metodo, setMetodo] = useState<"directo" | "multiplo">("directo");
   const porMultiplo = metodo === "multiplo";
@@ -204,6 +208,7 @@ function Capital({ dinero }: { dinero: (n: number) => string }) {
           </p>
         )}
       </div>
+      {r && <div className="lg:col-span-2">{recomendacion[r.situacion === "pide_mas" ? "pide_mas" : "acorde"]}</div>}
     </div>
   );
 }

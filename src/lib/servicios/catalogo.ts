@@ -9,42 +9,50 @@ export const CATALOGO = [
     descripcion: "De qué personas, proveedores y clientes depende tu empresa, y cuáles no tienen reemplazo a tiempo.",
     /** Personas del cliente entran a este servicio dentro de la plataforma, cada una con su rol. */
     conAcceso: true,
+    /** Sin cuota: sus resultados recomiendan un servicio pagado (recomendaciones.ts). */
+    gratis: true,
   },
   {
     id: "solvencia",
     nombre: "Índice de solvencia",
     descripcion: "Un puntaje de 0 a 100 con ocho cifras de tu balance, sus alertas y cómo cambia de un cierre a otro.",
     conAcceso: true,
+    gratis: true,
   },
   {
     id: "capital",
     nombre: "Negociación de capital",
     descripcion: "Cuánto te cuesta aceptar más tasa en un crédito, o entregar más participación a un inversionista.",
     conAcceso: true,
+    gratis: true,
   },
   {
     id: "tablero",
     nombre: "Tablero de Margen y Caja",
     descripcion: "Margen por cliente y producto, cartera por cobrar y caja proyectada a 13 semanas.",
     conAcceso: true,
+    gratis: false,
   },
   {
     id: "sala",
     nombre: "Sala de inversionistas",
     descripcion: "La evidencia de tu ronda de capital, ordenada y compartida con inversionistas bajo confidencialidad.",
     conAcceso: true,
+    gratis: false,
   },
   {
     id: "valorizacion",
     nombre: "Valorización y Hoja de Ruta",
     descripcion: "Cuánto vale tu empresa, con respaldo, y qué hacer para que valga más.",
     conAcceso: false,
+    gratis: false,
   },
   {
     id: "ley_21719",
     nombre: "Ley 21.719 con DPOnet 360",
     descripcion: "Cumplimiento de la ley de protección de datos personales.",
     conAcceso: false,
+    gratis: false,
   },
 ] as const;
 

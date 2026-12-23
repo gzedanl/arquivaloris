@@ -187,8 +187,9 @@ npm run dev
 
 Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servicios` (tabla de clientes y servicios), el cuadro
 **Servicios** de cada ficha (`/erp/empresas/:id`), `/erp/servicios/mapa` (cuestionario del Mapa de dependencias),
-`/erp/servicios/solvencia` (modelo del Índice de solvencia) y, para el cliente, `/cliente` (portada con sus servicios),
-`/cliente/ingresar`, `/cliente/mapa/:empresa`, `/cliente/solvencia/:empresa` y `/cliente/capital/:empresa`.
+`/erp/servicios/solvencia` (modelo del Índice de solvencia), `/erp/servicios/capital` (cuestionario del Índice de negociabilidad) y, para el cliente, `/cliente` (portada con sus servicios),
+`/cliente/ingresar`, `/cliente/mapa/:empresa`, `/cliente/solvencia/:empresa`, `/cliente/capital/:empresa` y
+`/cliente/capital/:empresa/indice`.
 
 | Qué | Archivo |
 | --- | --- |
@@ -198,13 +199,19 @@ Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servic
 | Cálculo del Índice de solvencia | `src/lib/solvencia/motor.ts` (solo la mecánica) |
 | Pesos, tramos, alertas y textos del índice | En la base, se publican en `/erp/servicios/solvencia`. Tampoco van en el repositorio |
 | Simulador de crédito y de participación | `src/lib/capital/simulador.ts` (fórmulas estándar; calcula en el navegador y no guarda nada) |
-| Tablas y políticas de acceso | `supabase/migrations/20261223000000_servicios_clientes.sql` y `20261225000000_solvencia_capital.sql` |
+| Cálculo del Índice de negociabilidad | `src/lib/negociabilidad/motor.ts` (solo la mecánica) |
+| Preguntas, puntajes, pesos y textos de ese índice | En la base, se publican en `/erp/servicios/capital`. Tampoco van en el repositorio |
+| Tablas y políticas de acceso | `supabase/migrations/20261223000000_servicios_clientes.sql`, `20261225000000_solvencia_capital.sql` y `20261226000000_negociabilidad.sql` |
 
 - **Acceso por servicio.** Quien entra al Tablero ya no ve la Sala por eso: cada persona tiene un rol por servicio
   (`srv_accesos`). Pausar o terminar un servicio corta el acceso de los clientes y conserva los datos; el equipo sigue viendo todo.
   La migración copia los accesos que ya existían, así nadie pierde el suyo.
 - **Solicitudes.** Si el cliente pide un servicio desde su portada, queda en su ficha y crea una tarea para hoy a nombre del
   responsable. Activar el servicio la da por atendida.
+- **Aplicaciones gratuitas.** El Mapa de dependencias, el Índice de solvencia y Negociación de capital no llevan cuota (`gratis` en el
+  catálogo). Cada resultado
+  recomienda un servicio pagado y dice por qué; las reglas están en `src/lib/servicios/recomendaciones.ts`. Si la empresa ya lo tiene, se
+  recomienda el siguiente. Pedirlo crea la misma solicitud que la portada.
 - **Cuotas.** La cuota mensual es informativa y solo la ve el equipo: no crea cobros en Cobranza.
 - **Versiones del cuestionario.** Cada archivo publicado es una versión nueva y cada mapa conserva la suya. El formato es el de
   `src/lib/mapa/ejemplo.ts`, que es ficticio.
@@ -213,7 +220,12 @@ Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servic
 - **Índice de solvencia.** Se guardan solo las cifras de cada balance (uno por fecha) y la versión del modelo; el puntaje se
   calcula al mostrarlo. Una alerta activa limita el nivel aunque el puntaje sea alto. El modelo de `src/lib/solvencia/ejemplo.ts`
   es ficticio: al publicar hay que subir el real en `/erp/servicios/solvencia`.
-- Pruebas: `tests/servicios-rls.test.ts`, `tests/mapa-motor.test.ts`, `tests/solvencia-motor.test.ts` y `tests/capital-simulador.test.ts`.
+- **Índice de negociabilidad.** Es parte del servicio Negociación de capital. "No sé" no baja el puntaje, baja la confianza. La
+  solidez financiera se escribe a mano. Con `solvencia.desdeBalance` en el modelo, además se ofrece el puntaje del último balance
+  del Índice de solvencia a quien tenga acceso a ese servicio. El modelo de `src/lib/negociabilidad/ejemplo.ts` es ficticio: el real se sube en `/erp/servicios/capital`.
+  Mientras no haya uno publicado, el cliente ve solo el simulador.
+- Pruebas: `tests/servicios-rls.test.ts`, `tests/mapa-motor.test.ts`, `tests/solvencia-motor.test.ts`,
+  `tests/capital-simulador.test.ts` y `tests/negociabilidad-motor.test.ts`.
 
 ## ERP de la consultora
 

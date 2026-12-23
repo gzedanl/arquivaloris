@@ -6,6 +6,8 @@ import { exigirEquipo } from "@/lib/auth";
 import { almacenErp } from "@/lib/erp/datos";
 import { almacenMapas } from "@/lib/mapa/datos";
 import { cuestionarioSchema } from "@/lib/mapa/motor";
+import { almacenNegociabilidad } from "@/lib/negociabilidad/datos";
+import { modeloSchema as modeloNegociabilidadSchema } from "@/lib/negociabilidad/motor";
 import { almacenServicios } from "@/lib/servicios";
 import { ESTADOS_SERVICIO, IDS_CON_ACCESO, IDS_SERVICIO, NOMBRE_ESTADO_SERVICIO, ROLES_ACCESO, servicioPorId } from "@/lib/servicios/catalogo";
 import { almacenSolvencia } from "@/lib/solvencia/datos";
@@ -42,7 +44,7 @@ export async function guardarServicio(empresaId: string, servicio: string, _prev
       const tableros = await almacenTablero().listarTableros();
       if (!tableros.some((t) => t.empresaId === ids.data.e)) await almacenTablero().activarTablero(ids.data.e);
     }
-    await almacenServicios().guardar(ids.data.e, ids.data.s, d.data);
+    await almacenServicios().guardar(ids.data.e, ids.data.s, servicioPorId(ids.data.s)!.gratis ? { ...d.data, cuotaUf: null } : d.data);
   } catch (e) {
     return error(e);
   }
@@ -130,4 +132,18 @@ export async function publicarModeloSolvencia(_prev: EstadoForm | null, form: Fo
   }
   refresh();
   return { ok: true, mensaje: `Publicado: ${m.datos.niveles.length} niveles y ${m.datos.alertas.length} alertas.` };
+}
+
+/** Publica una versión nueva del Índice de negociabilidad. Los diagnósticos ya creados conservan la suya. */
+export async function publicarModeloNegociabilidad(_prev: EstadoForm | null, form: FormData): Promise<EstadoForm> {
+  await exigirEquipo();
+  const m = await leerJson(form, modeloNegociabilidadSchema);
+  if (!m.ok) return m;
+  try {
+    await almacenNegociabilidad().publicarModelo(m.datos);
+  } catch (e) {
+    return error(e);
+  }
+  refresh();
+  return { ok: true, mensaje: `Publicado: ${m.datos.preguntas.length} preguntas y ${m.datos.verificaciones.length} verificaciones.` };
 }

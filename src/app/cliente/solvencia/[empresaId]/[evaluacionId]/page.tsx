@@ -2,11 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { Invitacion } from "@/app/cliente/Invitacion";
 import { Cargando } from "@/components/Cargando";
 import { hoyChile } from "@/lib/erp/pipeline";
 import { formatoMonto } from "@/lib/montos";
 import { exigirAccesoServicio } from "@/lib/servicios/acceso";
 import { fechaInicio } from "@/lib/servicios/catalogo";
+import { recomendarPorSolvencia } from "@/lib/servicios/recomendaciones";
 import { almacenSolvencia } from "@/lib/solvencia/datos";
 import { calcularSolvencia, CIFRAS, formatoPuntaje, MONEDAS } from "@/lib/solvencia/motor";
 import { FormBalance } from "../Controles";
@@ -116,6 +118,8 @@ async function Contenido({ params }: { params: PageProps<"/cliente/solvencia/[em
           </details>
         )}
       </section>
+
+      <Invitacion empresaId={empresaId} recomendaciones={recomendarPorSolvencia(r)} />
     </div>
   );
 }

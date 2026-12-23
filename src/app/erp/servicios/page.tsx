@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
+import { Gratis } from "@/components/Gratis";
 import { exigirEquipo } from "@/lib/auth";
 import { almacenErp } from "@/lib/erp/datos";
 import { almacenServicios } from "@/lib/servicios";
@@ -14,7 +15,8 @@ export default function Servicios() {
         <div>
           <h1 className="font-serif text-3xl">Servicios</h1>
           <p className="mt-1 max-w-3xl text-sm text-tinta-suave">
-            Qué tiene activado cada cliente. Abre su ficha para activar o pausar un servicio y para invitar a sus personas.
+            Qué tiene activado cada cliente. Abre su ficha para activar o pausar un servicio y para invitar a sus personas. Las
+            aplicaciones gratuitas no llevan cuota: sus resultados recomiendan qué contratar.
           </p>
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -23,6 +25,9 @@ export default function Servicios() {
           </Link>
           <Link href="/erp/servicios/solvencia" className="underline">
             Modelo del Índice de solvencia
+          </Link>
+          <Link href="/erp/servicios/capital" className="underline">
+            Cuestionario del Índice de negociabilidad
           </Link>
         </div>
       </div>
@@ -61,6 +66,7 @@ async function Contenido() {
             {CATALOGO.map((c) => (
               <th key={c.id} className="px-4 py-3 font-medium">
                 {c.nombre}
+                {c.gratis && <Gratis />}
               </th>
             ))}
             <th className="px-4 py-3 text-right font-medium">Cuota mensual</th>
