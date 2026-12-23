@@ -1,11 +1,12 @@
 import { Suspense } from "react";
+import { CamposClave } from "@/components/CamposClave";
 import { Cargando } from "@/components/Cargando";
 import { exigirEquipo } from "@/lib/auth";
 import { almacenEquipo } from "@/lib/erp/datos";
 import { NOMBRE_ROL, ROLES_EQUIPO } from "@/lib/erp/equipo";
 import { Campo, claseInput } from "../_componentes/Campos";
 import { FormResultado } from "../_componentes/FormResultado";
-import { invitarIntegrante } from "./acciones";
+import { guardarMiClave, invitarIntegrante } from "./acciones";
 import { ControlesIntegrante } from "./Controles";
 
 export default function Equipo() {
@@ -49,6 +50,14 @@ async function Contenido() {
           ))}
         </ul>
       </section>
+
+      <FormResultado accion={guardarMiClave} boton="Guardar clave" className="space-y-3 rounded-lg border border-borde bg-white p-5">
+        <h2 className="font-serif text-xl">Mi clave</h2>
+        <p className="text-sm text-tinta-suave">Créala o cámbiala aquí. Con ella entras con tu correo, sin esperar un enlace.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <CamposClave />
+        </div>
+      </FormResultado>
 
       {admin ? (
         <FormResultado accion={invitarIntegrante} boton="Invitar" className="space-y-3 rounded-lg border border-borde bg-white p-5">

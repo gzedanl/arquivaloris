@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { NOMBRE_ROL, ROLES_EQUIPO, type IntegranteEquipo, type RolEquipo } from "@/lib/erp/equipo";
-import { cambiarIntegrante } from "./acciones";
+import type { Resultado } from "../_componentes/FormResultado";
+import { cambiarIntegrante, enlaceParaClave } from "./acciones";
 
 /** Rol, avisos y acceso de un integrante. Los cambios se guardan al momento. */
 export function ControlesIntegrante({ i, esYo }: { i: IntegranteEquipo; esYo: boolean }) {
@@ -63,7 +64,40 @@ export function ControlesIntegrante({ i, esYo }: { i: IntegranteEquipo; esYo: bo
           Devolver acceso
         </button>
       )}
+      {!esYo && i.activo && <EnlaceClave userId={i.userId} nombre={i.nombre} />}
       {error && <span className="w-full text-right text-xs text-alerta">{error}</span>}
     </div>
+  );
+}
+
+/** Enlace de un solo uso para que la persona cree su clave. Se copia y se le pasa; no se envía correo. */
+function EnlaceClave({ userId, nombre }: { userId: string; nombre: string }) {
+  const [pendiente, iniciar] = useTransition();
+  const [r, setR] = useState<Resultado | null>(null);
+  const [copiado, setCopiado] = useState(false);
+  const generar = () =>
+    iniciar(async () => {
+      setCopiado(false);
+      setR(await enlaceParaClave(userId));
+    });
+  return (
+    <>
+      <button type="button" disabled={pendiente} onClick={generar} className="text-xs underline disabled:opacity-50">
+        {pendiente ? "Generando…" : "Enlace para crear clave"}
+      </button>
+      {r && <span role="status" className={`w-full text-right text-xs ${r.ok ? "text-tinta-suave" : "text-alerta"}`}>{r.mensaje}</span>}
+      {r?.enlace && (
+        <span className="flex w-full gap-2">
+          <input readOnly value={r.enlace} aria-label={`Enlace para que ${nombre} cree su clave`} className="w-full rounded-md border border-borde bg-papel px-3 py-1.5 text-xs" />
+          <button
+            type="button"
+            onClick={() => navigator.clipboard.writeText(r.enlace!).then(() => setCopiado(true))}
+            className="shrink-0 rounded-md border border-borde px-3 py-1.5 text-xs"
+          >
+            {copiado ? "Copiado" : "Copiar"}
+          </button>
+        </span>
+      )}
+    </>
   );
 }
