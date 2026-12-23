@@ -6,6 +6,7 @@ import { Cabecera } from "@/components/Marca";
 import { METADATA_APP, VIEWPORT_APP } from "@/lib/app";
 import { exigirEquipo } from "@/lib/auth";
 import { modoDemo } from "@/lib/entorno";
+import { MenuMovil } from "./_componentes/MenuMovil";
 
 export const metadata: Metadata = METADATA_APP;
 export const viewport: Viewport = VIEWPORT_APP;
@@ -40,19 +41,22 @@ export default function LayoutErp({ children }: LayoutProps<"/erp">) {
       <Cabecera
         inicio="/erp"
         derecha={
-          <nav className="flex flex-wrap items-center gap-4 text-sm text-tinta-suave">
-            {OTROS.map((s) => (
-              <Link key={s.href} href={s.href} className="hover:underline">
-                {s.texto}
-              </Link>
-            ))}
-            <Suspense>
-              <Usuario />
-            </Suspense>
-          </nav>
+          <>
+            <MenuMovil secciones={SECCIONES} otros={OTROS} />
+            <nav className="hidden flex-wrap items-center gap-4 text-sm text-tinta-suave md:flex">
+              {OTROS.map((s) => (
+                <Link key={s.href} href={s.href} className="hover:underline">
+                  {s.texto}
+                </Link>
+              ))}
+              <Suspense>
+                <Usuario />
+              </Suspense>
+            </nav>
+          </>
         }
       />
-      <nav aria-label="ERP" className="border-b border-borde bg-white">
+      <nav aria-label="ERP" className="hidden border-b border-borde bg-white md:block">
         <div className="mx-auto flex max-w-6xl flex-wrap gap-5 px-5 py-2.5 text-sm">
           <span className="font-semibold uppercase tracking-wider text-acento">ERP</span>
           {SECCIONES.map((s) => (
