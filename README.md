@@ -92,7 +92,9 @@ diagnóstico guarda la configuración y la versión de preguntas con que se calc
 - Acceso por empresa desde el día uno: el equipo ve todo; un usuario cliente (Tablero, Sala) verá solo su empresa.
   Los contactos (datos personales) solo los ve el equipo.
 - El informe solo se entrega a quien tiene el token del diagnóstico (se guarda su hash) y después del consentimiento.
-- El ingreso al panel es por enlace al correo y **no crea cuentas**: solo entran personas invitadas y registradas en `equipo`.
+- El equipo entra al panel y al ERP con correo y clave, o con un enlace o código al correo. Ninguno **crea cuentas**: solo entran
+  personas invitadas y registradas en `equipo`. Cada uno crea o cambia su clave en `/erp/equipo`. Quien no puede entrar pide a un
+  administrador un enlace de un solo uso (mismo lugar), que abre `/panel/clave` y no depende del correo.
   Un administrador invita, cambia el rol y quita el acceso desde `/erp/equipo` (quitar el acceso no borra la fila, así se
   conservan sus horas y su historial). Nadie puede cambiarse su propio rol y siempre queda al menos un administrador activo.
 - Las pruebas de `tests/rls.test.ts` verifican estas reglas contra la migración real.
