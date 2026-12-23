@@ -237,6 +237,7 @@ con el mismo ingreso del equipo que el panel, y trabaja sobre la misma ficha de 
 | 1. CRM | Pipeline por etapa con valor estimado y ponderado, empresas creadas a mano, responsable, contactos, historial de interacciones, tareas y agenda | Construida |
 | 2. Propuestas | Plantillas por servicio, cotizador (costo, piso y techo por valor), pago único, mensualidad y fee de éxito, enlace con aceptación en línea y PDF | Construida |
 | 3. Encargos y cobranza | Encargo desde la propuesta aceptada con sus cobros agendados, hitos, horas por consultor, cobranza con folio del SII y fee de éxito desde la ronda de la Sala | Construida |
+| 4. Mesa de trabajo | Por encargo: resumen, requerimientos de información con enlace al documento (6 estados, código por categoría, carga desde planilla), hoja de ruta de 7 etapas con condiciones de avance e historial de cambios. Ver [Mesa de trabajo](#mesa-de-trabajo) | Fase 1 construida |
 
 Rutas: `/erp` (pipeline; `?ver=mias` solo las propias), `/erp/empresas/nueva`, `/erp/empresas/:id` (ficha), `/erp/tareas`, `/erp/agenda`,
 `/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/liquidaciones`, `/erp/supuestos`, `/erp/reparto`, `/erp/calculadora`, `/erp/herramientas`, `/erp/ajustes` (parámetros del cotizador) y,
@@ -380,6 +381,27 @@ quedan en la base y los ven y editan todos los del equipo.
   y la pantalla ofrece ver su versión o guardar la propia encima. Cada 20 segundos avisa si hay una versión más nueva.
 - **Historial:** cada guardado queda en `erp_herramientas_versiones` (últimas 300) y se puede restaurar como versión nueva.
 - Tablas y políticas: `supabase/migrations/20261220000000_erp_herramientas.sql`. Pruebas: `tests/erp-herramientas.test.ts`.
+
+### Mesa de trabajo
+
+Centro de operaciones de un mandato, en `/erp/encargos/:id/mesa`. Se inicia con la plantilla genérica de levantamiento de
+capital (`PLANTILLA_LEVANTAMIENTO` en `src/lib/erp/mesa.ts`): 7 etapas, de Formalización a Cierre, cada una con sus condiciones.
+
+| Qué | Archivo |
+| --- | --- |
+| Plantilla, categorías y prefijos, estados, avance por resultados, lectura de planilla | `src/lib/erp/mesa.ts` |
+| Lectura y escritura | `src/lib/erp/datos/mesa.ts` |
+| Pantallas y acciones | `src/app/erp/encargos/[id]/mesa/` |
+| Tablas, reglas e historial | `supabase/migrations/20261227000000_erp_mesa.sql` (prefijo `mesa_`) |
+
+- **Etapas:** no avanzan por plazo. Solo un administrador cierra (o reabre) una etapa, y la base lo rechaza si queda una
+  condición pendiente. Quién marcó cada condición y quién cerró la etapa lo pone la base.
+- **Requerimientos:** código por categoría (FIN-001, TRI-002…), que no se repite en el encargo. Para pasar a validado necesita
+  enlace y analista. Solo se guarda el enlace (https, en Drive, OneDrive, SharePoint o Dropbox), nunca el archivo. No se
+  borran: se archivan (solo un administrador puede borrar).
+- **Historial:** `mesa_cambios` lo escribe un disparador con cada alta, cambio de campo y baja; nadie puede editarlo.
+- **Datos de clientes:** este repositorio es público. La plantilla es genérica; nada de un cliente va en el código.
+- Pruebas: `tests/erp-mesa.test.ts` y `tests/erp-mesa-rls.test.ts`.
 
 ## Landing bajo axistech.cl (temporal) y cómo pasarla al dominio propio
 

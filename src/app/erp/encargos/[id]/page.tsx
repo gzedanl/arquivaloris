@@ -77,6 +77,10 @@ async function Contenido({ params }: { params: PageProps<"/erp/encargos/[id]">["
               </Link>
             </>
           )}
+          {" · "}
+          <Link href={`/erp/encargos/${e.id}/mesa`} className="underline">
+            Mesa de trabajo
+          </Link>
           {yo.rol === "admin" && (
             <>
               {" · "}
