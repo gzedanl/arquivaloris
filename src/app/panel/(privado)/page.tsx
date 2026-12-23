@@ -65,7 +65,7 @@ async function Contenido() {
             Aún no hay prospectos. Aparecen aquí cuando alguien completa el diagnóstico y pide su informe.
           </p>
         ) : (
-          <table className="w-full text-sm">
+          <table className="tarjetas compacta w-full text-sm">
             <thead className="border-b border-borde text-left text-xs uppercase tracking-wider text-tinta-suave">
               <tr>
                 <th className="px-4 py-3">Empresa</th>
@@ -91,17 +91,17 @@ async function Contenido() {
                     )}
                     <p className="text-xs text-tinta-suave">{f.rubro}</p>
                   </td>
-                  <td className="px-4 py-3">
-                    {f.contacto?.nombre}
-                    <p className="text-xs text-tinta-suave">{f.contacto?.correo}</p>
+                  <td data-t="Contacto" className="px-4 py-3">
+                    {f.contacto?.nombre ?? "—"}
+                    {f.contacto?.correo && <p className="text-xs wrap-anywhere text-tinta-suave">{f.contacto.correo}</p>}
                   </td>
-                  <td className="px-4 py-3">{nombreVentas(f.tramoVentas)}</td>
-                  <td className="px-4 py-3 text-right font-medium text-financiable">{f.puntajeFinanciable ?? "—"}</td>
-                  <td className="px-4 py-3 text-right font-medium text-operable">{f.puntajeOperable ?? "—"}</td>
-                  <td className="px-4 py-3">
+                  <td data-t="Ventas" className="px-4 py-3">{nombreVentas(f.tramoVentas)}</td>
+                  <td data-t="Financiable" className="px-4 py-3 text-right font-medium text-financiable">{f.puntajeFinanciable ?? "—"}</td>
+                  <td data-t="Operable" className="px-4 py-3 text-right font-medium text-operable">{f.puntajeOperable ?? "—"}</td>
+                  <td data-t="Estado" className="px-4 py-3">
                     <SelectorEstado empresaId={f.empresaId} estado={f.estado} />
                   </td>
-                  <td className="px-4 py-3 text-xs text-tinta-suave">
+                  <td data-t="Fecha" className="px-4 py-3 text-xs text-tinta-suave">
                     {new Date(f.fecha).toLocaleDateString("es-CL", { timeZone: "America/Santiago" })}
                   </td>
                 </tr>

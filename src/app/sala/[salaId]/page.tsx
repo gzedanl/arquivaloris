@@ -106,9 +106,9 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]">["para
               s: ronda.aplicaMinimo ? "Aplica el fee mínimo" : ronda.feeMinimo !== null ? `Mínimo ${formatoMonto(ronda.feeMinimo, sala.moneda)}` : "",
             },
           ].map((k) => (
-            <div key={k.t} className="rounded-lg border border-borde bg-white p-4">
+            <div key={k.t} className="rounded-lg border border-borde bg-white p-3 sm:p-4">
               <p className="text-xs text-tinta-suave">{k.t}</p>
-              <p className="font-serif text-2xl">{k.v}</p>
+              <p className="font-serif text-lg lg:text-2xl">{k.v}</p>
               {k.s && <p className="text-xs text-tinta-suave">{k.s}</p>}
             </div>
           ))}

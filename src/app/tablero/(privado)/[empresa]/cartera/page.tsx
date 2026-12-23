@@ -140,7 +140,6 @@ async function Contenido({ params, searchParams }: { params: Promise<{ empresa: 
         <Tabla>
           <thead>
             <tr>
-              <th>#</th>
               <th>Cliente</th>
               <th className="num">Saldo</th>
               <th className="num">Vencido</th>
@@ -153,8 +152,10 @@ async function Contenido({ params, searchParams }: { params: Promise<{ empresa: 
           <tbody>
             {listaDeudores.slice(0, 100).map((d, i) => (
               <tr key={d.clienteCodigo} className={d.atrasoMaximo >= umbral ? "bg-alerta/5" : ""}>
-                <td className="text-tinta-suave">{i + 1}</td>
-                <td className="max-w-64 truncate">{d.clienteNombre}</td>
+                <td className="max-w-64 truncate">
+                  <span className="mr-2 text-tinta-suave">{i + 1}</span>
+                  {d.clienteNombre}
+                </td>
                 <td className="num">{pesos(d.saldo)}</td>
                 <td className="num">{d.vencido ? pesos(d.vencido) : "—"}</td>
                 <td className={`num ${d.atrasoMaximo >= umbral ? "font-medium text-alerta" : ""}`}>{d.atrasoMaximo > 0 ? `${d.atrasoMaximo} días` : "al día"}</td>

@@ -126,7 +126,7 @@ function Deuda({ dinero, recomendacion }: { dinero: (n: number) => string; recom
               Un punto más de tasa te cuesta <b>{dinero(r.find((x) => x.puntos === 1)!.diferencia)}</b> en intereses durante todo el crédito.
             </p>
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="tarjetas tarjetas-al-borde w-full text-sm">
                 <thead className="border-b border-borde text-right text-xs text-tinta-suave">
                   <tr>
                     <th className="py-2 pr-3 text-left font-medium">Tasa anual</th>
@@ -141,9 +141,9 @@ function Deuda({ dinero, recomendacion }: { dinero: (n: number) => string; recom
                       <th scope="row" className="whitespace-nowrap py-2 pr-3 text-left font-normal">
                         {dec(e.tasa, 2)}% {e.puntos > 0 && <span className="text-tinta-suave">(+{dec(e.puntos)})</span>}
                       </th>
-                      <td className="whitespace-nowrap px-3 py-2">{dinero(e.pago)}</td>
-                      <td className="whitespace-nowrap px-3 py-2">{dinero(e.intereses)}</td>
-                      <td className="whitespace-nowrap py-2 pl-3 font-medium">{e.puntos ? dinero(e.diferencia) : "—"}</td>
+                      <td data-t={tipo === "cuota" ? "Cada cuota" : "Interés por pago"} className="whitespace-nowrap px-3 py-2">{dinero(e.pago)}</td>
+                      <td data-t="Intereses totales" className="whitespace-nowrap px-3 py-2">{dinero(e.intereses)}</td>
+                      <td data-t="Costo extra" className="whitespace-nowrap py-2 pl-3 font-medium">{e.puntos ? dinero(e.diferencia) : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

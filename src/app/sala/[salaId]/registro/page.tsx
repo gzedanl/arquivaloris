@@ -48,7 +48,7 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]/registr
         {porInv.length === 0 ? (
           <p className="px-4 py-4 text-sm text-tinta-suave">Aún no hay inversionistas invitados.</p>
         ) : (
-          <table className="w-full text-sm">
+          <table className="tarjetas w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wider text-tinta-suave">
               <tr>
                 <th className="px-4 py-2">Inversionista</th>
@@ -62,10 +62,10 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]/registr
               {porInv.map((x) => (
                 <tr key={x.i.id} className="border-t border-borde">
                   <td className="px-4 py-2">{x.i.nombre}</td>
-                  <td className="px-4 py-2 text-right">{x.documentos}</td>
-                  <td className="px-4 py-2 text-right">{x.descargas}</td>
-                  <td className="px-4 py-2 text-right">{duracion(x.segundos)}</td>
-                  <td className="px-4 py-2 text-tinta-suave">{x.ultima ? fechaHora(x.ultima) : "—"}</td>
+                  <td data-t="Documentos vistos" className="px-4 py-2 text-right">{x.documentos}</td>
+                  <td data-t="Descargas" className="px-4 py-2 text-right">{x.descargas}</td>
+                  <td data-t="Tiempo total" className="px-4 py-2 text-right">{duracion(x.segundos)}</td>
+                  <td data-t="Última vista" className="px-4 py-2 text-tinta-suave">{x.ultima ? fechaHora(x.ultima) : "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -78,7 +78,7 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]/registr
         {vistas.length === 0 ? (
           <p className="px-4 py-4 text-sm text-tinta-suave">Sin registros todavía.</p>
         ) : (
-          <table className="w-full text-sm">
+          <table className="tarjetas w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wider text-tinta-suave">
               <tr>
                 <th className="px-4 py-2">Fecha</th>
@@ -92,16 +92,16 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]/registr
             <tbody>
               {vistas.map((v) => (
                 <tr key={v.id} className="border-t border-borde">
-                  <td className="px-4 py-2 text-tinta-suave">{fechaHora(v.inicio)}</td>
-                  <td className="px-4 py-2">
+                  <td data-t="Fecha" className="px-4 py-2 text-tinta-suave">{fechaHora(v.inicio)}</td>
+                  <td data-t="Quién" className="px-4 py-2">
                     {v.inversionistaId ? (inv.get(v.inversionistaId)?.nombre ?? "Inversionista") : (equipo.get(v.userId) ?? "Equipo o cliente")}
                   </td>
                   <td className="px-4 py-2">
                     {doc.get(v.documentoId) ?? "—"} <span className="text-tinta-suave">v{versionNum.get(v.versionId) ?? "?"}</span>
                   </td>
-                  <td className="px-4 py-2">{v.tipo === "vista" ? "Vista" : "Descarga"}</td>
-                  <td className="px-4 py-2 text-right">{v.tipo === "vista" ? duracion(v.segundos) : "—"}</td>
-                  <td className="px-4 py-2 text-xs text-tinta-suave">{v.ip ?? "—"}</td>
+                  <td data-t="Tipo" className="px-4 py-2">{v.tipo === "vista" ? "Vista" : "Descarga"}</td>
+                  <td data-t="Duración" className="px-4 py-2 text-right">{v.tipo === "vista" ? duracion(v.segundos) : "—"}</td>
+                  <td data-t="IP" className="px-4 py-2 text-xs text-tinta-suave">{v.ip ?? "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -117,9 +117,9 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]/registr
         <ul className="divide-y divide-borde text-sm">
           {registro.map((r) => (
             <li key={r.id} className="flex flex-wrap gap-x-4 px-4 py-2">
-              <span className="w-32 text-tinta-suave">{fechaHora(r.createdAt)}</span>
-              <span className="w-40">{r.userId ? (equipo.get(r.userId) ?? (invs.find((i) => r.detalle?.inversionista_id === i.id)?.nombre ?? "Usuario")) : "Sistema"}</span>
-              <span className="flex-1">{describir(r, doc, inv)}</span>
+              <span className="whitespace-nowrap text-tinta-suave md:w-40">{fechaHora(r.createdAt)}</span>
+              <span className="md:w-40">{r.userId ? (equipo.get(r.userId) ?? (invs.find((i) => r.detalle?.inversionista_id === i.id)?.nombre ?? "Usuario")) : "Sistema"}</span>
+              <span className="min-w-0 basis-full wrap-anywhere md:flex-1 md:basis-0">{describir(r, doc, inv)}</span>
             </li>
           ))}
         </ul>

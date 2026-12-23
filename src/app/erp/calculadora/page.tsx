@@ -51,7 +51,7 @@ async function Contenido() {
       <section className="space-y-3">
         <h2 className="font-serif text-2xl">Productos y tarifas de AXIS</h2>
         <div className="overflow-x-auto rounded-lg border border-borde bg-white">
-          <table className="w-full text-sm">
+          <table className="columna-fija w-full text-sm">
             <thead className="border-b border-borde text-left text-xs text-tinta-suave">
               <tr>
                 <th className="px-3 py-2 font-normal">Producto</th>

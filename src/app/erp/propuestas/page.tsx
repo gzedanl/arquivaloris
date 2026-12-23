@@ -52,7 +52,7 @@ async function Contenido() {
         {lista.length === 0 ? (
           <p className="p-8 text-center text-sm text-tinta-suave">Aún no hay propuestas.</p>
         ) : (
-          <table className="w-full text-sm">
+          <table className="tarjetas w-full text-sm">
             <thead className="border-b border-borde text-left text-xs uppercase tracking-wider text-tinta-suave">
               <tr>
                 <th className="px-4 py-3">N°</th>
@@ -68,21 +68,21 @@ async function Contenido() {
                 const t = totalesPropuesta(p.items);
                 return (
                   <tr key={p.id} className="border-b border-borde last:border-0 hover:bg-papel/60">
-                    <td className="px-4 py-3 text-tinta-suave">{p.numero}</td>
+                    <td data-t="N°" className="px-4 py-3 text-tinta-suave">{p.numero}</td>
                     <td className="px-4 py-3">
                       <Link href={`/erp/propuestas/${p.id}`} className="font-medium hover:underline">
                         {p.empresa}
                       </Link>
                       <p className="text-xs text-tinta-suave">{p.titulo}</p>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td data-t="Comprometido" className="px-4 py-3 text-right">
                       {formatoUf(t.contratoUf)}
                       {t.exitoPct.length > 0 && <p className="text-xs text-tinta-suave">+ {t.exitoPct.join(" + ")}% éxito</p>}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-t="Estado" className="px-4 py-3">
                       <span className={`rounded px-2 py-0.5 text-xs font-medium ${COLOR_ESTADO[e]}`}>{NOMBRE_ESTADO_PROPUESTA[e]}</span>
                     </td>
-                    <td className="px-4 py-3 text-xs text-tinta-suave">
+                    <td data-t="Seguimiento" className="px-4 py-3 text-xs text-tinta-suave">
                       {p.estado === "enviada" ? (p.vistaAt ? "El cliente la abrió" : "Aún no la abre") : p.aceptada ? `Aceptó ${p.aceptada.nombre}` : ""}
                     </td>
                   </tr>

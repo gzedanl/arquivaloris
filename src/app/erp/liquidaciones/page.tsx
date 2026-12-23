@@ -54,9 +54,9 @@ async function Contenido() {
           { t: "Pagado a personas", v: r.pagado },
           { t: "Fondo de la empresa", v: r.empresa },
         ].map((k) => (
-          <div key={k.t} className="rounded-lg border border-borde bg-white p-4">
+          <div key={k.t} className="rounded-lg border border-borde bg-white p-3 sm:p-4">
             <p className="text-xs text-tinta-suave">{k.t}</p>
-            <p className="font-serif text-2xl">{clp(k.v)}</p>
+            <p className="font-serif text-lg sm:text-2xl">{clp(k.v)}</p>
           </div>
         ))}
       </section>
@@ -89,19 +89,19 @@ async function Contenido() {
       {porPagar.length > 0 && (
         <section className="overflow-x-auto rounded-lg border border-borde bg-white p-5">
           <h2 className="mb-3 font-serif text-xl">Pendientes de pago</h2>
-          <table className="w-full text-sm">
+          <table className="tarjetas tarjetas-al-borde w-full text-sm">
             <tbody>
               {porPagar.map(({ p, l }) => (
                 <tr key={l.id} className="border-b border-borde align-top last:border-0">
                   <td className="py-2 pr-3">{nombres.get(l.participanteId!) ?? l.beneficiario}</td>
-                  <td className="py-2 pr-3">
+                  <td data-t="Encargo" className="py-2 pr-3">
                     <Link href={`/erp/encargos/${p.encargoId}`} className="underline">
                       {porEncargo.get(p.encargoId)?.nombre ?? "Encargo"}
                     </Link>
                     <span className="block text-xs text-tinta-suave">Cobrado el {fechaChile(p.fecha)}</span>
                   </td>
-                  <td className="py-2 pr-4 text-right whitespace-nowrap">{clp(l.monto)}</td>
-                  <td className="py-2">
+                  <td data-t="Monto" className="py-2 pr-4 text-right whitespace-nowrap">{clp(l.monto)}</td>
+                  <td data-t="Pago" className="py-2">
                     <EstadoLiquidacion l={l} />
                   </td>
                 </tr>
@@ -122,7 +122,7 @@ async function Contenido() {
             .
           </p>
         )}
-        <table className="w-full text-sm">
+        <table className="tarjetas tarjetas-al-borde w-full text-sm">
           <tbody>
             {encargos.map((e) => {
               const a = acuerdos.find((x) => x.encargoId === e.id);
@@ -134,14 +134,14 @@ async function Contenido() {
                     </Link>
                     <span className="block text-xs text-tinta-suave">{e.empresa}</span>
                   </td>
-                  <td className="py-2 pr-3">
+                  <td data-t="Equipo" className="py-2 pr-3">
                     {a ? (
                       [a.consultorA, a.consultorB].filter((x): x is string => Boolean(x)).map((x) => nombres.get(x) ?? "—").join(" y ")
                     ) : (
                       <span className="text-alerta">Falta el equipo</span>
                     )}
                   </td>
-                  <td className="py-2 text-right whitespace-nowrap">{clp(cobrado.get(e.id) ?? 0)}</td>
+                  <td data-t="Cobrado" className="py-2 text-right whitespace-nowrap">{clp(cobrado.get(e.id) ?? 0)}</td>
                 </tr>
               );
             })}

@@ -101,9 +101,9 @@ async function Contenido({ params }: { params: PageProps<"/erp/encargos/[id]">["
           { t: "Cobrado en UF", v: formatoMoneda(cobradoUf, "UF"), alerta: false },
           { t: "UF por hora trabajada", v: tarifa === null ? "—" : tarifa.toLocaleString("es-CL", { maximumFractionDigits: 2 }), alerta: false },
         ].map((k) => (
-          <div key={k.t} className="rounded-lg border border-borde bg-white p-4">
+          <div key={k.t} className="rounded-lg border border-borde bg-white p-3 sm:p-4">
             <p className="text-xs text-tinta-suave">{k.t}</p>
-            <p className={`font-serif text-2xl ${k.alerta ? "text-alerta" : ""}`}>{k.v}</p>
+            <p className={`font-serif text-lg sm:text-2xl ${k.alerta ? "text-alerta" : ""}`}>{k.v}</p>
           </div>
         ))}
       </section>

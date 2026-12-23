@@ -150,7 +150,7 @@ export function Cuestionario({ empresaId, mapaId, version: versionInicial, inici
         )}
 
         {!editando && (
-          <div className="flex items-center justify-between border-t border-borde pt-4 text-sm">
+          <div className="flex items-center justify-between gap-3 border-t border-borde pt-4 text-sm">
             <button type="button" disabled={indice === 0 || pendiente} onClick={() => irA(indice - 1)} className="underline disabled:invisible">
               Anterior
             </button>

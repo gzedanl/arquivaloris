@@ -138,7 +138,7 @@ function Resumen({ moneda, cobrado, proyectado, participantes }: { moneda: Moned
   return (
     <div className="space-y-2">
       <div className="overflow-x-auto rounded-lg border border-borde bg-white">
-        <table className="w-full text-sm">
+        <table className="columna-fija w-full text-sm">
           <thead className="border-b border-borde text-left text-xs text-tinta-suave">
             <tr>
               <th className="px-3 py-2 font-normal">En {moneda}</th>
@@ -215,7 +215,7 @@ function TarjetaEncargo({ e, a, lineas, cfg, admin }: { e: Encargo; a?: Asignaci
 
       {lineas.length > 0 ? (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="columna-fija w-full text-sm">
             <thead className="border-b border-borde text-left text-xs text-tinta-suave">
               <tr>
                 <th className="px-2 py-2 font-normal">Cobro</th>
@@ -491,7 +491,7 @@ function Sueldos({ cfg, lineas, valorUf, admin }: { cfg: ConfigReparto; lineas: 
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-borde bg-white">
-        <table className="w-full text-sm">
+        <table className="columna-fija w-full text-sm">
           <thead className="border-b border-borde text-left text-xs text-tinta-suave">
             <tr>
               <th className="px-3 py-2 font-normal">Mes</th>
@@ -525,7 +525,7 @@ function Sueldos({ cfg, lineas, valorUf, admin }: { cfg: ConfigReparto; lineas: 
 
       {socios.length > 0 && (
         <div className="overflow-x-auto rounded-lg border border-borde bg-white">
-          <table className="w-full text-sm">
+          <table className="columna-fija w-full text-sm">
             <thead className="border-b border-borde text-left text-xs text-tinta-suave">
               <tr>
                 <th className="px-3 py-2 font-normal">Además, por venta y ejecución (12 meses)</th>
