@@ -19,7 +19,7 @@ export function Cabecera({ derecha, inicio = "/" }: { derecha?: React.ReactNode;
 
 export function Pie() {
   return (
-    <footer className="mt-auto border-t border-borde py-6 text-center text-xs text-tinta-suave">
+    <footer className="mt-auto border-t border-borde px-5 py-6 text-center text-xs text-tinta-suave">
       Arquivaloris · Arquitectura Financiable y Arquitectura Operable ·{" "}
       <Link href="/privacidad" className="underline">
         Privacidad

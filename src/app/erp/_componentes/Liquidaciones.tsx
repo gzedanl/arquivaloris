@@ -59,7 +59,7 @@ export function ListaPagos({ pagos, items }: { pagos: Pago[]; items: Item[] }) {
                 Eliminar
               </BotonResultado>
             </div>
-            <table className="mt-3 w-full">
+            <table className="tarjetas tarjetas-al-borde mt-3 w-full">
               <tbody>
                 {[...p.liquidaciones]
                   .sort((a, b) => ORDEN[a.rol] - ORDEN[b.rol] || b.monto - a.monto)
@@ -69,9 +69,9 @@ export function ListaPagos({ pagos, items }: { pagos: Pago[]; items: Item[] }) {
                         {l.beneficiario ?? "Empresa"}
                         {l.rol === "referidor" && <span className="block text-xs text-tinta-suave">Trajo al cliente</span>}
                       </td>
-                      <td className="py-2 pr-3 text-right text-tinta-suave">{l.pct.toLocaleString("es-CL")}%</td>
-                      <td className="py-2 pr-4 text-right whitespace-nowrap">{clp(l.monto)}</td>
-                      <td className="py-2">
+                      <td data-t="Parte" className="py-2 pr-3 text-right text-tinta-suave">{l.pct.toLocaleString("es-CL")}%</td>
+                      <td data-t="Monto" className="py-2 pr-4 text-right whitespace-nowrap">{clp(l.monto)}</td>
+                      <td data-t="Pago" className="py-2">
                         <EstadoLiquidacion l={l} />
                       </td>
                     </tr>

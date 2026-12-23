@@ -102,9 +102,9 @@ function Tarjeta({
               <input type="checkbox" name="compartida" defaultChecked={p.compartida} /> Compartir con todos los inversionistas
             </label>
             {otras.length > 0 && (
-              <label className="flex items-center gap-2">
+              <label className="flex max-w-full flex-wrap items-center gap-2">
                 Igual a
-                <select name="igualA" defaultValue={p.igualA ?? ""} className="max-w-72 rounded border border-borde px-2 py-1">
+                <select name="igualA" defaultValue={p.igualA ?? ""} className="w-72 max-w-full rounded border border-borde px-2 py-1">
                   <option value="">—</option>
                   {otras.map((o) => (
                     <option key={o.id} value={o.id}>

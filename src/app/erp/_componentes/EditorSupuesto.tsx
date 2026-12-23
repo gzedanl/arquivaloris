@@ -320,9 +320,9 @@ export function EditorSupuesto({ supuesto, encargos, personas, valores }: { supu
           { t: "Para las personas", v: r.personas },
           { t: "Queda en la empresa", v: r.empresa },
         ].map((k) => (
-          <div key={k.t} className="rounded-lg border border-borde bg-white p-4">
+          <div key={k.t} className="rounded-lg border border-borde bg-white p-3 sm:p-4">
             <p className="text-xs text-tinta-suave">{k.t}</p>
-            <p className={`font-serif text-2xl ${k.v < 0 ? "text-alerta" : ""}`}>{clp(k.v)}</p>
+            <p className={`font-serif text-lg sm:text-2xl ${k.v < 0 ? "text-alerta" : ""}`}>{clp(k.v)}</p>
           </div>
         ))}
       </section>
@@ -490,7 +490,7 @@ export function EditorSupuesto({ supuesto, encargos, personas, valores }: { supu
 
       <section className="overflow-x-auto rounded-lg border border-borde bg-white p-5">
         <h2 className="mb-3 font-serif text-xl">Mes a mes</h2>
-        <table className="w-full text-sm">
+        <table className="columna-fija w-full text-sm">
           <thead className="border-b border-borde text-left text-xs uppercase tracking-wider text-tinta-suave">
             <tr>
               <th className="py-2 pr-3">Mes</th>

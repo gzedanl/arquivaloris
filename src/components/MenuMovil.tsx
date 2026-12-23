@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
-type Enlace = { href: string; texto: string };
+export type Enlace = { href: string; texto: string };
 
-/** Menú del ERP en pantallas angostas: un botón en la cabecera que abre todas las secciones. */
-export function MenuMovil({ secciones, otros }: { secciones: readonly Enlace[]; otros: readonly Enlace[] }) {
+/** Menú de las áreas privadas en pantallas angostas: un botón en la cabecera que abre todos los enlaces. */
+export function MenuMovil({ enlaces, otros = [], salir }: { enlaces: readonly Enlace[]; otros?: readonly Enlace[]; salir: string }) {
   const [abierto, setAbierto] = useState(false);
   const id = useId();
   const cerrar = () => setAbierto(false);
@@ -34,8 +34,8 @@ export function MenuMovil({ secciones, otros }: { secciones: readonly Enlace[]; 
         hidden={!abierto}
         className="absolute inset-x-0 top-full max-h-[75dvh] overflow-y-auto border-b border-borde bg-white px-5 py-3 shadow-lg"
       >
-        <nav aria-label="ERP" className="grid grid-cols-2 gap-x-4">
-          {secciones.map((s) => (
+        <nav aria-label="Secciones" className="grid grid-cols-2 gap-x-4">
+          {enlaces.map((s) => (
             <Link key={s.href} href={s.href} onClick={cerrar} className="py-2.5 font-medium">
               {s.texto}
             </Link>
@@ -47,7 +47,7 @@ export function MenuMovil({ secciones, otros }: { secciones: readonly Enlace[]; 
               {s.texto}
             </Link>
           ))}
-          <form action="/panel/salir" method="post">
+          <form action={salir} method="post">
             <button className="py-2.5 underline">Salir</button>
           </form>
         </div>

@@ -280,6 +280,14 @@ El ERP se instala en el celular o el computador desde el navegador (PWA), con el
   debe incluir `{{ .Token }}` además del enlace.
 - Nombre, color y textos: `src/lib/app.ts` y `src/app/erp.webmanifest/route.ts`. Íconos: `public/app/`. Pruebas: `tests/app-instalable.test.ts`.
 
+### Celular y tablet
+
+Las pantallas se revisan en 360, 768 y 1024 px de ancho. Reglas para las que se agreguen (estilos en `src/app/globals.css`):
+
+- Lista en tabla: clase `tarjetas` en la tabla y `data-t="Título"` en cada celda. En el celular cada fila pasa a ser una tarjeta; la celda sin `data-t` es su encabezado.
+- Tabla de cifras con muchas columnas: clase `columna-fija` dentro de un cuadro con `overflow-x-auto`. Se desliza de lado con la primera columna fija.
+- Cabecera de un área privada: `src/components/Navegacion.tsx`, que en el celular guarda los enlaces en el botón Menú.
+
 ### Calculadora de precios
 
 `/erp/calculadora` dice cuánto cobra AXIS por desarrollar cada producto (UF por hora + IVA, horas estimadas, otros cobros

@@ -3,10 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AppInstalable } from "@/components/AppInstalable";
 import { Cabecera } from "@/components/Marca";
+import { MenuMovil } from "@/components/MenuMovil";
 import { METADATA_APP, VIEWPORT_APP } from "@/lib/app";
 import { exigirEquipo } from "@/lib/auth";
 import { modoDemo } from "@/lib/entorno";
-import { MenuMovil } from "./_componentes/MenuMovil";
 
 export const metadata: Metadata = METADATA_APP;
 export const viewport: Viewport = VIEWPORT_APP;
@@ -42,7 +42,7 @@ export default function LayoutErp({ children }: LayoutProps<"/erp">) {
         inicio="/erp"
         derecha={
           <>
-            <MenuMovil secciones={SECCIONES} otros={OTROS} />
+            <MenuMovil enlaces={SECCIONES} otros={OTROS} salir="/panel/salir" />
             <nav className="hidden flex-wrap items-center gap-4 text-sm text-tinta-suave md:flex">
               {OTROS.map((s) => (
                 <Link key={s.href} href={s.href} className="hover:underline">

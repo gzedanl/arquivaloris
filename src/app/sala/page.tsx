@@ -37,7 +37,7 @@ async function Contenido() {
     <>
       {salas.length > 0 && (
         <section className="overflow-x-auto rounded-lg border border-borde bg-white">
-          <table className="w-full text-sm">
+          <table className="tarjetas w-full text-sm">
             <thead className="border-b border-borde text-left text-xs uppercase tracking-wider text-tinta-suave">
               <tr>
                 <th className="px-4 py-3">Sala</th>
@@ -58,15 +58,15 @@ async function Contenido() {
                       {s.nombre}
                     </Link>
                   </td>
-                  <td className="px-4 py-3">{s.empresa}</td>
-                  <td className="px-4 py-3">
+                  <td data-t="Empresa" className="px-4 py-3">{s.empresa}</td>
+                  <td data-t="Estado" className="px-4 py-3">
                     <EstadoSala estado={s.estado} />
                   </td>
-                  <td className="px-4 py-3 text-tinta-suave">
+                  <td data-t="Creada" className="px-4 py-3 text-tinta-suave">
                     {new Date(s.createdAt).toLocaleDateString("es-CL")}
                   </td>
                   {equipo && (
-                    <td className="px-4 py-3 text-right">
+                    <td data-t="" className="px-4 py-3 text-right">
                       <EliminarEnFila
                         nombre={s.nombre}
                         accion={eliminarSala.bind(null, s.id)}

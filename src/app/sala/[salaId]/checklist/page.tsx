@@ -110,7 +110,7 @@ function Item({
       <details>
         <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1">
           <EstadoItem estado={it.estado} texto={ESTADOS_CHECKLIST[it.estado]} />
-          <span className="flex-1 font-medium">{it.titulo}</span>
+          <span className="order-first basis-full font-medium md:order-none md:flex-1 md:basis-0">{it.titulo}</span>
           <span className="text-xs text-tinta-suave">{TEMAS_SALA[it.tema]}</span>
           <span className="text-xs text-tinta-suave">{it.responsable ?? "Sin responsable"}</span>
           {it.fechaCompromiso && (

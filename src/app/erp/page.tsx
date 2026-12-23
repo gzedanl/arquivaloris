@@ -64,9 +64,9 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/erp">["se
         ))}
       </section>
 
-      <section className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-5">
+      <section className="grid gap-3 pb-2 md:grid-cols-3 lg:grid-cols-5">
         {columnas.map((c) => (
-          <div key={c.estado} className="min-w-52 rounded-lg bg-white/60 p-2">
+          <div key={c.estado} className="min-w-0 rounded-lg bg-white/60 p-2">
             <div className="flex items-baseline justify-between px-1 pb-2">
               <h2 className="text-sm font-semibold">
                 {NOMBRE_ESTADO[c.estado]} <span className="font-normal text-tinta-suave">({c.filas.length})</span>
