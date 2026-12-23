@@ -103,7 +103,7 @@ diagnóstico guarda la configuración y la versión de preguntas con que se calc
    (o `supabase db push` con la CLI).
 2. **Auth**: en Authentication → URL Configuration, poner `NEXT_PUBLIC_URL_SITIO` como Site URL y agregar
    `<sitio>/**` a Redirect URLs (cubre `/auth/confirmar?next=…` y `/tablero/auth/confirmar`). En producción el sitio es
-   `https://www.arquivaloris.com`; si cambia, actualizar también `HOST_SITIO` en `next.config.ts`. El primer administrador se crea a mano: invitarlo en Authentication → Users y
+   `https://www.arquivaloris.com`; si cambia, actualizar también `HOST_SITIO` en `src/lib/sitio.ts`. El primer administrador se crea a mano: invitarlo en Authentication → Users y
    ejecutar `supabase/equipo.sql` con su correo. Al resto del equipo lo invita ese administrador desde `/erp/equipo`.
 3. **Resend**: crear cuenta, verificar el dominio de envío y copiar la API key.
 4. **Vercel**: importar este repositorio y cargar las variables de `.env.example` (la clave secreta solo como variable de servidor).
@@ -266,6 +266,19 @@ para el cliente, `/propuesta/:id?t=…`.
   facturado no cambia de monto (se anula y se crea otro). El fee de éxito se calcula sobre lo cerrado (etapa "cierre") en la
   ronda de la sala vinculada, en la moneda de la sala, descontando lo ya agendado.
 - Pruebas: `tests/erp-pipeline.test.ts`, `tests/erp-propuestas.test.ts`, `tests/erp-cobranza.test.ts` y `tests/erp-rls.test.ts`.
+
+### App instalable
+
+El ERP se instala en el celular o el computador desde el navegador (PWA), con el isotipo y a pantalla completa.
+
+- **Solo desde `www.arquivaloris.com`**: la app queda ligada al dominio donde se instala, así que el manifiesto
+  (`/erp.webmanifest`) responde 404 en los demás. El dominio está en `src/lib/sitio.ts`.
+- **Sin internet** muestra un aviso (`public/sin-conexion.html`). El service worker (`public/erp-sw.js`) guarda solo esa página:
+  nunca guardar ahí respuestas del ERP, porque son datos financieros y de clientes.
+- **Ingreso en iPhone:** el enlace del correo se abre en Safari, que no comparte la sesión con la app. Por eso el ingreso
+  acepta también el código del correo. Para que llegue, la plantilla **Magic Link** de Supabase (Authentication → Emails)
+  debe incluir `{{ .Token }}` además del enlace.
+- Nombre, color y textos: `src/lib/app.ts` y `src/app/erp.webmanifest/route.ts`. Íconos: `public/app/`. Pruebas: `tests/app-instalable.test.ts`.
 
 ### Calculadora de precios
 

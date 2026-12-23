@@ -8,6 +8,7 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
   return (
     <>
       <Cabecera
+        inicio="/erp"
         derecha={
           <nav className="flex items-center gap-5 text-sm">
             <Link href="/erp" className="font-medium hover:underline">

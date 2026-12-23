@@ -1,8 +1,14 @@
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { AppInstalable } from "@/components/AppInstalable";
 import { Cabecera } from "@/components/Marca";
+import { METADATA_APP, VIEWPORT_APP } from "@/lib/app";
 import { exigirEquipo } from "@/lib/auth";
 import { modoDemo } from "@/lib/entorno";
+
+export const metadata: Metadata = METADATA_APP;
+export const viewport: Viewport = VIEWPORT_APP;
 
 const SECCIONES = [
   { href: "/erp", texto: "Pipeline" },
@@ -30,7 +36,9 @@ const OTROS = [
 export default function LayoutErp({ children }: LayoutProps<"/erp">) {
   return (
     <>
+      <AppInstalable />
       <Cabecera
+        inicio="/erp"
         derecha={
           <nav className="flex flex-wrap items-center gap-4 text-sm text-tinta-suave">
             {OTROS.map((s) => (

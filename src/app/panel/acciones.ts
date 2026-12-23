@@ -66,3 +66,19 @@ export async function pedirEnlace(_prev: { mensaje: string } | null, form: FormD
   // Misma respuesta exista o no la cuenta, para no revelar quién es del equipo.
   return { mensaje: "Si tu correo está habilitado, te llegará un enlace para entrar." };
 }
+
+/**
+ * Ingreso con el código del correo, en vez del enlace. Lo necesita la app instalada en iPhone: el enlace se abre
+ * en Safari, que no comparte la sesión con la app. El correo debe incluir {{ .Token }} (plantilla de Supabase).
+ */
+export async function entrarConCodigo(_prev: { mensaje: string } | null, form: FormData) {
+  const correo = z.email().safeParse(String(form.get("correo") ?? "").trim().toLowerCase());
+  const codigo = z.string().regex(/^\d{6,10}$/).safeParse(String(form.get("codigo") ?? "").replace(/\s/g, ""));
+  if (!correo.success) return { mensaje: "Escribe un correo válido." };
+  if (!codigo.success) return { mensaje: "Escribe el código tal como aparece en el correo, solo números." };
+  if (modoDemo) redirect("/erp");
+  const sb = await clienteUsuario();
+  const { error } = await sb.auth.verifyOtp({ email: correo.data, token: codigo.data, type: "email" });
+  if (error) return { mensaje: "El código no es válido o ya venció. Pide uno nuevo." };
+  redirect("/erp");
+}

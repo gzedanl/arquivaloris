@@ -1,12 +1,8 @@
 import type { NextConfig } from "next";
+import { HOST_SITIO } from "./src/lib/sitio";
 
 /** Dominio que muestra el Diagnóstico en su raíz (sin protocolo). */
 const HOST_DIAGNOSTICO = "diagnostico-arquivaloris.vercel.app";
-/**
- * Dominio del sitio (sin protocolo): la landing y todas las áreas privadas. Debe coincidir con
- * NEXT_PUBLIC_URL_SITIO y con la Site URL de Supabase. arquivaloris.com ya redirige a www en Vercel.
- */
-const HOST_SITIO = "www.arquivaloris.com";
 /**
  * Dominios anteriores: sus áreas privadas redirigen al dominio del sitio.
  * TEMPORAL: HOST_DIAGNOSTICO queda fuera para que las sesiones ya abiertas ahí sigan sirviendo mientras se
