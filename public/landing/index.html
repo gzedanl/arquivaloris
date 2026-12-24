@@ -9,11 +9,11 @@
 
   <!-- ======================================================================
        DIRECCIÓN PÚBLICA DE LA LANDING (canonical, Open Graph, imagen para compartir)
-       Hoy se publica temporalmente en https://www.axistech.cl/arquivaloris.
-       AL MIGRAR AL DOMINIO PROPIO: reemplazar "https://www.axistech.cl/arquivaloris" por la URL
-       nueva en las 4 líneas marcadas con (URL) y listo; ver el README ("Landing bajo axistech.cl").
+       Se publica en el dominio propio https://www.arquivaloris.com (las 4 líneas marcadas con (URL)).
+       Mientras siga activo el proxy de Axis también se ve en https://www.axistech.cl/arquivaloris;
+       ver el README ("Landing bajo axistech.cl").
        ====================================================================== -->
-  <link rel="canonical" href="https://www.axistech.cl/arquivaloris" /> <!-- (URL) -->
+  <link rel="canonical" href="https://www.arquivaloris.com" /> <!-- (URL) -->
 
   <!-- Open Graph y tarjeta para compartir (WhatsApp, LinkedIn, Facebook, X) -->
   <meta property="og:type" content="website" />
@@ -21,8 +21,8 @@
   <meta property="og:description" content="Integramos estrategia, finanzas, tecnología e inteligencia artificial para transformar el potencial de tu empresa en resultados económicos medibles." />
   <meta property="og:locale" content="es_CL" />
   <meta property="og:site_name" content="ARQUIVALORIS" />
-  <meta property="og:url" content="https://www.axistech.cl/arquivaloris" /> <!-- (URL) -->
-  <meta property="og:image" content="https://www.axistech.cl/arquivaloris/landing/img/og-arquivaloris.png" /> <!-- (URL) -->
+  <meta property="og:url" content="https://www.arquivaloris.com" /> <!-- (URL) -->
+  <meta property="og:image" content="https://www.arquivaloris.com/landing/img/og-arquivaloris.png" /> <!-- (URL) -->
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -30,7 +30,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="ARQUIVALORIS — Construimos empresas que valen más." />
   <meta name="twitter:description" content="Integramos estrategia, finanzas, tecnología e inteligencia artificial para transformar el potencial de tu empresa en resultados económicos medibles." />
-  <meta name="twitter:image" content="https://www.axistech.cl/arquivaloris/landing/img/og-arquivaloris.png" /> <!-- (URL) -->
+  <meta name="twitter:image" content="https://www.arquivaloris.com/landing/img/og-arquivaloris.png" /> <!-- (URL) -->
 
   <!-- Favicon oficial. Las rutas llevan el prefijo /arquivaloris porque la landing se sirve también
        bajo www.axistech.cl/arquivaloris; este proyecto responde ambas formas (ver next.config.ts). -->
@@ -1870,6 +1870,56 @@
         width: 100%;
       }
     }
+
+    /* ===================== Secciones: confianza, oferta, preguntas y privacidad ===================== */
+    .aviso-nota { margin-top: 1rem; display: inline-block; font-size: 0.86rem; line-height: 1.5; color: #0b5a51; background: #e3f6f2; border: 1px dashed #168478; border-radius: var(--radius-sm); padding: 0.45rem 0.75rem; text-align: left; }
+    .section--deep .aviso-nota { color: #d9fbf5; background: rgba(50,198,181,0.12); border-color: var(--color-teal-bright); }
+    .dimensions-grid--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .benefits-closing { margin-top: 2.25rem; text-align: center; font-family: var(--font-editorial); font-size: clamp(1.3rem, 2.2vw, 1.7rem); color: var(--dark-text); }
+    .principles-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 0; }
+    .offer-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; align-items: stretch; }
+    .offer-card { position: relative; background: var(--color-warm-white); border: 1px solid var(--color-light-gray); border-radius: var(--radius-lg); padding: 1.75rem 1.5rem; display: flex; flex-direction: column; gap: 0.6rem; }
+    .offer-card--featured { background: var(--color-midnight); border-color: var(--color-teal-bright); box-shadow: var(--shadow-elevated); }
+    .offer-card--featured .offer-title, .offer-card--featured .offer-desc { color: var(--dark-text); }
+    .offer-card--featured .offer-desc { color: var(--dark-text-muted); }
+    .offer-card--featured .offer-meta { color: var(--color-teal-bright); }
+    .offer-badge { position: absolute; top: -0.8rem; left: 1.25rem; background: var(--color-teal-bright); color: var(--color-midnight); font-size: 0.74rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px; }
+    .offer-step { font-size: 0.78rem; font-weight: 800; color: var(--color-teal); }
+    .offer-card--featured .offer-step { color: var(--color-teal-bright); }
+    .offer-title { font-size: 1.2rem; font-weight: 800; color: var(--color-midnight); line-height: 1.25; }
+    .offer-meta { font-size: 0.9rem; font-weight: 700; color: var(--color-teal); }
+    .offer-desc { font-size: 0.94rem; color: var(--color-slate-muted); line-height: 1.6; flex: 1; }
+    .offer-action { padding-top: 0.5rem; }
+    .offer-card--featured .btn--primary { background: var(--color-teal-bright); color: var(--color-midnight); }
+    .offer-closing { margin-top: 2rem; text-align: center; font-size: 0.95rem; color: var(--color-slate-muted); }
+    .container--narrow { max-width: 860px; }
+    .faq-list { display: flex; flex-direction: column; gap: 0.75rem; }
+    .faq-item { background: var(--color-warm-white); border: 1px solid var(--color-light-gray); border-radius: var(--radius-md); padding: 0 1.25rem; }
+    .faq-item summary { cursor: pointer; list-style: none; padding: 1.1rem 2rem 1.1rem 0; font-weight: 700; color: var(--color-midnight); position: relative; min-height: 44px; }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary::after { content: "+"; position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 1.4rem; color: var(--color-teal); }
+    .faq-item[open] summary::after { content: "\2212"; }
+    .faq-item p { padding: 0 0 1.2rem; color: var(--color-slate-muted); line-height: 1.65; }
+    .form-consent { margin-top: 0.85rem; font-size: 0.8rem; line-height: 1.5; color: var(--dark-text-muted); }
+    .form-consent a { color: var(--color-teal-bright); text-decoration: underline; }
+    dialog.privacy { width: min(820px, calc(100% - 24px)); max-height: calc(100vh - 48px); border: 0; border-radius: var(--radius-lg); padding: 0; box-shadow: var(--shadow-elevated); }
+    dialog.privacy::backdrop { background: rgba(16,27,45,0.6); }
+    .privacy-head { position: sticky; top: 0; background: var(--color-white); display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.5rem; border-bottom: 1px solid var(--color-light-gray); }
+    .privacy-head h2 { font-size: 1.25rem; font-weight: 800; color: var(--color-midnight); }
+    .privacy-head button { border: 1px solid var(--color-light-gray); background: var(--color-white); border-radius: var(--radius-sm); padding: 0.5rem 0.9rem; font: inherit; font-weight: 700; cursor: pointer; min-height: 40px; }
+    .privacy-body { padding: 1.25rem 1.5rem 2rem; color: var(--color-graphite); font-size: 0.95rem; line-height: 1.65; }
+    .privacy-body h3 { margin: 1.4rem 0 0.4rem; font-size: 1.02rem; font-weight: 800; color: var(--color-midnight); }
+    .privacy-body ul { padding-left: 1.2rem; margin: 0.4rem 0; list-style: disc; }
+    .privacy-body p { margin: 0.4rem 0; }
+    .privacy-body .ph { background: #fff4cc; padding: 0 0.25rem; border-radius: 3px; }
+    .privacy-body .legal { display: block; margin: 0.5rem 0; font-size: 0.85rem; color: #6b5200; background: #fffaeb; border-left: 3px solid #e6c84f; padding: 0.4rem 0.7rem; }
+    @media (max-width: 1024px) {
+      .offer-grid, .principles-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dimensions-grid--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .offer-card--featured { margin-top: 0.5rem; }
+    }
   </style>
 </head>
 <body>
@@ -1895,6 +1945,7 @@
           <li><a href="#metodologia" class="nav-link">Metodología</a></li>
           <li><a href="#soluciones" class="nav-link">Soluciones</a></li>
           <li><a href="#nosotros" class="nav-link">Nosotros</a></li>
+          <li><a href="#oferta" class="nav-link">Cómo empezar</a></li>
           <li><a href="/diagnostico/inicio" class="nav-link">Diagnóstico gratis</a></li>
         </ul>
         <a href="#contacto" class="btn btn--primary btn--sm">Conversemos</a>
@@ -1926,6 +1977,8 @@
         <li><a href="#metodologia" class="mobile-nav-link">Metodología</a></li>
         <li><a href="#soluciones" class="mobile-nav-link">Soluciones</a></li>
         <li><a href="#nosotros" class="mobile-nav-link">Nosotros</a></li>
+        <li><a href="#oferta" class="mobile-nav-link">Cómo empezar</a></li>
+        <li><a href="#preguntas" class="mobile-nav-link">Preguntas frecuentes</a></li>
         <li><a href="/diagnostico/inicio" class="mobile-nav-link">Diagnóstico gratis</a></li>
       </ul>
     </nav>
@@ -2395,38 +2448,44 @@
     <section class="section section--deep" id="valor" aria-labelledby="valor-title">
       <div class="container">
         <header class="section-header" data-reveal>
-          <p class="eyebrow">El valor que buscamos generar</p>
-          <h2 class="section-title" id="valor-title">Cuatro dimensiones del valor empresarial.</h2>
-          <p class="section-lead">
-            La tecnología es un medio. Los resultados empresariales son el propósito. Cada intervención busca fortalecer cuatro objetivos económicos y operacionales complementarios.
-          </p>
+          <p class="eyebrow">Lo que gana tu empresa</p>
+          <h2 class="section-title" id="valor-title">Menos intuición. Más empresa.</h2>
+          <p class="section-lead">Cada intervención termina en algo que tu equipo puede ver, medir y usar todos los meses.</p>
         </header>
 
-        <div class="dimensions-grid">
+        <div class="dimensions-grid dimensions-grid--6">
           <article class="dimension-card" data-reveal>
-            <span class="dimension-index">01</span>
-            <h3 class="dimension-title">Rentabilidad</h3>
-            <p class="dimension-desc">Mejorar márgenes y generación de resultados.</p>
+            <span class="dimension-index">Rentabilidad</span>
+            <h3 class="dimension-title">Sabes qué clientes y productos te dejan plata.</h3>
+            <p class="dimension-desc">Ves el margen real por cliente, producto y vendedor, y dejas de subsidiar ventas que no rinden.</p>
           </article>
-
           <article class="dimension-card" data-reveal>
-            <span class="dimension-index">02</span>
-            <h3 class="dimension-title">Liquidez</h3>
-            <p class="dimension-desc">Optimizar capital de trabajo y utilización de recursos financieros.</p>
+            <span class="dimension-index">Liquidez</span>
+            <h3 class="dimension-title">Conviertes utilidades en caja.</h3>
+            <p class="dimension-desc">Sabes cuánto tienes en la calle, quién te debe y qué cobrar primero, y liberas capital de trabajo para crecer sin pedir prestado.</p>
           </article>
-
           <article class="dimension-card" data-reveal>
-            <span class="dimension-index">03</span>
-            <h3 class="dimension-title">Productividad</h3>
-            <p class="dimension-desc">Fortalecer y ampliar la capacidad de ejecución empresarial.</p>
+            <span class="dimension-index">Productividad</span>
+            <h3 class="dimension-title">Cierras el mes sin cuadrar planillas.</h3>
+            <p class="dimension-desc">Tus sistemas conversan entre sí y los números salen a tiempo, sin depender de una persona que “sabe dónde está todo”.</p>
           </article>
-
           <article class="dimension-card" data-reveal>
-            <span class="dimension-index">04</span>
-            <h3 class="dimension-title">Crecimiento</h3>
-            <p class="dimension-desc">Construir capacidades permanentes para escalar sosteniblemente.</p>
+            <span class="dimension-index">Productividad</span>
+            <h3 class="dimension-title">Decides con un tablero, no con una corazonada.</h3>
+            <p class="dimension-desc">Indicadores con fuente y fecha, y alertas antes de que un problema llegue a la caja.</p>
+          </article>
+          <article class="dimension-card" data-reveal>
+            <span class="dimension-index">Crecimiento</span>
+            <h3 class="dimension-title">Llegas al banco o al inversionista con una cifra defendible.</h3>
+            <p class="dimension-desc">Un rango de valor respaldado por evidencia, y una hoja de ruta que muestra cómo lo vas a proteger y aumentar.</p>
+          </article>
+          <article class="dimension-card" data-reveal>
+            <span class="dimension-index">Crecimiento</span>
+            <h3 class="dimension-title">Cada peso en tecnología tiene una meta.</h3>
+            <p class="dimension-desc">Antes de construir, cada iniciativa tiene dueño, línea base, meta y plazo de retorno.</p>
           </article>
         </div>
+        <p class="benefits-closing">La tecnología es un medio. Los resultados son el propósito.</p>
       </div>
     </section>
 
@@ -2495,6 +2554,81 @@
       </div>
     </section>
 
+    <!-- POR QUE CONFIAR -->
+    <section class="section section--warm" id="confianza" aria-labelledby="confianza-title">
+      <div class="container">
+        <header class="section-header" data-reveal>
+          <p class="eyebrow">Por qué confiar en Arquivaloris</p>
+          <h2 class="section-title" id="confianza-title">Un método escrito, trayectoria probada y tecnología propia.</h2>
+          <p class="section-lead">Arquivaloris se construye sobre años de trabajo previo de sus fundadores.</p>
+        </header>
+        <div class="principles-grid principles-grid--4">
+          <article class="principle-item" data-reveal>
+            <h3 class="principle-title">Un método escrito, no improvisado.</h3>
+            <p class="principle-desc">Arquitectura Financiable™ está desarrollada en dos volúmenes por Fernando Pérez del Valle, y cada etapa de nuestro trabajo tiene entregables y criterios de cierre definidos antes de empezar.</p>
+          </article>
+          <article class="principle-item" data-reveal>
+            <h3 class="principle-title">Más de 25 años en finanzas corporativas.</h3>
+            <p class="principle-desc">Valorización, financiamiento, estrategia y control de gestión, del lado de quien decide.</p>
+          </article>
+          <article class="principle-item" data-reveal>
+            <h3 class="principle-title">Tecnología que ya construimos y operamos.</h3>
+            <p class="principle-desc">Desarrollo de software, automatización e integración de sistemas para empresas chilenas a través de Axis Tech, nuestro partner tecnológico.</p>
+          </article>
+          <article class="principle-item" data-reveal>
+            <h3 class="principle-title">Puedes probarnos sin costo.</h3>
+            <p class="principle-desc">Mide tu empresa en 7 minutos con el Diagnóstico en línea, o agenda una conversación de una hora.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- OFERTA -->
+    <section class="section section--white" id="oferta" aria-labelledby="oferta-title">
+      <div class="container">
+        <header class="section-header" data-reveal>
+          <p class="eyebrow">Cómo empezar</p>
+          <h2 class="section-title" id="oferta-title">Empieza por medir. Decide con evidencia.</h2>
+          <p class="section-lead">No vendemos horas sueltas ni software genérico. Cada paso termina en un entregable concreto y te deja decidir si sigues.</p>
+        </header>
+        <div class="offer-grid">
+          <article class="offer-card" data-reveal>
+            
+            <span class="offer-step">Paso 1</span>
+            <h3 class="offer-title">Diagnóstico en línea</h3>
+            <p class="offer-meta">Gratis · 7 minutos</p>
+            <p class="offer-desc">Responde preguntas sobre tu empresa y recibe un primer índice de cómo está hoy.</p>
+            <div class="offer-action"><a href="/diagnostico/inicio" class="btn btn--outline-dark btn--sm">Mide tu empresa</a></div>
+          </article>
+          <article class="offer-card" data-reveal>
+            
+            <span class="offer-step">Paso 2</span>
+            <h3 class="offer-title">Conversación inicial</h3>
+            <p class="offer-meta">Gratis · 1 hora</p>
+            <p class="offer-desc">Revisamos tu resultado y tus desafíos con uno de los socios, sin compromiso.</p>
+            <div class="offer-action"><a href="https://calendar.app.google/K8Ly7DbQ4Lgwex1k9" target="_blank" rel="noopener noreferrer" class="btn btn--outline-dark btn--sm">Agendar una conversación</a></div>
+          </article>
+          <article class="offer-card offer-card--featured" data-reveal>
+            <span class="offer-badge">Recomendado para empezar</span>
+            <span class="offer-step">Paso 3</span>
+            <h3 class="offer-title">Arquitectura Estratégica</h3>
+            <p class="offer-meta">8 semanas · precio cerrado</p>
+            <p class="offer-desc">Dos informes: en la semana 4, cuánto vale tu empresa y cómo opera hoy; en la semana 8, una sola hoja de ruta que dice qué fortalecer, cómo financiarlo y con qué tecnología. Te entregamos una propuesta con precio fijo antes de empezar.</p>
+            <div class="offer-action"><a href="#contacto" class="btn btn--primary btn--sm">Pedir propuesta</a></div>
+          </article>
+          <article class="offer-card" data-reveal>
+            
+            <span class="offer-step">Paso 4</span>
+            <h3 class="offer-title">Implementación y acompañamiento</h3>
+            <p class="offer-meta">Presupuesto por iniciativa</p>
+            <p class="offer-desc">Construimos lo que la hoja de ruta prioriza (automatizaciones, integraciones, tableros) y te acompañamos mes a mes con Margen y Caja o dirección financiera externa. Si buscas capital o deuda, te preparamos con un honorario ligado al éxito.</p>
+            <div class="offer-action"><a href="#contacto" class="btn btn--outline-dark btn--sm">Conversemos</a></div>
+          </article>
+        </div>
+        <p class="offer-closing">Todos los valores son netos y se cotizan por escrito antes de empezar. Ningún trabajo parte sin tu aprobación.</p>
+      </div>
+    </section>
+
     <!-- ======================================================================
          SECCIÓN 9 — NUESTROS PRINCIPIOS
          ====================================================================== -->
@@ -2552,6 +2686,54 @@
     <!-- ======================================================================
          SECCIÓN 10 — CONVERSIÓN Y CONTACTO
          ====================================================================== -->
+    <!-- PREGUNTAS FRECUENTES -->
+    <section class="section section--white" id="preguntas" aria-labelledby="preguntas-title">
+      <div class="container container--narrow">
+        <header class="section-header" data-reveal>
+          <p class="eyebrow">Preguntas frecuentes</p>
+          <h2 class="section-title" id="preguntas-title">Lo que suelen preguntarnos.</h2>
+        </header>
+        <div class="faq-list">
+          <details class="faq-item" data-reveal>
+            <summary>¿Con qué tipo de empresas trabajan?</summary>
+            <p>Con empresas en marcha, con ventas, clientes y equipo, que sienten que crecen pero no ganan lo que deberían, que necesitan ordenar sus números o que quieren levantar capital o deuda. Si tu empresa depende de planillas o de pocas personas para saber cómo va, probablemente podamos ayudarte.</p>
+          </details>
+          <details class="faq-item" data-reveal>
+            <summary>¿En qué se diferencian de una consultora o de un proveedor de software?</summary>
+            <p>Una consultora suele entregar recomendaciones y dejar la implementación en tus manos. Un proveedor de software entrega herramientas que necesitan dirección de negocio para rendir. Nosotros hacemos las dos cosas: diagnosticamos, diseñamos la hoja de ruta y la implementamos.</p>
+          </details>
+          <details class="faq-item" data-reveal>
+            <summary>¿Cuánto cuesta trabajar con ustedes?</summary>
+            <p>El Diagnóstico en línea y la conversación inicial no tienen costo. Arquitectura Estratégica tiene un precio fijo que te entregamos por escrito antes de empezar, y la implementación se cotiza por iniciativa, con presupuesto previo. No hay cobros sorpresa.</p>
+          </details>
+          <details class="faq-item" data-reveal>
+            <summary>¿Cuánto demora?</summary>
+            <p>Arquitectura Estratégica dura 8 semanas, con un primer informe en la semana 4. El plazo corre desde que recibimos la información de la primera semana. La implementación depende de lo que priorice la hoja de ruta.</p>
+          </details>
+          <details class="faq-item" data-reveal>
+            <summary>¿Tenemos que cambiar nuestro ERP o nuestros sistemas?</summary>
+            <p>No. Trabajamos con lo que ya usas (ERP, CRM y planillas) y diseñamos cómo conectarlos. Solo recomendamos cambiar una herramienta cuando el análisis muestra que conviene.</p>
+          </details>
+          <details class="faq-item" data-reveal>
+            <summary>¿Qué información necesitan y cómo la protegen?</summary>
+            <p>Necesitamos ventas, costos y márgenes de los últimos 12 meses, acceso de lectura a tus sistemas y entrevistas con quienes operan los procesos clave. Firmamos un acuerdo de confidencialidad antes de recibir datos y tratamos la información conforme a la Ley 21.719.</p>
+          </details>
+          <details class="faq-item" data-reveal>
+            <summary>¿Garantizan que consigamos financiamiento?</summary>
+            <p>No. Nadie puede garantizarlo con honestidad. Lo que sí hacemos es que llegues con una cifra defendible, evidencia que la respalde y una hoja de ruta creíble, que es lo que bancos e inversionistas revisan.</p>
+          </details>
+          <details class="faq-item" data-reveal>
+            <summary>¿Usan inteligencia artificial con los datos de mi empresa?</summary>
+            <p>Usamos automatización y agentes de inteligencia artificial cuando mejoran tu operación, siempre con supervisión de una persona de nuestro equipo. Tus datos se usan solo para tu proyecto.</p>
+          </details>
+          <details class="faq-item" data-reveal>
+            <summary>¿Qué pasa al terminar las 8 semanas?</summary>
+            <p>Te quedas con los informes y la hoja de ruta en formato editable, y decides libremente. Puedes implementarla con nosotros, con tu equipo o con otro proveedor.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
     <section class="section section--midnight" id="contacto" aria-labelledby="contacto-title">
       <div class="container contact-grid">
         <div data-reveal>
@@ -2619,6 +2801,7 @@
             <div class="form-actions">
               <button type="submit" class="btn btn--bright" style="width: 100%;">Solicitar conversación</button>
               <div class="form-feedback" id="form-feedback" role="status" aria-live="polite"></div>
+              <p class="form-consent">Al enviar este formulario aceptas que Arquivaloris trate tus datos para responder tu solicitud, según nuestra <a href="#privacidad" class="js-open-privacy">Política de privacidad</a>.</p>
             </div>
           </form>
         </div>
@@ -2650,10 +2833,12 @@
             <li><a href="#metodologia">Metodología</a></li>
             <li><a href="#soluciones">Soluciones</a></li>
             <li><a href="#nosotros">Nosotros</a></li>
+            <li><a href="#oferta">Cómo empezar</a></li>
+            <li><a href="#preguntas">Preguntas frecuentes</a></li>
             <li><a href="/diagnostico/inicio">Diagnóstico en línea</a></li>
             <li><a href="#contacto">Contacto</a></li>
             <li><a href="#contacto" id="footer-linkedin" class="footer-link--disabled" aria-disabled="true" tabindex="-1" title="Disponible próximamente">LinkedIn <span class="footer-link-tag">(Próximamente)</span></a></li>
-            <li><a href="#contacto" id="footer-privacidad" class="footer-link--disabled" aria-disabled="true" tabindex="-1" title="Disponible próximamente">Política de privacidad <span class="footer-link-tag">(Próximamente)</span></a></li>
+            <li><a href="#privacidad" id="footer-privacidad" class="js-open-privacy">Política de privacidad</a></li>
           </ul>
         </nav>
       </div>
@@ -2963,7 +3148,7 @@
                 form.reset();
               })
               .catch(function () {
-                feedback.textContent = "No fue posible completar el envío en este momento. Verifica la conexión o intenta nuevamente.";
+                feedback.textContent = "No fue posible completar el envío en este momento. Verifica la conexión o intenta otra vez.";
                 feedback.classList.add("form-feedback--warning");
               });
             return;
@@ -2978,12 +3163,112 @@
             return;
           }
 
-          // Caso C: prototipo sin backend configurado -> transparencia total
-          feedback.textContent = "Este sitio se encuentra en etapa de prototipo y aún no tiene un backend de envío configurado. No se ha enviado ningún dato. Para activarlo, conecta formEndpointUrl, contactEmail o schedulingUrl en ARQUIVALORIS_CONFIG.";
+          // Caso C: sin envío configurado
+          feedback.textContent = "Gracias por tu interés. Para coordinar una conversación, escríbenos por WhatsApp al +56 9 8137 2374 o agenda directamente en nuestro calendario.";
           feedback.classList.add("is-visible", "form-feedback--warning");
         });
       }
     })();
+  </script>
+
+  <dialog class="privacy" id="privacidad" aria-labelledby="privacidad-titulo">
+    <div class="privacy-head">
+      <h2 id="privacidad-titulo">Política de privacidad</h2>
+      <button type="button" id="privacidad-cerrar">Cerrar</button>
+    </div>
+    <div class="privacy-body">
+      <p class="aviso-nota"><b>Borrador para revisión del abogado.</b> En amarillo, datos que faltan o puntos que el abogado debe confirmar.</p>
+      <p><i>Última actualización: <span class="ph">fecha de publicación</span></i></p>
+      <p>Esta política explica qué datos personales recogemos en esta página, para qué los usamos y cómo puedes ejercer tus derechos conforme a la Ley N° 19.628 sobre Protección de la Vida Privada, modificada por la Ley N° 21.719 sobre Protección y Tratamiento de los Datos Personales.</p>
+      <span class="legal">Abogado: confirmar cómo citar la ley vigente a la fecha de publicación.</span>
+
+      <h3>1. Responsable del tratamiento</h3>
+      <ul>
+        <li>Razón social: <span class="ph">razón social de la sociedad que opera Arquivaloris</span></li>
+        <li>Nombre comercial: Arquivaloris</li>
+        <li>RUT: <span class="ph">RUT</span></li>
+        <li>Domicilio: <span class="ph">dirección, comuna, región</span></li>
+        <li>Correo para materias de privacidad: <span class="ph">correo de privacidad</span></li>
+      </ul>
+
+      <h3>2. Qué datos recogemos</h3>
+      <ul>
+        <li><b>Formulario de contacto:</b> nombre, empresa, cargo, correo corporativo, el desafío que eliges y el mensaje que escribes.</li>
+        <li><b>Datos técnicos:</b> dirección IP, fecha y hora de acceso y tipo de navegador, que los servidores registran automáticamente por seguridad y funcionamiento.</li>
+      </ul>
+      <p>No pedimos datos sensibles (salud, origen étnico, afiliación sindical, orientación sexual, datos biométricos u otros). Te pedimos no incluirlos en el mensaje.</p>
+      <p>Si agendas una reunión por Google Calendar o nos escribes por WhatsApp, esos servicios tratan tus datos según sus propias políticas. El Diagnóstico en línea tiene su propia política de privacidad, que se muestra antes de responderlo.</p>
+
+      <h3>3. Para qué los usamos</h3>
+      <ul>
+        <li>Responder tu solicitud y coordinar una conversación.</li>
+        <li>Preparar y enviarte propuestas sobre los servicios que te interesan.</li>
+        <li>Hacer seguimiento comercial de tu solicitud.</li>
+        <li>Mantener la seguridad de la página y cumplir obligaciones legales.</li>
+      </ul>
+      <p>No vendemos tus datos ni los cedemos a terceros para otros fines. No tomamos decisiones automatizadas sobre ti con estos datos.</p>
+
+      <h3>4. Base de licitud</h3>
+      <ul>
+        <li><b>Tu consentimiento</b>, al enviar el formulario.</li>
+        <li><b>Medidas precontractuales</b>, cuando nos pides una propuesta o una reunión.</li>
+        <li><b>Interés legítimo</b>, para mantener la seguridad de la página y dar seguimiento a una solicitud en curso.</li>
+        <li><b>Obligaciones legales</b>, cuando la ley nos exige conservar cierta información.</li>
+      </ul>
+      <span class="legal">Abogado: confirmar que estas bases calzan con la Ley 21.719 para cada finalidad, en especial el seguimiento comercial.</span>
+
+      <h3>5. Con quién los compartimos y dónde se guardan</h3>
+      <p>Usamos proveedores tecnológicos que tratan los datos por encargo nuestro y bajo nuestras instrucciones:</p>
+      <ul>
+        <li><b>Vercel:</b> alojamiento de la página.</li>
+        <li><b>Supabase:</b> base de datos donde se guarda tu solicitud.</li>
+        <li><b>Resend:</b> envío del aviso interno por correo.</li>
+        <li><b>Google:</b> tipografías de la página, que hacen que tu navegador envíe tu dirección IP a Google.</li>
+      </ul>
+      <p>Estos proveedores tienen servidores fuera de Chile, por lo que tus datos pueden ser transferidos y guardados en otros países, como Estados Unidos.</p>
+      <span class="legal">Abogado: revisar el régimen de transferencia internacional y si basta este aviso o se requieren cláusulas con cada proveedor. Confirmar también si hay que mencionar a AXIS TECH SpA, cuyo sitio muestra esta página.</span>
+
+      <h3>6. Cuánto tiempo los conservamos</h3>
+      <ul>
+        <li>Solicitudes que no terminan en una relación comercial: hasta 12 meses desde el último contacto.</li>
+        <li>Solicitudes que terminan en propuesta o contrato: mientras dure la relación y hasta 5 años después, por obligaciones legales y tributarias.</li>
+        <li>Registros técnicos: hasta 12 meses.</li>
+      </ul>
+      <p>Después los eliminamos o anonimizamos.</p>
+
+      <h3>7. Tus derechos</h3>
+      <p>Puedes pedir acceso, rectificación, supresión, oposición, portabilidad y bloqueo de tus datos. Escríbenos a <span class="ph">correo de privacidad</span> con tu nombre, un medio de contacto, el derecho que quieres ejercer y un documento que nos permita verificar tu identidad. Te responderemos dentro de 30 días corridos.</p>
+      <span class="legal">Abogado: confirmar el plazo y si se puede prorrogar.</span>
+      <p>También puedes retirar tu consentimiento en cualquier momento, sin que eso afecte lo tratado antes.</p>
+
+      <h3>8. Seguridad</h3>
+      <p>Usamos medidas técnicas y organizativas razonables para proteger tus datos: conexión cifrada (HTTPS), acceso restringido al equipo de Arquivaloris con cuentas personales, y políticas de seguridad en la base de datos.</p>
+
+      <h3>9. Cookies</h3>
+      <p>Esta página no instala cookies propias ni herramientas de analítica. Si eso cambia, lo informaremos aquí y pediremos tu autorización cuando corresponda.</p>
+
+      <h3>10. Menores de edad</h3>
+      <p>Esta página está dirigida a empresas y profesionales. No recogemos a sabiendas datos de menores de edad.</p>
+
+      <h3>11. Cambios a esta política</h3>
+      <p>Podemos actualizar esta política por cambios legales, técnicos u operativos. Publicaremos cada versión actualizada en esta página con su fecha.</p>
+
+      <h3>12. Reclamos</h3>
+      <p>Si crees que no respetamos tus derechos, puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
+      <span class="legal">Abogado: confirmar el paso previo ante el responsable que exija la ley.</span>
+    </div>
+  </dialog>
+
+  <script>
+    {
+      const dlg = document.getElementById("privacidad");
+      document.querySelectorAll(".js-open-privacy").forEach((a) => a.addEventListener("click", (e) => {
+        e.preventDefault();
+        if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+      }));
+      document.getElementById("privacidad-cerrar").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    }
   </script>
 </body>
 </html>
