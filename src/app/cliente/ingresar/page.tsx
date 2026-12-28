@@ -5,7 +5,7 @@ export default function Ingresar({ searchParams }: PageProps<"/cliente/ingresar"
   return (
     <div className="mx-auto max-w-sm py-8">
       <h1 className="font-serif text-2xl">Mis servicios</h1>
-      <p className="mt-1 text-sm text-tinta-suave">Para clientes de Arquivaloris. Te enviamos un enlace al correo; no hay contraseña.</p>
+      <p className="mt-1 text-sm text-tinta-suave">Entra con tu correo y tu clave.</p>
       <Suspense>
         <Aviso searchParams={searchParams} />
       </Suspense>

@@ -1,20 +1,21 @@
 "use client";
 
-import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import type { Cuestionario as Contenido, Dependencia, Respuestas } from "@/lib/mapa/motor";
-import { guardarRespuestas } from "../acciones";
+import type { Guardado } from "../acciones";
 
 const claseCampo = "mt-1 w-full rounded-md border border-borde bg-white px-3 py-2";
 
 interface Props extends Pick<Contenido, "bloques" | "preguntas" | "opciones"> {
-  empresaId: string;
-  mapaId: string;
   version: number;
   iniciales: Respuestas;
+  /** Recibe todas las respuestas y la versión que se está cambiando. */
+  guardar: (version: number, r: Respuestas) => Promise<Guardado>;
+  /** Qué se ofrece al llegar al último bloque. */
+  final: ReactNode;
 }
 
-export function Cuestionario({ empresaId, mapaId, version: versionInicial, iniciales, bloques, preguntas, opciones }: Props) {
+export function Cuestionario({ version: versionInicial, iniciales, guardar: enviar, final, bloques, preguntas, opciones }: Props) {
   const [respuestas, setRespuestas] = useState(iniciales);
   const [version, setVersion] = useState(versionInicial);
   // Al volver, abre el primer bloque sin responder
@@ -34,7 +35,7 @@ export function Cuestionario({ empresaId, mapaId, version: versionInicial, inici
     else delete nuevas[bloque.id];
     iniciar(async () => {
       try {
-        const r = await guardarRespuestas(empresaId, mapaId, version, nuevas);
+        const r = await enviar(version, nuevas);
         if (!r.ok) return setAviso(r);
         setAviso(null);
         setRespuestas(nuevas);
@@ -159,9 +160,7 @@ export function Cuestionario({ empresaId, mapaId, version: versionInicial, inici
                 Siguiente
               </button>
             ) : (
-              <Link href={`/cliente/mapa/${empresaId}/${mapaId}/resultado`} className="font-medium underline">
-                Ver resultado
-              </Link>
+              final
             )}
           </div>
         )}

@@ -214,6 +214,14 @@ Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servic
   catálogo). Cada resultado
   recomienda un servicio pagado y dice por qué; las reglas están en `src/lib/servicios/recomendaciones.ts`. Si la empresa ya lo tiene, se
   recomienda el siguiente. Pedirlo crea la misma solicitud que la portada.
+- **Prospectos sin cuenta.** En `/herramientas` cualquiera prueba las tres aplicaciones y ve un resultado resumido
+  (`src/lib/gratis/resumen.ts`): nivel y punto más débil. Con nombre, empresa, correo y teléfono recibe un enlace (`/cliente/activar`) para
+  confirmar su correo y crear su clave. Recién al confirmar, `srv_activar_registro` crea la empresa en el ERP (origen `herramientas`), activa
+  solo las tres gratuitas, guarda lo respondido y deja una tarea para llamar. Si el correo ya es de un contacto cuya empresa tiene
+  personas o datos, no se le abren: queda como empresa aparte y la tarea lo advierte. Los registros sin confirmar se borran a los 30 días.
+- **Abrir `/herramientas` al público.** Está cerrado (404, y la sección de la landing oculta) hasta tener `RESEND_API_KEY`,
+  `CORREO_REMITENTE` con un dominio verificado en Resend y `HERRAMIENTAS_ABIERTAS=si` en Vercel, y volver a desplegar. Hay un tope de 4 correos por
+  hora a una dirección y 100 en total (`srv_puede_enviar`). Sus páginas muestran las preguntas a cualquiera; las reglas y los pesos no salen del servidor.
 - **Cuotas.** La cuota mensual es informativa y solo la ve el equipo: no crea cobros en Cobranza.
 - **Versiones del cuestionario.** Cada archivo publicado es una versión nueva y cada mapa conserva la suya. El formato es el de
   `src/lib/mapa/ejemplo.ts`, que es ficticio.
@@ -227,7 +235,7 @@ Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servic
   del Índice de solvencia a quien tenga acceso a ese servicio. El modelo de `src/lib/negociabilidad/ejemplo.ts` es ficticio: el real se sube en `/erp/servicios/capital`.
   Mientras no haya uno publicado, el cliente ve solo el simulador.
 - Pruebas: `tests/servicios-rls.test.ts`, `tests/mapa-motor.test.ts`, `tests/solvencia-motor.test.ts`,
-  `tests/capital-simulador.test.ts` y `tests/negociabilidad-motor.test.ts`.
+  `tests/cuentas-gratis.test.ts`, `tests/capital-simulador.test.ts` y `tests/negociabilidad-motor.test.ts`.
 
 ## ERP de la consultora
 

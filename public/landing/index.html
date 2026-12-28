@@ -1878,6 +1878,7 @@
     .benefits-closing { margin-top: 2.25rem; text-align: center; font-family: var(--font-editorial); font-size: clamp(1.3rem, 2.2vw, 1.7rem); color: var(--dark-text); }
     .principles-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 0; }
     .offer-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; align-items: stretch; }
+    .offer-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .offer-card { position: relative; background: var(--color-warm-white); border: 1px solid var(--color-light-gray); border-radius: var(--radius-lg); padding: 1.75rem 1.5rem; display: flex; flex-direction: column; gap: 0.6rem; }
     .offer-card--featured { background: var(--color-midnight); border-color: var(--color-teal-bright); box-shadow: var(--shadow-elevated); }
     .offer-card--featured .offer-title, .offer-card--featured .offer-desc { color: var(--dark-text); }
@@ -1919,6 +1920,9 @@
     }
     @media (max-width: 640px) {
       .offer-card--featured { margin-top: 0.5rem; }
+    }
+    @media (max-width: 900px) {
+      .offer-grid--3 { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
 </head>
@@ -2684,6 +2688,40 @@
     </section>
 
     <!-- ======================================================================
+         HERRAMIENTAS GRATUITAS. Oculta hasta que la plataforma las abra al público (/api/herramientas).
+         ====================================================================== -->
+    <section class="section section--deep" id="herramientas" aria-labelledby="herramientas-title" hidden>
+      <div class="container">
+        <header class="section-header" data-reveal>
+          <p class="eyebrow">Herramientas gratuitas</p>
+          <h2 class="section-title" id="herramientas-title">Mira tu empresa como la miraría un banco o un inversionista.</h2>
+          <p class="section-lead">Pruébalas sin cuenta y ve un resultado resumido. Con una cuenta gratis ves el detalle, guardas tu historial y recibes una recomendación.</p>
+          <p style="margin-top:1.5rem"><a href="/herramientas" class="btn btn--primary">Empezar gratis</a></p>
+        </header>
+        <div class="offer-grid offer-grid--3">
+          <article class="offer-card" data-reveal>
+            <h3 class="offer-title">Mapa de dependencias</h3>
+            <p class="offer-meta">No pide cifras</p>
+            <p class="offer-desc">De qué personas, proveedores y clientes depende tu empresa, y cuáles no tienen reemplazo a tiempo.</p>
+            <div class="offer-action"><a href="/herramientas/mapa" class="btn btn--primary btn--sm" aria-label="Probar Mapa de dependencias">Probar</a></div>
+          </article>
+          <article class="offer-card" data-reveal>
+            <h3 class="offer-title">Índice de solvencia</h3>
+            <p class="offer-meta">Pide ocho cifras de tu balance</p>
+            <p class="offer-desc">Tu nivel de solvencia y el punto más débil de tu balance.</p>
+            <div class="offer-action"><a href="/herramientas/solvencia" class="btn btn--primary btn--sm" aria-label="Probar Índice de solvencia">Probar</a></div>
+          </article>
+          <article class="offer-card" data-reveal>
+            <h3 class="offer-title">Negociación de capital</h3>
+            <p class="offer-meta">Pide los datos de la oferta que tienes</p>
+            <p class="offer-desc">Cuánto te cuesta aceptar más tasa en un crédito, o entregar más participación a un inversionista.</p>
+            <div class="offer-action"><a href="/herramientas/capital" class="btn btn--primary btn--sm" aria-label="Probar Negociación de capital">Probar</a></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
          SECCIÓN 10 — CONVERSIÓN Y CONTACTO
          ====================================================================== -->
     <!-- PREGUNTAS FRECUENTES -->
@@ -3064,6 +3102,16 @@
         });
       }
 
+      // Herramientas gratuitas: la sección aparece solo cuando están abiertas al público.
+      // Bajo /arquivaloris no se muestra: el proxy de Axis no reenvía esa consulta.
+      var herramientas = document.getElementById("herramientas");
+      if (herramientas && !BAJO_PREFIJO) {
+        fetch("/api/herramientas")
+          .then(function (r) { return r.json(); })
+          .then(function (d) { herramientas.hidden = !d.abiertas; })
+          .catch(function () {});
+      }
+
       if (btnAgendar && ARQUIVALORIS_CONFIG.schedulingUrl) {
         btnAgendar.href = ARQUIVALORIS_CONFIG.schedulingUrl;
         btnAgendar.target = "_blank";
@@ -3197,7 +3245,7 @@
         <li><b>Datos técnicos:</b> dirección IP, fecha y hora de acceso y tipo de navegador, que los servidores registran automáticamente por seguridad y funcionamiento.</li>
       </ul>
       <p>No pedimos datos sensibles (salud, origen étnico, afiliación sindical, orientación sexual, datos biométricos u otros). Te pedimos no incluirlos en el mensaje.</p>
-      <p>Si agendas una reunión por Google Calendar o nos escribes por WhatsApp, esos servicios tratan tus datos según sus propias políticas. El Diagnóstico en línea tiene su propia política de privacidad, que se muestra antes de responderlo.</p>
+      <p>Si agendas una reunión por Google Calendar o nos escribes por WhatsApp, esos servicios tratan tus datos según sus propias políticas. El Diagnóstico en línea y las herramientas gratuitas tienen su propia política de privacidad, que se muestra en sus páginas.</p>
 
       <h3>3. Para qué los usamos</h3>
       <ul>

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Cargando } from "@/components/Cargando";
 import { almacenMapas } from "@/lib/mapa/datos";
 import { exigirAccesoServicio } from "@/lib/servicios/acceso";
+import { guardarRespuestas } from "../acciones";
 import { Cuestionario } from "./Cuestionario";
 
 export default function Responder({ params }: PageProps<"/cliente/mapa/[empresaId]/[mapaId]">) {
@@ -32,10 +33,14 @@ async function Contenido({ params }: { params: PageProps<"/cliente/mapa/[empresa
       </div>
       {/* Solo lo necesario para responder: las reglas de clasificación no viajan al navegador */}
       <Cuestionario
-        empresaId={empresaId}
-        mapaId={mapa.id}
         version={mapa.version}
         iniciales={mapa.respuestas}
+        guardar={guardarRespuestas.bind(null, empresaId, mapa.id)}
+        final={
+          <Link href={`/cliente/mapa/${empresaId}/${mapa.id}/resultado`} className="font-medium underline">
+            Ver resultado
+          </Link>
+        }
         bloques={mapa.cuestionario.bloques}
         preguntas={mapa.cuestionario.preguntas}
         opciones={mapa.cuestionario.opciones}
