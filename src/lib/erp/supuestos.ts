@@ -59,6 +59,7 @@ export const datosSupuestoSchema = z.object({
   /** Primer mes, AAAA-MM. */
   inicio: z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/),
   meses: mes,
+  /** Valor de la UF fijado a mano; null = el del día. */
   uf: z.number().positive().max(1e6).nullable(),
   equipo: z
     .object({ consultorA: persona, consultorB: persona, referidor: persona })
@@ -124,10 +125,10 @@ function calendario(x: { forma: Ingreso["forma"]; valor: number; moneda: "UF" | 
   return { montos, fuera };
 }
 
-export function calcularSupuesto(d: DatosSupuesto) {
-  const uf = d.uf ?? 0;
+export function calcularSupuesto(d: DatosSupuesto, ufHoy: number | null) {
+  const uf = d.uf ?? ufHoy ?? 0;
   const avisos: string[] = [];
-  if (!d.uf && [...d.ingresos, ...d.gastos].some((x) => x.moneda === "UF" && !("feePct" in x && x.forma === "exito"))) {
+  if (!uf && [...d.ingresos, ...d.gastos].some((x) => x.moneda === "UF" && !("feePct" in x && x.forma === "exito"))) {
     avisos.push("Falta el valor de la UF: los montos en UF cuentan como cero.");
   }
   if (!d.equipo.consultorA && d.ingresos.some((i) => !i.consultorA)) avisos.push("Falta el equipo: la parte de los consultores aparece sin asignar.");
@@ -206,7 +207,7 @@ export function calcularSupuesto(d: DatosSupuesto) {
 const indiceMes = (f: string) => Number(f.slice(0, 4)) * 12 + Number(f.slice(5, 7)) - 1;
 
 /** Escenario inicial de un encargo: su equipo y sus ítems abiertos, contados desde el mes en que empieza. */
-export function supuestoDeEncargo(encargoInicio: string, acuerdo: Acuerdo | null, items: Item[], uf: number | null): DatosSupuesto {
+export function supuestoDeEncargo(encargoInicio: string, acuerdo: Acuerdo | null, items: Item[]): DatosSupuesto {
   const abiertos = items.filter((i) => i.activo);
   const inicio = [encargoInicio, ...abiertos.flatMap((i) => (i.inicio ? [i.inicio] : []))].sort()[0].slice(0, 7);
   const ingresos: Ingreso[] = abiertos.map((i) => ({
@@ -231,7 +232,7 @@ export function supuestoDeEncargo(encargoInicio: string, acuerdo: Acuerdo | null
   return {
     inicio,
     meses: Math.min(MESES_MAX, ultimo),
-    uf,
+    uf: null,
     equipo: { consultorA: acuerdo?.consultorA ?? null, consultorB: acuerdo?.consultorB ?? null, referidor: acuerdo?.referidor ?? null },
     ingresos,
     gastos: [],

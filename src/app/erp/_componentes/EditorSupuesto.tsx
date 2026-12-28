@@ -257,11 +257,13 @@ const Tarjeta = ({ titulo, children }: { titulo: string; children: React.ReactNo
   </section>
 );
 
-export function EditorSupuesto({ supuesto, encargos, personas, valores }: { supuesto: Supuesto; encargos: { id: string; nombre: string }[]; personas: Persona[]; valores: Record<string, number> }) {
+export function EditorSupuesto({ supuesto, encargos, personas, valores, ufHoy }: { supuesto: Supuesto; encargos: { id: string; nombre: string }[]; personas: Persona[]; valores: Record<string, number>; ufHoy: number | null }) {
   const [s, setS] = useState(supuesto);
   const [guardado, setGuardado] = useState(supuesto);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [pendiente, iniciar] = useTransition();
+  /** Cambia para vaciar el campo de la UF al volver a la automática. */
+  const [vecesUfAutomatica, setVecesUfAutomatica] = useState(0);
   const d = s.datos;
   const sucio = s !== guardado;
 
@@ -279,7 +281,7 @@ export function EditorSupuesto({ supuesto, encargos, personas, valores }: { supu
   const quitarFila = (k: "ingresos" | "gastos", id: string) => setS((a) => ({ ...a, datos: { ...a.datos, [k]: a.datos[k].filter((f) => f.id !== id) } }));
   const agregarIngreso = (x: Partial<Ingreso> & { nombre: string }) => editarDatos({ ingresos: [...d.ingresos, { ...INGRESO_BASE, ...x, id: crypto.randomUUID() }] });
 
-  const r = calcularSupuesto(d);
+  const r = calcularSupuesto(d, ufHoy);
   const meses = r.filas.map((f) => f.mes);
   const nombreDe = (id: string) => (id === SIN_ASIGNAR ? "Consultores sin asignar" : (personas.find((p) => p.id === id)?.nombre ?? "—"));
 
@@ -480,9 +482,32 @@ export function EditorSupuesto({ supuesto, encargos, personas, valores }: { supu
               <Etiqueta texto="Cuántos meses proyectar">
                 <Numero valor={d.meses} min={1} max={MESES_MAX} entero cambiar={(n) => editarDatos({ meses: n ?? 12 })} />
               </Etiqueta>
-              <Etiqueta texto="Valor de la UF ($)">
-                <Numero valor={d.uf} min={1} max={1e6} vacio="Falta" cambiar={(uf) => editarDatos({ uf })} />
-              </Etiqueta>
+              <div>
+                <Etiqueta texto="Valor de la UF ($)">
+                  <Numero key={vecesUfAutomatica} valor={d.uf} min={1} max={1e6} vacio={ufHoy ? `Automática: ${ufHoy.toLocaleString("es-CL")}` : "Falta"} cambiar={(uf) => editarDatos({ uf })} />
+                </Etiqueta>
+                {ufHoy && (
+                  <p className="mt-1 text-xs text-tinta-suave">
+                    {d.uf === null ? (
+                      <>
+                        Es la UF de hoy, según{" "}
+                        <a href="https://indicadores.cl/api/" target="_blank" rel="noreferrer" className="underline">
+                          indicadores.cl
+                        </a>
+                        . Escribe un valor para fijarla.
+                      </>
+                    ) : (
+                      <button type="button" onClick={() => {
+                          editarDatos({ uf: null });
+                          setVecesUfAutomatica((n) => n + 1);
+                        }}
+                        className="underline">
+                        Usar la UF del día ({ufHoy.toLocaleString("es-CL")})
+                      </button>
+                    )}
+                  </p>
+                )}
+              </div>
             </div>
           </Tarjeta>
         </div>
