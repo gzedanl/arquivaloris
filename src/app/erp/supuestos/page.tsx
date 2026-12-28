@@ -5,6 +5,7 @@ import { exigirEquipo } from "@/lib/auth";
 import { formatoMoneda } from "@/lib/erp/cobranza";
 import { almacenEncargos, almacenSupuestos } from "@/lib/erp/datos";
 import { calcularSupuesto } from "@/lib/erp/supuestos";
+import { ufDeHoy } from "@/lib/erp/uf";
 import { Campo, claseInput } from "../_componentes/Campos";
 import { BotonResultado, FormResultado } from "../_componentes/FormResultado";
 import { borrarSupuesto, crearSupuesto, duplicarSupuesto } from "./acciones";
@@ -32,7 +33,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/erp/supue
   const yo = await exigirEquipo();
   if (yo.rol !== "admin") return <p className="text-sm text-tinta-suave">Solo un administrador ve los supuestos.</p>;
   const { encargo } = await searchParams;
-  const [supuestos, encargos] = await Promise.all([almacenSupuestos().listar(), almacenEncargos().listar({})]);
+  const [supuestos, encargos, ufHoy] = await Promise.all([almacenSupuestos().listar(), almacenEncargos().listar({}), ufDeHoy()]);
   const elegido = encargos.find((e) => e.id === encargo);
 
   const grupos = new Map<string, { titulo: string; encargoId: string | null; lista: typeof supuestos }>();
@@ -81,7 +82,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/erp/supue
               </thead>
               <tbody>
                 {g.lista.map((s) => {
-                  const r = calcularSupuesto(s.datos);
+                  const r = calcularSupuesto(s.datos, ufHoy);
                   return (
                     <tr key={s.id} className="border-b border-borde last:border-0">
                       <td className="py-2 pr-3">

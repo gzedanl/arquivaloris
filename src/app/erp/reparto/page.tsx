@@ -29,6 +29,7 @@ import {
   type TotalesMoneda,
 } from "@/lib/erp/reparto";
 import type { Encargo } from "@/lib/erp/tipos";
+import { ufDeHoy } from "@/lib/erp/uf";
 import { Campo, claseInput } from "../_componentes/Campos";
 import { FormAccion } from "../_componentes/Formularios";
 import { BotonResultado } from "../_componentes/FormResultado";
@@ -64,11 +65,12 @@ const pct = (n: number) => `${n.toLocaleString("es-CL", { maximumFractionDigits:
 async function Contenido() {
   const yo = await exigirEquipo();
   const admin = yo.rol === "admin";
-  const [cfg, encargos, cobros, calc] = await Promise.all([
+  const [cfg, encargos, cobros, calc, ufHoy] = await Promise.all([
     almacenPropuestas().reparto(),
     almacenEncargos().listar({}),
     almacenEncargos().cobros({}),
     almacenPropuestas().calculadora(),
+    ufDeHoy(),
   ]);
 
   const porEncargo = encargos.map((e) => {
@@ -100,7 +102,7 @@ async function Contenido() {
         </p>
       </section>
 
-      <Sueldos cfg={cfg} lineas={porEncargo.flatMap((x) => x.proyectado.lineas)} valorUf={cfg.sueldos.valorUfClp ?? calc.valorUfClp} admin={admin} />
+      <Sueldos cfg={cfg} lineas={porEncargo.flatMap((x) => x.proyectado.lineas)} valorUf={cfg.sueldos.valorUfClp ?? calc.valorUfClp ?? ufHoy} admin={admin} />
 
       <section className="space-y-4">
         <h2 className="font-serif text-2xl">Por encargo</h2>
@@ -570,7 +572,7 @@ function Sueldos({ cfg, lineas, valorUf, admin }: { cfg: ConfigReparto; lineas: 
               <Campo etiqueta="Retención boleta de honorarios (%)">
                 <input name="retencionPct" inputMode="decimal" defaultValue={texto(s.retencionPct)} className={claseInput} />
               </Campo>
-              <Campo etiqueta="Valor UF en $ (vacío = el de la calculadora)">
+              <Campo etiqueta="Valor UF en $ (vacío = automático)">
                 <input name="valorUfClp" inputMode="decimal" defaultValue={s.valorUfClp ? texto(s.valorUfClp) : ""} className={claseInput} />
               </Campo>
             </div>

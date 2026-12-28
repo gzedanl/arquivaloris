@@ -83,7 +83,7 @@ export const configRepartoSchema = z.object({
     sueldoBrutoClp: z.number().min(0).max(1e10),
     /** Retención de la boleta de honorarios. */
     retencionPct: z.number().min(0).max(50),
-    /** Valor de la UF para pasar a pesos. null = usar el de la calculadora. */
+    /** Valor de la UF para pasar a pesos. null = usar el de la calculadora o, si tampoco está, el del día. */
     valorUfClp: z.number().positive().max(1e6).nullable(),
   }),
   /** Valor en UF de los ítems de cobro frecuentes (ver PLANTILLAS_ITEM en liquidaciones.ts). */
