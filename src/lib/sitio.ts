@@ -21,3 +21,9 @@ export const URL_CANONICA = `https://${HOST_SITIO}`;
  * No se bloquean en robots.txt: si el buscador no puede abrir la página, nunca ve el noindex y puede listarla igual.
  */
 export const AREAS_SIN_INDEXAR = ["/panel", "/erp", "/sala", "/tablero", "/cliente", "/propuesta", "/auth"];
+
+/**
+ * Correo donde se pide ver, corregir o eliminar datos personales. Aparece en la política de privacidad y en todos los
+ * textos de consentimiento: si cambia, subir la versión de cada uno. Tiene que ser una casilla que alguien revise.
+ */
+export const CORREO_PRIVACIDAD = "contacto@arquivaloris.cl";

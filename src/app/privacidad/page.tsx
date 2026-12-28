@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cabecera, Pie } from "@/components/Marca";
 import { CONSENTIMIENTO } from "@/lib/diagnostico/consentimiento";
 import { CONSENTIMIENTO_CUENTA } from "@/lib/gratis/cuenta";
+import { CORREO_PRIVACIDAD } from "@/lib/sitio";
 
 export const metadata: Metadata = {
   title: "Política de privacidad · Arquivaloris",
@@ -36,7 +37,7 @@ export default function Privacidad() {
           servidores de Supabase con acceso restringido por políticas de seguridad.
         </p>
         <p>
-          <b>Tus derechos.</b> Puedes pedir acceso, corrección o eliminación de tus datos escribiendo a contacto@arquivaloris.cl.
+          <b>Tus derechos.</b> Puedes pedir acceso, corrección o eliminación de tus datos escribiendo a {CORREO_PRIVACIDAD}.
         </p>
         <p className="text-sm text-tinta-suave">Texto que aceptas al pedir el informe (versión {CONSENTIMIENTO.version}): {CONSENTIMIENTO.texto}</p>
         <p className="text-sm text-tinta-suave">Texto que aceptas al crear una cuenta (versión {CONSENTIMIENTO_CUENTA.version}): {CONSENTIMIENTO_CUENTA.texto}</p>
