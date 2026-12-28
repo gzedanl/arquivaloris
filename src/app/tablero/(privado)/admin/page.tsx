@@ -38,8 +38,8 @@ async function Contenido() {
           {candidatas.length === 0 ? (
             <SinDatos>Todas las empresas de la ficha ya tienen tablero. Las empresas nuevas llegan desde el Diagnóstico en línea.</SinDatos>
           ) : (
-            <form action={activarTablero} className="flex gap-2 rounded-lg border border-borde bg-white p-4 text-sm">
-              <select name="empresa" className="min-w-0 flex-1 rounded-md border border-borde px-2 py-1.5">
+            <form action={activarTablero} className="flex flex-wrap gap-2 rounded-lg border border-borde bg-white p-4 text-sm">
+              <select name="empresa" className="w-full min-w-0 rounded-md sm:w-auto sm:flex-1 border border-borde px-2 py-1.5">
                 {candidatas.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.nombre} · {NOMBRE_ESTADO[e.estado as EstadoComercial] ?? e.estado}
@@ -84,11 +84,11 @@ async function Contenido() {
         <ul className="space-y-3">
           {tableros.map((t, i) => (
             <li key={t.empresaId} className="space-y-3 rounded-lg border border-borde bg-white p-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Link href={`/tablero/${t.empresaId}`} className="font-medium hover:underline">
                   {t.nombre}
                 </Link>
-                <span className="flex items-center gap-3 text-xs text-tinta-suave">
+                <span className="flex flex-wrap items-center gap-3 text-xs text-tinta-suave">
                   {t.esEjemplo && <span>ejemplo</span>}
                   <form action={cambiarPerfil.bind(null, t.empresaId)} className="flex items-center gap-1">
                     <select name="perfil" defaultValue={t.perfil} aria-label={`Perfil de ${t.nombre}`} className="rounded-md border border-borde px-1.5 py-1">

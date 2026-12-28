@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
+import { Gratis } from "@/components/Gratis";
 import { exigirEquipo } from "@/lib/auth";
 import { almacenErp } from "@/lib/erp/datos";
 import { almacenServicios } from "@/lib/servicios";
@@ -14,7 +15,8 @@ export default function Servicios() {
         <div>
           <h1 className="font-serif text-3xl">Servicios</h1>
           <p className="mt-1 max-w-3xl text-sm text-tinta-suave">
-            Qué tiene activado cada cliente. Abre su ficha para activar o pausar un servicio y para invitar a sus personas.
+            Qué tiene activado cada cliente. Abre su ficha para activar o pausar un servicio y para invitar a sus personas. Las
+            aplicaciones gratuitas no llevan cuota: sus resultados recomiendan qué contratar.
           </p>
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -23,6 +25,9 @@ export default function Servicios() {
           </Link>
           <Link href="/erp/servicios/solvencia" className="underline">
             Modelo del Índice de solvencia
+          </Link>
+          <Link href="/erp/servicios/capital" className="underline">
+            Cuestionario del Índice de negociabilidad
           </Link>
         </div>
       </div>
@@ -54,13 +59,14 @@ async function Contenido() {
   }
   return (
     <section className="overflow-x-auto rounded-lg border border-borde bg-white">
-      <table className="w-full text-sm">
+      <table className="tarjetas columna-fija compacta w-full text-sm">
         <thead className="border-b border-borde text-left text-xs text-tinta-suave">
           <tr>
             <th className="px-4 py-3 font-medium">Empresa</th>
             {CATALOGO.map((c) => (
               <th key={c.id} className="px-4 py-3 font-medium">
                 {c.nombre}
+                {c.gratis && <Gratis />}
               </th>
             ))}
             <th className="px-4 py-3 text-right font-medium">Cuota mensual</th>
@@ -78,7 +84,7 @@ async function Contenido() {
                 const s = servicios.find((x) => x.empresaId === e.empresaId && x.servicio === c.id);
                 const pedido = solicitudes.some((x) => x.empresaId === e.empresaId && x.servicio === c.id);
                 return (
-                  <td key={c.id} className="px-4 py-3">
+                  <td key={c.id} data-t={c.nombre} className="px-4 py-3">
                     {s && <span className={`rounded px-2 py-0.5 text-xs font-medium ${COLOR_SERVICIO[s.estado]}`}>{NOMBRE_ESTADO_SERVICIO[s.estado]}</span>}
                     {s?.estado === "activo" && <p className="mt-1 text-xs text-tinta-suave">{fechaInicio(s.inicio)}</p>}
                     {pedido && <p className="mt-1 text-xs font-medium text-acento">Solicitado</p>}
@@ -86,7 +92,7 @@ async function Contenido() {
                   </td>
                 );
               })}
-              <td className="whitespace-nowrap px-4 py-3 text-right">{formatoCuota(cuota(e.empresaId))}</td>
+              <td data-t="Cuota mensual" className="whitespace-nowrap px-4 py-3 text-right">{formatoCuota(cuota(e.empresaId))}</td>
             </tr>
           ))}
         </tbody>
@@ -95,7 +101,7 @@ async function Contenido() {
             <td className="px-4 py-3" colSpan={CATALOGO.length + 1}>
               Total activo
             </td>
-            <td className="whitespace-nowrap px-4 py-3 text-right">{formatoCuota(cuota())}</td>
+            <td data-t="Cuota mensual" className="whitespace-nowrap px-4 py-3 text-right">{formatoCuota(cuota())}</td>
           </tr>
         </tfoot>
       </table>

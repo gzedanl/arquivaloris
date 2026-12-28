@@ -13,6 +13,7 @@ import type { AlmacenHerramientas } from "../herramientas";
 import { almacenLiquidacionesMemoria } from "./liquidaciones-memoria";
 import { almacenLiquidacionesSupabase } from "./liquidaciones-supabase";
 import { almacenSupuestosMemoria, almacenSupuestosSupabase, type AlmacenSupuestos } from "./supuestos";
+import { almacenMesaMemoria, almacenMesaSupabase, type AlmacenMesa } from "./mesa";
 import type { AlmacenEncargos, AlmacenErp, AlmacenLiquidaciones, AlmacenPropuestaPublica, AlmacenPropuestas } from "../tipos";
 
 export function almacenHerramientas(): AlmacenHerramientas {
@@ -60,4 +61,10 @@ export function almacenSolicitudes(): AlmacenSolicitudes {
 export function almacenEquipo(): AlmacenEquipo {
   exigirConfiguracion();
   return modoDemo ? almacenEquipoMemoria : almacenEquipoSupabase;
+}
+
+/** Mesa de trabajo de cada encargo: etapas, condiciones, requerimientos e historial. */
+export function almacenMesa(): AlmacenMesa {
+  exigirConfiguracion();
+  return modoDemo ? almacenMesaMemoria : almacenMesaSupabase;
 }

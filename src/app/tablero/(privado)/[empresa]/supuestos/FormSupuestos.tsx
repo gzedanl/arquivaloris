@@ -92,7 +92,7 @@ export function FormSupuestos({
           <p className="text-xs text-tinta-suave">Costo mensual de cada ruta (camión, chofer, combustible). Se reparte entre las entregas del mes.</p>
           <div className="space-y-2">
             {s.margen.fletes.map((f, i) => (
-              <div key={i} className="grid grid-cols-[1fr_10rem_auto] items-center gap-2">
+              <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:grid-cols-[1fr_10rem_auto] items-center gap-2">
                 <input
                   className={input}
                   value={f.ruta}
@@ -147,8 +147,8 @@ export function FormSupuestos({
             {s.caja.egresos.map((e, i) => {
               const cambiar = (v: Partial<typeof e>) => set("caja", { egresos: s.caja.egresos.map((x, k) => (k === i ? { ...x, ...v } : x)) });
               return (
-                <div key={i} className="grid grid-cols-[1fr_8rem_7rem_7rem_auto] items-center gap-2">
-                  <input className={input} aria-label="Concepto" value={e.concepto} onChange={(ev) => cambiar({ concepto: ev.target.value })} />
+                <div key={i} className="grid grid-cols-2 items-center gap-2 border-b border-borde pb-3 sm:grid-cols-[1fr_8rem_7rem_7rem_auto] sm:border-0 sm:pb-0">
+                  <input className={`${input} col-span-2 sm:col-span-1`} aria-label="Concepto" value={e.concepto} onChange={(ev) => cambiar({ concepto: ev.target.value })} />
                   <input className={input} aria-label="Monto" defaultValue={miles(e.monto)} onChange={(ev) => cambiar({ monto: aNum(ev.target.value) })} />
                   <select
                     className={input}

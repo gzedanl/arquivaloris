@@ -25,7 +25,7 @@ export function FormMedio({ m, cambiar, sinSoporte }: { m: SupuestosMedio; cambi
         )}
         <div className="space-y-2">
           {m.reglasSoporte.map((r, i) => (
-            <div key={i} className="grid grid-cols-[1fr_10rem_auto] items-center gap-2">
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:grid-cols-[1fr_10rem_auto] items-center gap-2">
               <input
                 className={input}
                 aria-label="Texto del producto"
@@ -67,7 +67,7 @@ export function FormMedio({ m, cambiar, sinSoporte }: { m: SupuestosMedio; cambi
         </label>
         <div className="space-y-2">
           {m.reglasTipoCliente.map((r, i) => (
-            <div key={i} className="grid grid-cols-[1fr_12rem_auto] items-center gap-2">
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:grid-cols-[1fr_12rem_auto] items-center gap-2">
               <input
                 className={input}
                 aria-label="Texto del cliente"
@@ -111,8 +111,8 @@ export function FormMedio({ m, cambiar, sinSoporte }: { m: SupuestosMedio; cambi
               cambiar({ repartos: m.repartos.map((x, k) => (k === i ? { ...x, partes: partes.length ? partes : [{ soporte: s, fraccion: 1 }] } : x)) });
             };
             return (
-              <div key={i} className="grid grid-cols-[1fr_repeat(3,5.5rem)_auto] items-end gap-2">
-                <label className="block">
+              <div key={i} className="grid grid-cols-3 items-end gap-2 border-b border-borde pb-3 sm:grid-cols-[1fr_repeat(3,5.5rem)_auto] sm:border-0 sm:pb-0">
+                <label className="col-span-3 block sm:col-span-1">
                   <span className="text-xs text-tinta-suave">Producto contiene</span>
                   <input
                     className={input}

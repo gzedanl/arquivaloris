@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Cabecera } from "@/components/Marca";
+import { Navegacion } from "@/components/Navegacion";
 import { supabaseConfigurado } from "@/lib/entorno";
 import { clienteUsuario } from "@/lib/supabase/clientes";
 
@@ -16,14 +17,9 @@ export default function LayoutSala({ children }: LayoutProps<"/sala">) {
     <>
       <Cabecera
         derecha={
-          <nav className="flex items-center gap-5 text-sm">
-            <Link href="/sala" className="hover:underline">
-              Salas
-            </Link>
-            <Suspense>
-              <Usuario />
-            </Suspense>
-          </nav>
+          <Suspense>
+            <Usuario />
+          </Suspense>
         }
       />
       <main className="mx-auto w-full max-w-6xl px-5 py-8">
@@ -42,25 +38,19 @@ export default function LayoutSala({ children }: LayoutProps<"/sala">) {
 
 async function Usuario() {
   await connection();
-  if (!supabaseConfigurado) return null;
+  const salas = { href: "/sala", texto: "Salas" };
+  const soloSalas = (
+    <Link href={salas.href} className="text-sm hover:underline">
+      {salas.texto}
+    </Link>
+  );
+  if (!supabaseConfigurado) return soloSalas;
   // No exige sesión: la página de ingreso también usa este diseño
   const sb = await clienteUsuario();
   const { data } = await sb.auth.getClaims();
-  if (!data?.claims.sub) return null;
-  const yo = { correo: String(data.claims.email ?? "") };
+  if (!data?.claims.sub) return soloSalas;
   // La portada es para personas de una empresa cliente; un inversionista no la ve
   const { count } = await sb.from("miembros_empresa").select("empresa_id", { count: "exact", head: true }).eq("user_id", data.claims.sub);
-  return (
-    <>
-      {Boolean(count) && (
-        <Link href="/cliente" className="hover:underline">
-          Mis servicios
-        </Link>
-      )}
-      <form action="/sala/salir" method="post" className="flex items-center gap-2 text-tinta-suave">
-        <span className="hidden sm:inline">{yo.correo}</span>
-        <button className="underline">Salir</button>
-      </form>
-    </>
-  );
+  const enlaces = count ? [salas, { href: "/cliente", texto: "Mis servicios" }] : [salas];
+  return <Navegacion enlaces={enlaces} salir="/sala/salir" nombre={String(data.claims.email ?? "")} />;
 }

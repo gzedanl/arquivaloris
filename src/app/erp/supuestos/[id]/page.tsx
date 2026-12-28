@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Cargando } from "@/components/Cargando";
 import { exigirEquipo } from "@/lib/auth";
 import { almacenEncargos, almacenPropuestas, almacenSupuestos } from "@/lib/erp/datos";
+import { ufDeHoy } from "@/lib/erp/uf";
 import { EditorSupuesto } from "../../_componentes/EditorSupuesto";
 
 export default function PaginaSupuesto({ params }: PageProps<"/erp/supuestos/[id]">) {
@@ -25,7 +26,7 @@ async function Contenido({ params }: { params: PageProps<"/erp/supuestos/[id]">[
   if (yo.rol !== "admin") return <p className="text-sm text-tinta-suave">Solo un administrador ve los supuestos.</p>;
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const [supuesto, encargos, cfg] = await Promise.all([almacenSupuestos().obtener(id), almacenEncargos().listar({}), almacenPropuestas().reparto()]);
+  const [supuesto, encargos, cfg, ufHoy] = await Promise.all([almacenSupuestos().obtener(id), almacenEncargos().listar({}), almacenPropuestas().reparto(), ufDeHoy()]);
   if (!supuesto) notFound();
   return (
     <EditorSupuesto
@@ -34,6 +35,7 @@ async function Contenido({ params }: { params: PageProps<"/erp/supuestos/[id]">[
       encargos={encargos.map((e) => ({ id: e.id, nombre: `${e.empresa} · ${e.nombre}` }))}
       personas={cfg.participantes.map((p) => ({ id: p.id, nombre: p.nombre }))}
       valores={cfg.valoresItem}
+      ufHoy={ufHoy}
     />
   );
 }

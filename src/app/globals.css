@@ -25,3 +25,95 @@ body {
   outline: 2px solid var(--color-acento);
   outline-offset: 2px;
 }
+
+/*
+ * Tablas de listas en el celular: cada fila pasa a ser una tarjeta. Cada celda lleva su título en data-t;
+ * la celda sin data-t (o th) es el encabezado de la tarjeta. Desde 768 px son tablas normales.
+ */
+@media (width < 48rem) {
+  .tarjetas,
+  .tarjetas > tbody,
+  .tarjetas > tfoot {
+    display: block;
+  }
+  .tarjetas > thead {
+    display: none;
+  }
+  .tarjetas > :is(tbody, tfoot) > tr {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.875rem 1rem;
+  }
+  /* Dentro de un cuadro que ya tiene margen interior */
+  .tarjetas.tarjetas-al-borde > tbody > tr {
+    padding-inline: 0;
+  }
+  .tarjetas > :is(tbody, tfoot) > tr > :is(td, th) {
+    display: block;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .tarjetas > :is(tbody, tfoot) > tr > td:not([data-t]) {
+    order: -1;
+  }
+  .tarjetas > :is(tbody, tfoot) > tr > td[data-t] {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+    justify-items: start;
+    overflow-wrap: break-word;
+  }
+  .tarjetas > :is(tbody, tfoot) > tr > td[data-t]::before {
+    content: attr(data-t);
+    grid-row: 1 / span 9;
+    color: var(--color-tinta-suave);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.25rem;
+  }
+  .tarjetas > :is(tbody, tfoot) > tr > td:empty {
+    display: none;
+  }
+}
+
+/* Tablas con muchas columnas en tablet: menos espacio entre columnas para que quepan. */
+@media (48rem <= width < 64rem) {
+  .compacta :is(th, td) {
+    padding-inline: 0.375rem;
+  }
+}
+
+/* Tablas de cifras con muchas columnas: se deslizan con la primera columna fija, para no perder de qué fila se trata. */
+@media (width < 80rem) {
+  .columna-fija > * > tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: #fff;
+    box-shadow: 1px 0 0 var(--color-borde);
+  }
+}
+@media (width < 48rem) {
+  .columna-fija > * > tr > :first-child {
+    min-width: 7rem;
+    max-width: 9rem;
+    white-space: normal;
+  }
+  .columna-fija.tarjetas > * > tr > :first-child {
+    position: static;
+    min-width: 0;
+    max-width: none;
+    box-shadow: none;
+  }
+}
+
+/* iPhone y iPad acercan la página al tocar un campo con letra menor a 16 px, y la dejan corrida. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}

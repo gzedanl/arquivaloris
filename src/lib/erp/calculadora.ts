@@ -32,7 +32,7 @@ export const configCalculadoraSchema = z.object({
    * false: el IVA no se recupera y se suma al costo.
    */
   ivaCredito: z.boolean(),
-  /** Valor de la UF en pesos, para mostrar montos en $. null = no mostrar. */
+  /** Valor de la UF en pesos, para mostrar montos en $. null = el del día. */
   valorUfClp: z.number().positive().max(1e6).nullable(),
   /** Margen bajo el cual el precio se marca en rojo. */
   margenMinimoPct: z.number().min(0).max(95),

@@ -46,6 +46,9 @@ async function Usuario() {
         <span className="hidden sm:inline">Mis servicios</span>
         <span className="sm:hidden">Servicios</span>
       </Link>
+      <Link href="/cliente/clave" className="hover:underline">
+        Clave
+      </Link>
       <form action="/cliente/salir" method="post" className="flex items-center gap-2 text-tinta-suave">
         <span className="hidden sm:inline">{correo}</span>
         <button className="underline">Salir</button>

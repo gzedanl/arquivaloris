@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
+import { Gratis } from "@/components/Gratis";
 import { almacenServicios } from "@/lib/servicios";
 import { exigirUsuarioCliente } from "@/lib/servicios/acceso";
 import { CATALOGO, rutaServicio } from "@/lib/servicios/catalogo";
@@ -54,7 +55,10 @@ function Empresa({ e }: { e: EmpresaPortada }) {
             const ruta = c.conAcceso ? s.rol && rutaServicio(c.id, e.empresaId) : s.enlace;
             return (
               <li key={c.id} className="flex flex-col rounded-lg border border-borde bg-white p-5">
-                <h3 className="font-serif text-xl">{c.nombre}</h3>
+                <h3 className="font-serif text-xl">
+                  {c.nombre}
+                  {c.gratis && <Gratis />}
+                </h3>
                 <p className="mb-4 mt-1 flex-1 text-sm text-tinta-suave">{c.descripcion}</p>
                 {ruta ? (
                   ruta.startsWith("/") ? (
@@ -81,7 +85,10 @@ function Empresa({ e }: { e: EmpresaPortada }) {
             {otros.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
-                  <p className="font-medium">{c.nombre}</p>
+                  <p className="font-medium">
+                    {c.nombre}
+                    {c.gratis && <Gratis />}
+                  </p>
                   <p className="text-sm text-tinta-suave">{c.descripcion}</p>
                 </div>
                 {e.solicitados.includes(c.id) ? (

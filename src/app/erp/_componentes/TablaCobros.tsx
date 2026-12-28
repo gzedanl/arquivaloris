@@ -20,7 +20,7 @@ export function TablaCobros({ cobros, conEmpresa = false }: { cobros: Cobro[]; c
   if (!cobros.length) return <p className="text-sm text-tinta-suave">Sin cobros.</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="tarjetas tarjetas-al-borde w-full text-sm">
         <thead className="border-b border-borde text-left text-xs uppercase tracking-wider text-tinta-suave">
           <tr>
             <th className="py-2 pr-3">Vence</th>
@@ -35,7 +35,7 @@ export function TablaCobros({ cobros, conEmpresa = false }: { cobros: Cobro[]; c
             const e = estadoCobroVisible(c, hoy);
             return (
               <tr key={c.id} className="border-b border-borde align-top last:border-0">
-                <td className="py-2 pr-3 whitespace-nowrap">{fecha(c.vence)}</td>
+                <td data-t="Vence" className="py-2 pr-3 whitespace-nowrap">{fecha(c.vence)}</td>
                 <td className="py-2 pr-3">
                   {c.concepto}
                   {conEmpresa && (
@@ -51,13 +51,13 @@ export function TablaCobros({ cobros, conEmpresa = false }: { cobros: Cobro[]; c
                     </p>
                   )}
                 </td>
-                <td className="py-2 pr-3 text-right whitespace-nowrap">{formatoMoneda(c.monto, c.moneda)}</td>
-                <td className="py-2 pr-3">
-                  <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium ${COLOR[e]}`}>{e === "vencido" ? `Vencido (${NOMBRE_ESTADO_COBRO[c.estado].toLowerCase()})` : NOMBRE_ESTADO_COBRO[e]}</span>
+                <td data-t="Monto neto" className="py-2 pr-3 text-right whitespace-nowrap">{formatoMoneda(c.monto, c.moneda)}</td>
+                <td data-t="Estado" className="py-2 pr-3">
+                  <span className={`rounded px-2 md:whitespace-nowrap py-0.5 text-xs font-medium ${COLOR[e]}`}>{e === "vencido" ? `Vencido (${NOMBRE_ESTADO_COBRO[c.estado].toLowerCase()})` : NOMBRE_ESTADO_COBRO[e]}</span>
                   {c.folioSii && <p className="mt-1 text-xs text-tinta-suave">Folio {c.folioSii} · {fecha(c.facturadoEl)}</p>}
                   {c.pagadoEl && <p className="mt-1 text-xs text-tinta-suave">Pagado el {fecha(c.pagadoEl)}</p>}
                 </td>
-                <td className="py-2">
+                <td data-t="Acciones" className="py-2">
                   {(c.estado === "pendiente" || c.estado === "facturado") && (
                     <details>
                       <summary className="cursor-pointer text-xs underline">Gestionar</summary>

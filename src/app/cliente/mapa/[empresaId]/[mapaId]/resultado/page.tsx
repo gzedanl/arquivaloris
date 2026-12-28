@@ -2,17 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { Invitacion } from "@/app/cliente/Invitacion";
 import { Cargando } from "@/components/Cargando";
 import { almacenMapas } from "@/lib/mapa/datos";
-import { calcularMapa, NIVELES, NOMBRE_NIVEL, type Cuestionario, type DependenciaClasificada, type Nivel } from "@/lib/mapa/motor";
+import { calcularMapa, NIVELES, NOMBRE_NIVEL, type Cuestionario, type DependenciaClasificada } from "@/lib/mapa/motor";
 import { exigirAccesoServicio } from "@/lib/servicios/acceso";
-
-const COLOR: Record<Nivel, { texto: string; borde: string }> = {
-  critica: { texto: "text-alerta", borde: "border-alerta" },
-  relevante: { texto: "text-financiable", borde: "border-financiable" },
-  controlada: { texto: "text-operable", borde: "border-operable" },
-  por_verificar: { texto: "text-tinta-suave", borde: "border-gris-marca" },
-};
+import { recomendarPorMapa } from "@/lib/servicios/recomendaciones";
+import { COLOR_NIVEL } from "../../estilos";
 
 export default function Resultado({ params }: PageProps<"/cliente/mapa/[empresaId]/[mapaId]/resultado">) {
   return (
@@ -53,7 +49,7 @@ async function Contenido({ params }: { params: PageProps<"/cliente/mapa/[empresa
         {NIVELES.map((n) => (
           <div key={n} className="flex flex-col-reverse">
             <dt className="text-sm">{r.conteo[n] === 1 ? NOMBRE_NIVEL[n].uno : NOMBRE_NIVEL[n].varios}</dt>
-            <dd className={`font-serif text-4xl ${COLOR[n].texto}`}>{r.conteo[n]}</dd>
+            <dd className={`font-serif text-4xl ${COLOR_NIVEL[n].texto}`}>{r.conteo[n]}</dd>
           </div>
         ))}
       </dl>
@@ -85,7 +81,7 @@ async function Contenido({ params }: { params: PageProps<"/cliente/mapa/[empresa
                       <a href={`#${d.id}`} className="hover:underline">
                         {d.elemento}
                       </a>{" "}
-                      <span className={`font-medium ${COLOR[d.nivel].texto}`}>{NOMBRE_NIVEL[d.nivel].uno}</span>
+                      <span className={`font-medium ${COLOR_NIVEL[d.nivel].texto}`}>{NOMBRE_NIVEL[d.nivel].uno}</span>
                     </li>
                   ))}
               </ul>
@@ -104,6 +100,8 @@ async function Contenido({ params }: { params: PageProps<"/cliente/mapa/[empresa
           </ul>
         </section>
       )}
+
+      {r.respondidos > 0 && <Invitacion empresaId={empresaId} recomendaciones={recomendarPorMapa(r)} />}
     </div>
   );
 }
@@ -122,7 +120,7 @@ function Detalle({ d, c }: { d: DependenciaClasificada; c: Cuestionario }) {
     <li id={d.id} className="scroll-mt-4 rounded-lg border border-borde bg-white p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-serif text-xl">{d.elemento}</h3>
-        <span className={`rounded border px-2 py-0.5 text-xs font-medium ${COLOR[d.nivel].texto} ${COLOR[d.nivel].borde}`}>{NOMBRE_NIVEL[d.nivel].uno}</span>
+        <span className={`rounded border px-2 py-0.5 text-xs font-medium ${COLOR_NIVEL[d.nivel].texto} ${COLOR_NIVEL[d.nivel].borde}`}>{NOMBRE_NIVEL[d.nivel].uno}</span>
       </div>
       {d.interpretacion && <p className="mt-2">{d.interpretacion}</p>}
       {d.nivel !== "controlada" && <p className="mt-2 font-medium">{d.preguntaEstrategica}</p>}

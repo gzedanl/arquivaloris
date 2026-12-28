@@ -26,7 +26,7 @@ export function VistaPropuesta({ p }: { p: Propuesta }) {
       )}
       <section>
         <h2 className="font-serif text-xl">Honorarios</h2>
-        <table className="mt-2 w-full text-sm">
+        <table className="tarjetas tarjetas-al-borde mt-2 w-full text-sm">
           <thead className="border-b border-borde text-left text-xs uppercase tracking-wider text-tinta-suave">
             <tr>
               <th className="py-2 pr-3">Concepto</th>
@@ -38,35 +38,35 @@ export function VistaPropuesta({ p }: { p: Propuesta }) {
             {p.items.map((it, i) => (
               <tr key={i} className="border-b border-borde align-top">
                 <td className="py-2 pr-3">{it.descripcion}</td>
-                <td className="py-2 pr-3 text-tinta-suave">{NOMBRE_MODALIDAD[it.modalidad]}</td>
-                <td className="py-2 text-right">{precioItem(it)}</td>
+                <td data-t="Modalidad" className="py-2 pr-3 text-tinta-suave">{NOMBRE_MODALIDAD[it.modalidad]}</td>
+                <td data-t="Valor" className="py-2 text-right">{precioItem(it)}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <dl className="mt-3 space-y-1 text-sm">
           {t.unicoUf > 0 && (
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-4">
               <dt>Pagos únicos</dt>
-              <dd>{uf(t.unicoUf)}</dd>
+              <dd className="text-right">{uf(t.unicoUf)}</dd>
             </div>
           )}
           {t.mensualUf > 0 && (
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-4">
               <dt>Mensualidad</dt>
-              <dd>
+              <dd className="text-right">
                 {uf(t.mensualUf)} al mes durante {t.meses} meses
               </dd>
             </div>
           )}
-          <div className="flex justify-between border-t border-borde pt-1 font-medium">
+          <div className="flex justify-between gap-4 border-t border-borde pt-1 font-medium">
             <dt>Total comprometido</dt>
-            <dd>{uf(t.contratoUf)}</dd>
+            <dd className="text-right">{uf(t.contratoUf)}</dd>
           </div>
           {t.exitoPct.length > 0 && (
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-4">
               <dt>Además, fee de éxito</dt>
-              <dd>{t.exitoPct.map((x) => `${x.toLocaleString("es-CL")}%`).join(" + ")} del capital levantado</dd>
+              <dd className="text-right">{t.exitoPct.map((x) => `${x.toLocaleString("es-CL")}%`).join(" + ")} del capital levantado</dd>
             </div>
           )}
         </dl>

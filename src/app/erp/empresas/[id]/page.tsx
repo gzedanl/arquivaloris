@@ -52,6 +52,10 @@ function textoActividad(a: Actividad): string {
     const s = (a.detalle as { servicio?: string } | null)?.servicio ?? "";
     return `Solicitó un servicio desde su portada: ${servicioPorId(s)?.nombre ?? s}`;
   }
+  if (a.tipo === "cuenta_gratis") {
+    const c = (a.detalle ?? {}) as { nombre?: string; resumen?: string; parecida?: string | null };
+    return `Creó una cuenta gratuita (${c.nombre ?? ""}). ${c.resumen ?? ""}${c.parecida ? " Su correo ya figuraba en otra empresa del ERP." : ""}`;
+  }
   if (a.tipo === "creada") return `Empresa creada a mano${d.origen ? ` (origen: ${d.origen})` : ""}`;
   if ((TIPOS_INTERACCION as readonly string[]).includes(a.tipo)) return `${NOMBRE_INTERACCION[a.tipo as TipoInteraccion]}: ${d.texto ?? ""}`;
   return a.tipo;

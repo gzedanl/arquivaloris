@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { Cabecera } from "@/components/Marca";
+import { Navegacion } from "@/components/Navegacion";
 import { modoDemo } from "@/lib/entorno";
 import { exigirUsuarioTablero } from "@/lib/tablero/acceso";
 
@@ -11,14 +11,9 @@ export default function LayoutTablero({ children }: LayoutProps<"/tablero">) {
     <>
       <Cabecera
         derecha={
-          <nav className="flex items-center gap-5 text-sm">
-            <Link href="/tablero" className="hover:underline">
-              Tableros
-            </Link>
-            <Suspense>
-              <Usuario />
-            </Suspense>
-          </nav>
+          <Suspense>
+            <Usuario />
+          </Suspense>
         }
       />
       {modoDemo && (
@@ -33,27 +28,14 @@ export default function LayoutTablero({ children }: LayoutProps<"/tablero">) {
 
 async function Usuario() {
   const yo = await exigirUsuarioTablero();
-  return (
-    <>
-      {!yo.esEquipo && (
-        <Link href="/cliente" className="hover:underline">
-          Mis servicios
-        </Link>
-      )}
-      {yo.esEquipo && (
-        <>
-          <Link href="/tablero/admin" className="hover:underline">
-            Administrar
-          </Link>
-          <Link href="/panel" className="hover:underline">
-            Prospectos
-          </Link>
-        </>
-      )}
-      <form action="/tablero/salir" method="post" className="flex items-center gap-2 text-tinta-suave">
-        <span className="hidden sm:inline">{yo.nombre}</span>
-        <button className="underline">Salir</button>
-      </form>
-    </>
-  );
+  const enlaces = [
+    { href: "/tablero", texto: "Tableros" },
+    ...(yo.esEquipo
+      ? [
+          { href: "/tablero/admin", texto: "Administrar" },
+          { href: "/panel", texto: "Prospectos" },
+        ]
+      : [{ href: "/cliente", texto: "Mis servicios" }]),
+  ];
+  return <Navegacion enlaces={enlaces} salir="/tablero/salir" nombre={yo.nombre} />;
 }

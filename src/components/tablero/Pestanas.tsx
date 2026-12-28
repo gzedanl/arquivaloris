@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
+import { usePestanaVisible } from "@/components/usePestanaVisible";
 import type { Pestana } from "@/lib/tablero/perfiles";
 
 /** Pestañas del tablero; cada perfil trae las suyas (perfiles.ts). */
 export function Pestanas({ pestanas }: { pestanas: Pestana[] }) {
   const { empresa } = useParams<{ empresa: string }>();
   const actual = usePathname();
+  const fila = usePestanaVisible(actual);
   const base = `/tablero/${empresa}`;
   return (
-    <nav className="-mb-px flex gap-1 overflow-x-auto" aria-label="Secciones del tablero">
+    <nav ref={fila} className="-mb-px flex gap-1 overflow-x-auto" aria-label="Secciones del tablero">
       {pestanas.map((p) => {
         const href = base + p.ruta;
         const activa = p.ruta === "" ? actual === base : actual.startsWith(href);

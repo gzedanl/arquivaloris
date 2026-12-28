@@ -61,7 +61,7 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]/modelo"
         </p>
       ) : (
         <section className="overflow-x-auto rounded-lg border border-borde bg-white">
-          <table className="w-full text-sm">
+          <table className="columna-fija w-full text-sm">
             <thead className="border-b border-borde text-left text-xs uppercase tracking-wider text-tinta-suave">
               <tr>
                 <th className="px-4 py-3">Indicador</th>

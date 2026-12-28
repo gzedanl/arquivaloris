@@ -32,7 +32,7 @@ async function Contenido() {
             Aún no hay encargos. Se abren desde una propuesta aceptada, o a mano con el formulario.
           </p>
         ) : (
-          <table className="w-full text-sm">
+          <table className="tarjetas w-full text-sm">
             <thead className="border-b border-borde text-left text-xs uppercase tracking-wider text-tinta-suave">
               <tr>
                 <th className="px-4 py-3">Encargo</th>
@@ -50,12 +50,12 @@ async function Contenido() {
                     </Link>
                     <p className="text-xs text-tinta-suave">{e.nombre}</p>
                   </td>
-                  <td className="px-4 py-3">{e.responsable?.nombre ?? "—"}</td>
-                  <td className={`px-4 py-3 text-right ${e.horasPresupuestadas && e.horasRegistradas > e.horasPresupuestadas ? "text-alerta" : ""}`}>
+                  <td data-t="Responsable" className="px-4 py-3">{e.responsable?.nombre ?? "—"}</td>
+                  <td data-t="Horas" className={`px-4 py-3 text-right ${e.horasPresupuestadas && e.horasRegistradas > e.horasPresupuestadas ? "text-alerta" : ""}`}>
                     {e.horasRegistradas.toLocaleString("es-CL")}
                     {e.horasPresupuestadas ? ` / ${e.horasPresupuestadas.toLocaleString("es-CL")}` : ""}
                   </td>
-                  <td className="px-4 py-3">{NOMBRE[e.estado]}</td>
+                  <td data-t="Estado" className="px-4 py-3">{NOMBRE[e.estado]}</td>
                 </tr>
               ))}
             </tbody>

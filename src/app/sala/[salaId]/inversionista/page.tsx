@@ -78,7 +78,7 @@ async function Contenido({ params }: { params: PageProps<"/sala/[salaId]/inversi
                 const v = d.versiones[0];
                 return (
                   <li key={d.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-                    <span className="flex-1">
+                    <span className="basis-full md:flex-1 md:basis-0">
                       <span className="font-medium">{d.nombre}</span>
                       {d.descripcion && <span className="block text-xs text-tinta-suave">{d.descripcion}</span>}
                     </span>

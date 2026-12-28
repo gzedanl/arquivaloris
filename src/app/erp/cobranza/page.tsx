@@ -52,9 +52,9 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/erp/cobra
                 { t: "Vence en 30 días", v: r.proximos30, alerta: false },
                 { t: "Cobrado este mes", v: r.cobradoMes, alerta: false },
               ].map((k) => (
-                <div key={k.t} className="rounded-lg border border-borde bg-white p-4">
+                <div key={k.t} className="rounded-lg border border-borde bg-white p-3 sm:p-4">
                   <p className="text-xs text-tinta-suave">{k.t}</p>
-                  <p className={`font-serif text-2xl ${k.alerta ? "text-alerta" : ""}`}>{formatoMoneda(k.v, m)}</p>
+                  <p className={`font-serif text-lg sm:text-2xl ${k.alerta ? "text-alerta" : ""}`}>{formatoMoneda(k.v, m)}</p>
                 </div>
               ))}
             </section>

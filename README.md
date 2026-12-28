@@ -92,7 +92,9 @@ diagnóstico guarda la configuración y la versión de preguntas con que se calc
 - Acceso por empresa desde el día uno: el equipo ve todo; un usuario cliente (Tablero, Sala) verá solo su empresa.
   Los contactos (datos personales) solo los ve el equipo.
 - El informe solo se entrega a quien tiene el token del diagnóstico (se guarda su hash) y después del consentimiento.
-- El ingreso al panel es por enlace al correo y **no crea cuentas**: solo entran personas invitadas y registradas en `equipo`.
+- El equipo entra al panel y al ERP con correo y clave, o con un enlace o código al correo. Ninguno **crea cuentas**: solo entran
+  personas invitadas y registradas en `equipo`. Cada uno crea o cambia su clave en `/erp/equipo`. Quien no puede entrar pide a un
+  administrador un enlace de un solo uso (mismo lugar), que abre `/panel/clave` y no depende del correo.
   Un administrador invita, cambia el rol y quita el acceso desde `/erp/equipo` (quitar el acceso no borra la fila, así se
   conservan sus horas y su historial). Nadie puede cambiarse su propio rol y siempre queda al menos un administrador activo.
 - Las pruebas de `tests/rls.test.ts` verifican estas reglas contra la migración real.
@@ -103,7 +105,7 @@ diagnóstico guarda la configuración y la versión de preguntas con que se calc
    (o `supabase db push` con la CLI).
 2. **Auth**: en Authentication → URL Configuration, poner `NEXT_PUBLIC_URL_SITIO` como Site URL y agregar
    `<sitio>/**` a Redirect URLs (cubre `/auth/confirmar?next=…` y `/tablero/auth/confirmar`). En producción el sitio es
-   `https://www.arquivaloris.com`; si cambia, actualizar también `HOST_SITIO` en `next.config.ts`. El primer administrador se crea a mano: invitarlo en Authentication → Users y
+   `https://www.arquivaloris.com`; si cambia, actualizar también `HOST_SITIO` en `src/lib/sitio.ts`. El primer administrador se crea a mano: invitarlo en Authentication → Users y
    ejecutar `supabase/equipo.sql` con su correo. Al resto del equipo lo invita ese administrador desde `/erp/equipo`.
 3. **Resend**: crear cuenta, verificar el dominio de envío y copiar la API key.
 4. **Vercel**: importar este repositorio y cargar las variables de `.env.example` (la clave secreta solo como variable de servidor).
@@ -187,8 +189,9 @@ npm run dev
 
 Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servicios` (tabla de clientes y servicios), el cuadro
 **Servicios** de cada ficha (`/erp/empresas/:id`), `/erp/servicios/mapa` (cuestionario del Mapa de dependencias),
-`/erp/servicios/solvencia` (modelo del Índice de solvencia) y, para el cliente, `/cliente` (portada con sus servicios),
-`/cliente/ingresar`, `/cliente/mapa/:empresa`, `/cliente/solvencia/:empresa` y `/cliente/capital/:empresa`.
+`/erp/servicios/solvencia` (modelo del Índice de solvencia), `/erp/servicios/capital` (cuestionario del Índice de negociabilidad) y, para el cliente, `/cliente` (portada con sus servicios),
+`/cliente/ingresar`, `/cliente/mapa/:empresa`, `/cliente/solvencia/:empresa`, `/cliente/capital/:empresa` y
+`/cliente/capital/:empresa/indice`.
 
 | Qué | Archivo |
 | --- | --- |
@@ -198,13 +201,27 @@ Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servic
 | Cálculo del Índice de solvencia | `src/lib/solvencia/motor.ts` (solo la mecánica) |
 | Pesos, tramos, alertas y textos del índice | En la base, se publican en `/erp/servicios/solvencia`. Tampoco van en el repositorio |
 | Simulador de crédito y de participación | `src/lib/capital/simulador.ts` (fórmulas estándar; calcula en el navegador y no guarda nada) |
-| Tablas y políticas de acceso | `supabase/migrations/20261223000000_servicios_clientes.sql` y `20261225000000_solvencia_capital.sql` |
+| Cálculo del Índice de negociabilidad | `src/lib/negociabilidad/motor.ts` (solo la mecánica) |
+| Preguntas, puntajes, pesos y textos de ese índice | En la base, se publican en `/erp/servicios/capital`. Tampoco van en el repositorio |
+| Tablas y políticas de acceso | `supabase/migrations/20261223000000_servicios_clientes.sql`, `20261225000000_solvencia_capital.sql` y `20261226000000_negociabilidad.sql` |
 
 - **Acceso por servicio.** Quien entra al Tablero ya no ve la Sala por eso: cada persona tiene un rol por servicio
   (`srv_accesos`). Pausar o terminar un servicio corta el acceso de los clientes y conserva los datos; el equipo sigue viendo todo.
   La migración copia los accesos que ya existían, así nadie pierde el suyo.
 - **Solicitudes.** Si el cliente pide un servicio desde su portada, queda en su ficha y crea una tarea para hoy a nombre del
   responsable. Activar el servicio la da por atendida.
+- **Aplicaciones gratuitas.** El Mapa de dependencias, el Índice de solvencia y Negociación de capital no llevan cuota (`gratis` en el
+  catálogo). Cada resultado
+  recomienda un servicio pagado y dice por qué; las reglas están en `src/lib/servicios/recomendaciones.ts`. Si la empresa ya lo tiene, se
+  recomienda el siguiente. Pedirlo crea la misma solicitud que la portada.
+- **Prospectos sin cuenta.** En `/herramientas` cualquiera prueba las tres aplicaciones y ve un resultado resumido
+  (`src/lib/gratis/resumen.ts`): nivel y punto más débil. Con nombre, empresa, correo y teléfono recibe un enlace (`/cliente/activar`) para
+  confirmar su correo y crear su clave. Recién al confirmar, `srv_activar_registro` crea la empresa en el ERP (origen `herramientas`), activa
+  solo las tres gratuitas, guarda lo respondido y deja una tarea para llamar. Si el correo ya es de un contacto cuya empresa tiene
+  personas o datos, no se le abren: queda como empresa aparte y la tarea lo advierte. Los registros sin confirmar se borran a los 30 días.
+- **Abrir `/herramientas` al público.** Está cerrado (404, y la sección de la landing oculta) hasta tener `RESEND_API_KEY`,
+  `CORREO_REMITENTE` con un dominio verificado en Resend y `HERRAMIENTAS_ABIERTAS=si` en Vercel, y volver a desplegar. Hay un tope de 4 correos por
+  hora a una dirección y 100 en total (`srv_puede_enviar`). Sus páginas muestran las preguntas a cualquiera; las reglas y los pesos no salen del servidor.
 - **Cuotas.** La cuota mensual es informativa y solo la ve el equipo: no crea cobros en Cobranza.
 - **Versiones del cuestionario.** Cada archivo publicado es una versión nueva y cada mapa conserva la suya. El formato es el de
   `src/lib/mapa/ejemplo.ts`, que es ficticio.
@@ -213,7 +230,12 @@ Qué tiene activado cada cliente y quién entra a cada cosa. Rutas: `/erp/servic
 - **Índice de solvencia.** Se guardan solo las cifras de cada balance (uno por fecha) y la versión del modelo; el puntaje se
   calcula al mostrarlo. Una alerta activa limita el nivel aunque el puntaje sea alto. El modelo de `src/lib/solvencia/ejemplo.ts`
   es ficticio: al publicar hay que subir el real en `/erp/servicios/solvencia`.
-- Pruebas: `tests/servicios-rls.test.ts`, `tests/mapa-motor.test.ts`, `tests/solvencia-motor.test.ts` y `tests/capital-simulador.test.ts`.
+- **Índice de negociabilidad.** Es parte del servicio Negociación de capital. "No sé" no baja el puntaje, baja la confianza. La
+  solidez financiera se escribe a mano. Con `solvencia.desdeBalance` en el modelo, además se ofrece el puntaje del último balance
+  del Índice de solvencia a quien tenga acceso a ese servicio. El modelo de `src/lib/negociabilidad/ejemplo.ts` es ficticio: el real se sube en `/erp/servicios/capital`.
+  Mientras no haya uno publicado, el cliente ve solo el simulador.
+- Pruebas: `tests/servicios-rls.test.ts`, `tests/mapa-motor.test.ts`, `tests/solvencia-motor.test.ts`,
+  `tests/cuentas-gratis.test.ts`, `tests/capital-simulador.test.ts` y `tests/negociabilidad-motor.test.ts`.
 
 ## ERP de la consultora
 
@@ -225,6 +247,7 @@ con el mismo ingreso del equipo que el panel, y trabaja sobre la misma ficha de 
 | 1. CRM | Pipeline por etapa con valor estimado y ponderado, empresas creadas a mano, responsable, contactos, historial de interacciones, tareas y agenda | Construida |
 | 2. Propuestas | Plantillas por servicio, cotizador (costo, piso y techo por valor), pago único, mensualidad y fee de éxito, enlace con aceptación en línea y PDF | Construida |
 | 3. Encargos y cobranza | Encargo desde la propuesta aceptada con sus cobros agendados, hitos, horas por consultor, cobranza con folio del SII y fee de éxito desde la ronda de la Sala | Construida |
+| 4. Mesa de trabajo | Por encargo: resumen, requerimientos de información con enlace al documento (6 estados, código por categoría, carga desde planilla), hoja de ruta de 7 etapas con condiciones de avance e historial de cambios. Ver [Mesa de trabajo](#mesa-de-trabajo) | Fase 1 construida |
 
 Rutas: `/erp` (pipeline; `?ver=mias` solo las propias), `/erp/empresas/nueva`, `/erp/empresas/:id` (ficha), `/erp/tareas`, `/erp/agenda`,
 `/erp/propuestas`, `/erp/propuestas/:id`, `/erp/encargos`, `/erp/encargos/:id`, `/erp/cobranza`, `/erp/liquidaciones`, `/erp/supuestos`, `/erp/reparto`, `/erp/calculadora`, `/erp/herramientas`, `/erp/ajustes` (parámetros del cotizador) y,
@@ -254,6 +277,27 @@ para el cliente, `/propuesta/:id?t=…`.
   facturado no cambia de monto (se anula y se crea otro). El fee de éxito se calcula sobre lo cerrado (etapa "cierre") en la
   ronda de la sala vinculada, en la moneda de la sala, descontando lo ya agendado.
 - Pruebas: `tests/erp-pipeline.test.ts`, `tests/erp-propuestas.test.ts`, `tests/erp-cobranza.test.ts` y `tests/erp-rls.test.ts`.
+
+### App instalable
+
+El ERP se instala en el celular o el computador desde el navegador (PWA), con el isotipo y a pantalla completa.
+
+- **Solo desde `www.arquivaloris.com`**: la app queda ligada al dominio donde se instala, así que el manifiesto
+  (`/erp.webmanifest`) responde 404 en los demás. El dominio está en `src/lib/sitio.ts`.
+- **Sin internet** muestra un aviso (`public/sin-conexion.html`). El service worker (`public/erp-sw.js`) guarda solo esa página:
+  nunca guardar ahí respuestas del ERP, porque son datos financieros y de clientes.
+- **Ingreso en iPhone:** el enlace del correo se abre en Safari, que no comparte la sesión con la app. Por eso el ingreso
+  acepta también el código del correo. Para que llegue, la plantilla **Magic Link** de Supabase (Authentication → Emails)
+  debe incluir `{{ .Token }}` además del enlace.
+- Nombre, color y textos: `src/lib/app.ts` y `src/app/erp.webmanifest/route.ts`. Íconos: `public/app/`. Pruebas: `tests/app-instalable.test.ts`.
+
+### Celular y tablet
+
+Las pantallas se revisan en 360, 768 y 1024 px de ancho. Reglas para las que se agreguen (estilos en `src/app/globals.css`):
+
+- Lista en tabla: clase `tarjetas` en la tabla y `data-t="Título"` en cada celda. En el celular cada fila pasa a ser una tarjeta; la celda sin `data-t` es su encabezado.
+- Tabla de cifras con muchas columnas: clase `columna-fija` dentro de un cuadro con `overflow-x-auto`. Se desliza de lado con la primera columna fija.
+- Cabecera de un área privada: `src/components/Navegacion.tsx`, que en el celular guarda los enlaces en el botón Menú.
 
 ### Calculadora de precios
 
@@ -304,7 +348,9 @@ administradores. No crea ni cambia cobros, pagos ni liquidaciones.
   una por mes.
 - Los gastos salen de la parte de la empresa, como en los pagos reales. Un gasto pagado "entre todos" se descuenta antes de
   repartir, para comparar; si aún no hay cobros que lo cubran, se recupera con los siguientes.
-- Montos sin IVA, en pesos con el valor de la UF guardado en cada escenario.
+- Montos sin IVA, en pesos con la UF del día, salvo que el escenario fije otro valor.
+- La UF del día sale de indicadores.cl y, si no responde, de mindicador.cl (`src/lib/erp/uf.ts`). La usan también los pagos
+  de cada encargo (con la fecha del pago), Reparto y Calculadora.
 - Tabla `erp_supuestos` (`supabase/migrations/20261224000000_erp_supuestos.sql`). Cálculos: `src/lib/erp/supuestos.ts`.
   Pruebas: `tests/erp-supuestos.test.ts` y `tests/erp-rls.test.ts`.
 
@@ -347,6 +393,41 @@ quedan en la base y los ven y editan todos los del equipo.
   y la pantalla ofrece ver su versión o guardar la propia encima. Cada 20 segundos avisa si hay una versión más nueva.
 - **Historial:** cada guardado queda en `erp_herramientas_versiones` (últimas 300) y se puede restaurar como versión nueva.
 - Tablas y políticas: `supabase/migrations/20261220000000_erp_herramientas.sql`. Pruebas: `tests/erp-herramientas.test.ts`.
+
+### Mesa de trabajo
+
+Centro de operaciones de un mandato, en `/erp/encargos/:id/mesa`. Se inicia con la plantilla genérica de levantamiento de
+capital (`PLANTILLA_LEVANTAMIENTO` en `src/lib/erp/mesa.ts`): 7 etapas, de Formalización a Cierre, cada una con sus condiciones.
+
+| Qué | Archivo |
+| --- | --- |
+| Plantilla, categorías y prefijos, estados, avance por resultados, lectura de planilla | `src/lib/erp/mesa.ts` |
+| Lectura y escritura | `src/lib/erp/datos/mesa.ts` |
+| Pantallas y acciones | `src/app/erp/encargos/[id]/mesa/` |
+| Tablas, reglas e historial | `supabase/migrations/20261227000000_erp_mesa.sql` (prefijo `mesa_`) |
+
+- **Etapas:** no avanzan por plazo. Solo un administrador cierra (o reabre) una etapa, y la base lo rechaza si queda una
+  condición pendiente. Quién marcó cada condición y quién cerró la etapa lo pone la base.
+- **Requerimientos:** código por categoría (FIN-001, TRI-002…), que no se repite en el encargo. Para pasar a validado necesita
+  enlace y analista. Solo se guarda el enlace (https, en Drive, OneDrive, SharePoint o Dropbox), nunca el archivo. No se
+  borran: se archivan (solo un administrador puede borrar).
+- **Historial:** `mesa_cambios` lo escribe un disparador con cada alta, cambio de campo y baja; nadie puede editarlo.
+- **Datos de clientes:** este repositorio es público. La plantilla es genérica; nada de un cliente va en el código.
+- Pruebas: `tests/erp-mesa.test.ts` y `tests/erp-mesa-rls.test.ts`.
+
+## Buscadores y asistentes de IA (SEO y GEO)
+
+| Qué | Archivo |
+| --- | --- |
+| Título, descripción, datos estructurados (JSON-LD) y preguntas frecuentes de la landing | `public/landing/index.html` |
+| `robots.txt` y `sitemap.xml` | `src/app/robots.ts` y `src/app/sitemap.ts` |
+| Áreas privadas que no se indexan (`X-Robots-Tag: noindex`) | `AREAS_SIN_INDEXAR` en `src/lib/sitio.ts` |
+| Resumen para asistentes de IA (Google no lo usa) | `public/llms.txt` |
+
+- Al reemplazar la landing por una versión nueva, conservar el `<head>` (sobre todo `robots` y el JSON-LD). `tests/seo.test.ts` lo revisa.
+- `/privacidad` y el cuestionario no se indexan. Cuando el abogado apruebe la política: quitar `robots` de `src/app/privacidad/page.tsx`
+  y `data-nosnippet` de la landing.
+- `/herramientas` se indexa y entra al sitemap sola al abrirse al público (hay que volver a desplegar).
 
 ## Landing bajo axistech.cl (temporal) y cómo pasarla al dominio propio
 

@@ -5,6 +5,7 @@ import { exigirEquipo } from "@/lib/auth";
 import { formatoMoneda } from "@/lib/erp/cobranza";
 import { almacenEncargos, almacenSupuestos } from "@/lib/erp/datos";
 import { calcularSupuesto } from "@/lib/erp/supuestos";
+import { ufDeHoy } from "@/lib/erp/uf";
 import { Campo, claseInput } from "../_componentes/Campos";
 import { BotonResultado, FormResultado } from "../_componentes/FormResultado";
 import { borrarSupuesto, crearSupuesto, duplicarSupuesto } from "./acciones";
@@ -32,7 +33,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/erp/supue
   const yo = await exigirEquipo();
   if (yo.rol !== "admin") return <p className="text-sm text-tinta-suave">Solo un administrador ve los supuestos.</p>;
   const { encargo } = await searchParams;
-  const [supuestos, encargos] = await Promise.all([almacenSupuestos().listar(), almacenEncargos().listar({})]);
+  const [supuestos, encargos, ufHoy] = await Promise.all([almacenSupuestos().listar(), almacenEncargos().listar({}), ufDeHoy()]);
   const elegido = encargos.find((e) => e.id === encargo);
 
   const grupos = new Map<string, { titulo: string; encargoId: string | null; lista: typeof supuestos }>();
@@ -68,7 +69,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/erp/supue
                 g.titulo
               )}
             </h2>
-            <table className="w-full text-sm">
+            <table className="tarjetas tarjetas-al-borde w-full text-sm">
               <thead className="border-b border-borde text-left text-xs uppercase tracking-wider text-tinta-suave">
                 <tr>
                   <th className="py-2 pr-3">Escenario</th>
@@ -81,7 +82,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/erp/supue
               </thead>
               <tbody>
                 {g.lista.map((s) => {
-                  const r = calcularSupuesto(s.datos);
+                  const r = calcularSupuesto(s.datos, ufHoy);
                   return (
                     <tr key={s.id} className="border-b border-borde last:border-0">
                       <td className="py-2 pr-3">
@@ -92,11 +93,11 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/erp/supue
                           {s.datos.meses} {s.datos.meses === 1 ? "mes" : "meses"}
                         </span>
                       </td>
-                      <td className="py-2 pr-3 text-right whitespace-nowrap">{clp(r.ingresos)}</td>
-                      <td className="py-2 pr-3 text-right whitespace-nowrap">{clp(r.gastos)}</td>
-                      <td className="py-2 pr-3 text-right whitespace-nowrap">{clp(r.personas)}</td>
-                      <td className={`py-2 pr-3 text-right font-medium whitespace-nowrap ${r.empresa < 0 ? "text-alerta" : ""}`}>{clp(r.empresa)}</td>
-                      <td className="py-2 text-right">
+                      <td data-t="Ingresos" className="py-2 pr-3 text-right whitespace-nowrap">{clp(r.ingresos)}</td>
+                      <td data-t="Gastos" className="py-2 pr-3 text-right whitespace-nowrap">{clp(r.gastos)}</td>
+                      <td data-t="Personas" className="py-2 pr-3 text-right whitespace-nowrap">{clp(r.personas)}</td>
+                      <td data-t="Empresa" className={`py-2 pr-3 text-right font-medium whitespace-nowrap ${r.empresa < 0 ? "text-alerta" : ""}`}>{clp(r.empresa)}</td>
+                      <td data-t="" className="py-2 text-right">
                         <span className="inline-flex gap-2">
                           <BotonResultado accion={duplicarSupuesto.bind(null, s.id)}>Duplicar</BotonResultado>
                           <BotonResultado accion={borrarSupuesto.bind(null, s.id)} confirmar="¿Borrar?" peligro>

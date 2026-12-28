@@ -13,6 +13,7 @@ import {
   SERVICIOS_CON_ACCESO,
 } from "@/lib/servicios/catalogo";
 import type { ServicioEmpresa } from "@/lib/servicios/tipos";
+import { Gratis } from "@/components/Gratis";
 import { Campo, claseInput } from "../_componentes/Campos";
 import { FormAccion } from "../_componentes/Formularios";
 import { descartarSolicitud, guardarServicio, invitarPersona } from "./acciones";
@@ -36,13 +37,16 @@ export async function ServiciosEmpresa({ empresaId }: { empresaId: string }) {
           return (
             <li key={c.id} className="py-2.5">
               <div className="flex items-start justify-between gap-2">
-                <span className="font-medium">{c.nombre}</span>
+                <span className="font-medium">
+                  {c.nombre}
+                  {c.gratis && <Gratis />}
+                </span>
                 {s && <span className={`rounded px-2 py-0.5 text-xs font-medium ${COLOR_SERVICIO[s.estado]}`}>{NOMBRE_ESTADO_SERVICIO[s.estado]}</span>}
               </div>
               {s && (
                 <p className="text-xs text-tinta-suave">
                   Desde {fechaInicio(s.inicio)}
-                  {s.cuotaUf !== null && ` · ${formatoCuota(s.cuotaUf)} al mes`}
+                  {!c.gratis && s.cuotaUf !== null && ` · ${formatoCuota(s.cuotaUf)} al mes`}
                   {ruta && (
                     <>
                       {" · "}
@@ -67,7 +71,7 @@ export async function ServiciosEmpresa({ empresaId }: { empresaId: string }) {
               )}
               <details className="mt-1">
                 <summary className="cursor-pointer text-xs underline">{s ? "Cambiar" : "Activar"}</summary>
-                <FormServicio empresaId={empresaId} servicio={c.id} conEnlace={!c.conAcceso} s={s} />
+                <FormServicio empresaId={empresaId} servicio={c.id} conEnlace={!c.conAcceso} gratis={c.gratis} s={s} />
               </details>
             </li>
           );
@@ -119,7 +123,7 @@ export async function ServiciosEmpresa({ empresaId }: { empresaId: string }) {
   );
 }
 
-function FormServicio({ empresaId, servicio, conEnlace, s }: { empresaId: string; servicio: string; conEnlace: boolean; s?: ServicioEmpresa }) {
+function FormServicio({ empresaId, servicio, conEnlace, gratis, s }: { empresaId: string; servicio: string; conEnlace: boolean; gratis: boolean; s?: ServicioEmpresa }) {
   return (
     <FormAccion accion={guardarServicio.bind(null, empresaId, servicio)} boton={s ? "Guardar" : "Activar"} className="mt-2">
       <div className="grid grid-cols-2 gap-2">
@@ -139,9 +143,11 @@ function FormServicio({ empresaId, servicio, conEnlace, s }: { empresaId: string
         <Campo etiqueta="Inicio">
           <input type="date" name="inicio" required defaultValue={s?.inicio ?? hoyChile()} className={claseInput} />
         </Campo>
-        <Campo etiqueta="Cuota mensual (UF)">
-          <input name="cuotaUf" inputMode="decimal" defaultValue={s?.cuotaUf?.toLocaleString("es-CL") ?? ""} className={claseInput} />
-        </Campo>
+        {!gratis && (
+          <Campo etiqueta="Cuota mensual (UF)">
+            <input name="cuotaUf" inputMode="decimal" defaultValue={s?.cuotaUf?.toLocaleString("es-CL") ?? ""} className={claseInput} />
+          </Campo>
+        )}
         {conEnlace && (
           <Campo etiqueta="Enlace para el cliente (opcional)" className="col-span-2">
             <input name="enlace" type="url" maxLength={500} placeholder="https://" defaultValue={s?.enlace ?? ""} className={claseInput} />

@@ -3,6 +3,7 @@ import { Cargando } from "@/components/Cargando";
 import { exigirEquipo } from "@/lib/auth";
 import { calcular, entradaDeProducto, semaforoMargen, type ConfigCalculadora, type Producto } from "@/lib/erp/calculadora";
 import { almacenPropuestas } from "@/lib/erp/datos";
+import { ufDeHoy } from "@/lib/erp/uf";
 import { Campo, claseInput } from "../_componentes/Campos";
 import { FormAccion } from "../_componentes/Formularios";
 import { BotonResultado } from "../_componentes/FormResultado";
@@ -33,7 +34,8 @@ const COLOR = { verde: "text-operable", amarillo: "text-acento", rojo: "text-ale
 async function Contenido() {
   const yo = await exigirEquipo();
   const almacen = almacenPropuestas();
-  const [cfg, cotizador] = await Promise.all([almacen.calculadora(), almacen.config()]);
+  const [cfg, cotizador, ufHoy] = await Promise.all([almacen.calculadora(), almacen.config(), ufDeHoy()]);
+  const conUf = { ...cfg, valorUfClp: cfg.valorUfClp ?? ufHoy };
   const admin = yo.rol === "admin";
 
   return (
@@ -46,12 +48,12 @@ async function Contenido() {
         </p>
       )}
 
-      <Calculadora key={JSON.stringify(cfg)} config={cfg} costoHoraUf={cotizador.costoHoraUf} />
+      <Calculadora key={JSON.stringify(conUf)} config={conUf} costoHoraUf={cotizador.costoHoraUf} />
 
       <section className="space-y-3">
         <h2 className="font-serif text-2xl">Productos y tarifas de AXIS</h2>
         <div className="overflow-x-auto rounded-lg border border-borde bg-white">
-          <table className="w-full text-sm">
+          <table className="columna-fija w-full text-sm">
             <thead className="border-b border-borde text-left text-xs text-tinta-suave">
               <tr>
                 <th className="px-3 py-2 font-normal">Producto</th>
@@ -66,7 +68,7 @@ async function Contenido() {
             </thead>
             <tbody className="divide-y divide-borde">
               {cfg.productos.map((p) => (
-                <FilaProducto key={p.id} p={p} cfg={cfg} admin={admin} />
+                <FilaProducto key={p.id} p={p} cfg={conUf} admin={admin} />
               ))}
               {cfg.productos.length === 0 && (
                 <tr>
@@ -107,11 +109,11 @@ async function Contenido() {
                     <option value="no">No se recupera (es costo)</option>
                   </select>
                 </Campo>
-                <Campo etiqueta="Valor de la UF en $ (opcional)">
+                <Campo etiqueta="Valor de la UF en $ (vacío = automático)">
                   <input name="valorUfClp" inputMode="decimal" defaultValue={cfg.valorUfClp ? texto(cfg.valorUfClp) : ""} className={claseInput} />
                 </Campo>
               </div>
-              <p className="mt-2 text-xs text-tinta-suave">Con el valor de la UF, la calculadora muestra también los montos en pesos.</p>
+              <p className="mt-2 text-xs text-tinta-suave">La calculadora usa la UF del día para mostrar también los montos en pesos, salvo que escribas otro valor.</p>
             </FormAccion>
           </section>
         </div>
