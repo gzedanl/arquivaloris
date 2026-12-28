@@ -8,6 +8,7 @@ describe("landing en buscadores", () => {
   it("se puede indexar y apunta al dominio definitivo", () => {
     expect(html).toMatch(/<meta name="robots" content="index, follow/);
     expect(html).toContain(`<link rel="canonical" href="${URL_CANONICA}"`);
+    expect(html).toContain('<meta name="google-site-verification"');
   });
 
   it("los datos estructurados son válidos y coinciden con lo que muestra la página", () => {
