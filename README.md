@@ -415,6 +415,24 @@ capital (`PLANTILLA_LEVANTAMIENTO` en `src/lib/erp/mesa.ts`): 7 etapas, de Forma
 - **Datos de clientes:** este repositorio es público. La plantilla es genérica; nada de un cliente va en el código.
 - Pruebas: `tests/erp-mesa.test.ts` y `tests/erp-mesa-rls.test.ts`.
 
+## Páginas privadas (modelo financiero de Kuponika)
+
+`/financiero-kuponika` muestra el modelo financiero v0.2 de Kuponika (Excel de Fernando) como página interactiva: cuatro
+escenarios, supuestos editables y proyección, caja, propiedad, valor y comparación, recalculados en el navegador con las
+mismas fórmulas del Excel (cada celda da igual que el archivo en los cuatro escenarios).
+
+- **Quién entra:** el equipo activo y los correos invitados (`paginas_invitados`). Cualquiera del equipo invita desde el botón
+  *Invitados* de la página: la persona queda con cuenta y acceso, y el equipo recibe un enlace personal de un solo uso para
+  pasárselo (no se envía correo). Después, la persona entra en la misma dirección con un enlace o código a su correo.
+  Quitar el acceso corta la entrada al tiempo. Cada apertura queda en `paginas_vistas`.
+- **Privacidad:** el repositorio es público, así que la página se guarda cifrada en
+  `src/lib/privadas/financiero-kuponika.cifrado.ts` (AES-256-GCM). La clave está solo en Vercel (`PAGINAS_PRIVADAS_CLAVE`,
+  sensible). `/financiero-kuponika/modelo` descifra y entrega el HTML solo con sesión y acceso, sin caché y con `noindex`.
+- **Versión nueva del modelo:** el generador (lee el Excel, traduce las fórmulas y cifra) no está en este repositorio porque
+  trabaja con el archivo de Fernando; está en la carpeta del proyecto. Con un Excel nuevo se genera otro
+  `financiero-kuponika.cifrado.ts`; si se cambia la clave, actualizar `PAGINAS_PRIVADAS_CLAVE` en Vercel en el mismo despliegue.
+- La dirección con la errata `/finaciero-kuponika` redirige aquí.
+
 ## Buscadores y asistentes de IA (SEO y GEO)
 
 | Qué | Archivo |

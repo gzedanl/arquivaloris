@@ -15,17 +15,19 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   async redirects() {
+    // Dirección con la errata con que se pidió la página privada de Kuponika
+    const errata = [{ source: "/finaciero-kuponika/:path*", destination: "/financiero-kuponika/:path*", permanent: false }];
     // Las áreas privadas viven solo en el dominio del sitio. Los enlaces de ingreso vuelven a ese
     // dominio y la sesión es por dominio: si alguien pide el enlace desde otro, la cookie de
     // verificación queda allá y el enlace falla. Los parámetros (?next=, token_hash) se conservan.
-    return ["/panel", "/panel/:path*", "/erp", "/erp/:path*", "/sala", "/sala/:path*", "/tablero", "/tablero/:path*", "/cliente", "/cliente/:path*", "/auth/:path*"].flatMap((source) =>
+    return [...errata, ...["/panel", "/panel/:path*", "/erp", "/erp/:path*", "/sala", "/sala/:path*", "/tablero", "/tablero/:path*", "/cliente", "/cliente/:path*", "/auth/:path*"].flatMap((source) =>
       HOSTS_ANTERIORES.map((host) => ({
         source,
         has: [{ type: "host" as const, value: host }],
         destination: `https://${HOST_SITIO}${source}`,
         permanent: false,
       })),
-    );
+    )];
   },
   async headers() {
     return AREAS_SIN_INDEXAR.map((area) => ({
