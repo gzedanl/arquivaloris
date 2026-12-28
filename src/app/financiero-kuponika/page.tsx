@@ -9,6 +9,7 @@ import { Invitados, type Invitado } from "./Invitados";
 
 export const metadata: Metadata = {
   title: "Kuponika · Modelo financiero",
+  description: "Página privada.",
   robots: { index: false, follow: false, nocache: true },
   referrer: "no-referrer",
 };
