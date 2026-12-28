@@ -1,8 +1,7 @@
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
 import { hoyChile } from "@/lib/erp/pipeline";
-import { almacenGratis } from "@/lib/gratis/datos";
+import { almacenGratis, exigirHerramientasAbiertas } from "@/lib/gratis/datos";
 import { Encabezado, NoDisponible } from "../Encabezado";
 import { PruebaSolvencia } from "./PruebaSolvencia";
 
@@ -15,7 +14,7 @@ export default function SolvenciaSinCuenta() {
 }
 
 async function Contenido() {
-  await connection();
+  await exigirHerramientasAbiertas();
   const m = await almacenGratis().modeloSolvencia();
   return (
     <div className="space-y-6">

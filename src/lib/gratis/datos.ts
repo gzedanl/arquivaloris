@@ -1,5 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { demoDb } from "@/lib/datos/memoria";
 import { entorno, exigirConfiguracion, modoDemo } from "@/lib/entorno";
 import { almacenErpMemoria } from "@/lib/erp/datos/memoria";
@@ -17,6 +19,15 @@ import { CONSENTIMIENTO_CUENTA, HERRAMIENTAS, type DatosCuenta } from "./cuenta"
  * Resend configurado: sin él, quien cree una cuenta no recibe el enlace para confirmarla.
  */
 export const herramientasAbiertas = () => modoDemo || (process.env.HERRAMIENTAS_ABIERTAS === "si" && Boolean(entorno.resendApiKey));
+
+/**
+ * 404 mientras estén cerradas. Cada página que lea preguntas la llama antes de leerlas: el aviso del layout tapa la
+ * pantalla, pero la página igual se arma y sus datos viajan en el HTML.
+ */
+export async function exigirHerramientasAbiertas() {
+  await connection();
+  if (!herramientasAbiertas()) notFound();
+}
 
 /** Lo que se respondió sin cuenta, listo para guardarse al activarla. */
 export type DatosHerramienta = { datos: Respuestas | DatosEvaluacion; modelo: number } | { datos: null; modelo: null };

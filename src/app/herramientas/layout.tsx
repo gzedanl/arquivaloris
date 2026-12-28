@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
 import { Cabecera, Pie } from "@/components/Marca";
-import { herramientasAbiertas } from "@/lib/gratis/datos";
+import { exigirHerramientasAbiertas } from "@/lib/gratis/datos";
 
 export const metadata: Metadata = {
   title: "Herramientas gratuitas · Arquivaloris",
@@ -33,7 +31,6 @@ export default function LayoutHerramientas({ children }: LayoutProps<"/herramien
 }
 
 async function SoloAbiertas({ children }: { children: React.ReactNode }) {
-  await connection();
-  if (!herramientasAbiertas()) notFound();
+  await exigirHerramientasAbiertas();
   return children;
 }
