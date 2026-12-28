@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { HOST_SITIO } from "./src/lib/sitio";
+import { AREAS_SIN_INDEXAR, HOST_SITIO } from "./src/lib/sitio";
 
 /** Dominio que muestra el Diagnóstico en su raíz (sin protocolo). */
 const HOST_DIAGNOSTICO = "diagnostico-arquivaloris.vercel.app";
@@ -26,6 +26,12 @@ const nextConfig: NextConfig = {
         permanent: false,
       })),
     );
+  },
+  async headers() {
+    return AREAS_SIN_INDEXAR.map((area) => ({
+      source: `${area}/:path*`,
+      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+    }));
   },
   async rewrites() {
     return {

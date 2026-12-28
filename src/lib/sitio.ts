@@ -12,3 +12,12 @@ export function permiteInstalar(host: string) {
   const nombre = host.split(":")[0].toLowerCase();
   return nombre === HOST_SITIO || nombre === "localhost";
 }
+
+/** Origen de las direcciones canónicas, el sitemap y robots.txt. */
+export const URL_CANONICA = `https://${HOST_SITIO}`;
+
+/**
+ * Áreas que no deben aparecer en buscadores. next.config.ts les agrega la cabecera X-Robots-Tag: noindex.
+ * No se bloquean en robots.txt: si el buscador no puede abrir la página, nunca ve el noindex y puede listarla igual.
+ */
+export const AREAS_SIN_INDEXAR = ["/panel", "/erp", "/sala", "/tablero", "/cliente", "/propuesta", "/auth"];

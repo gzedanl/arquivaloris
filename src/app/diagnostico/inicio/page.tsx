@@ -1,8 +1,28 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Cabecera, Pie } from "@/components/Marca";
 import { PILARES } from "@/lib/diagnostico/preguntas";
 
-export const metadata = { title: "Arquivaloris · Diagnóstico en línea" };
+const TITULO = "Diagnóstico financiero y operacional gratis para empresas · Arquivaloris";
+const DESCRIPCION =
+  "Responde 15 preguntas en unos 7 minutos y recibe dos puntajes de 0 a 100: qué tan financiable y qué tan operable es tu empresa, con sus tres brechas más grandes.";
+
+export const metadata: Metadata = {
+  title: TITULO,
+  description: DESCRIPCION,
+  // También se ve en la raíz del dominio del Diagnóstico: esta es la dirección que deben mostrar los buscadores.
+  alternates: { canonical: "/diagnostico/inicio" },
+  openGraph: {
+    type: "website",
+    locale: "es_CL",
+    siteName: "ARQUIVALORIS",
+    url: "/diagnostico/inicio",
+    title: TITULO,
+    description: DESCRIPCION,
+    images: [{ url: "/landing/img/og-arquivaloris.png", width: 1200, height: 630 }],
+  },
+  twitter: { card: "summary_large_image" },
+};
 
 export default function InicioDiagnostico() {
   return (
