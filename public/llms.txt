@@ -1,0 +1,26 @@
+# Arquivaloris
+
+> Consultora chilena que integra estrategia, finanzas corporativas, tecnología e inteligencia artificial para construir empresas que valen más. Diagnostica, diseña la hoja de ruta, la implementa y mide los resultados.
+
+Trabaja con empresas en marcha, con ventas, clientes y equipo, que crecen pero no ganan lo que deberían, que necesitan ordenar sus números o que quieren levantar capital o deuda. Sus fundadores son Fernando Pérez del Valle (finanzas corporativas y estrategia, creador de Arquitectura Financiable™) y Guillermo Zedan León (tecnología y ejecución).
+
+## Método
+
+- Arquitectura Financiable™: valorización defendible, impulsores de valor, análisis de dependencias y arquitectura financiera.
+- Arquitectura Operable: diagnóstico de procesos, arquitectura tecnológica, integración de información, automatización e inteligencia artificial.
+
+## Servicios
+
+- Margen y Caja: rentabilidad por cliente y producto, cuentas por cobrar, liquidez y capital de trabajo.
+- Inteligencia Empresarial: control de gestión, tableros ejecutivos, alertas e integración de información.
+- Ejecución Inteligente: automatización de procesos, agentes de inteligencia artificial, aplicaciones e integraciones.
+- Arquitectura Estratégica: programa de 8 semanas a precio cerrado, con un informe en la semana 4 y una hoja de ruta en la semana 8.
+
+## Páginas
+
+- [Sitio principal](https://www.arquivaloris.com/): enfoque, metodología, soluciones, fundadores y preguntas frecuentes.
+- [Diagnóstico en línea](https://www.arquivaloris.com/diagnostico/inicio): gratis, 15 preguntas en unos 7 minutos; entrega dos puntajes de 0 a 100, qué tan financiable y qué tan operable es la empresa.
+
+## Contacto
+
+- Teléfono y WhatsApp: +56 9 8137 2374

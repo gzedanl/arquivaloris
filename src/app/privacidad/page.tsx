@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import { Cabecera, Pie } from "@/components/Marca";
 import { CONSENTIMIENTO } from "@/lib/diagnostico/consentimiento";
 import { CONSENTIMIENTO_CUENTA } from "@/lib/gratis/cuenta";
+
+export const metadata: Metadata = {
+  title: "Política de privacidad · Arquivaloris",
+  // Quitar cuando el abogado apruebe el texto y deje de ser un borrador.
+  robots: { index: false, follow: true },
+};
 
 export default function Privacidad() {
   return (

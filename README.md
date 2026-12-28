@@ -415,6 +415,20 @@ capital (`PLANTILLA_LEVANTAMIENTO` en `src/lib/erp/mesa.ts`): 7 etapas, de Forma
 - **Datos de clientes:** este repositorio es público. La plantilla es genérica; nada de un cliente va en el código.
 - Pruebas: `tests/erp-mesa.test.ts` y `tests/erp-mesa-rls.test.ts`.
 
+## Buscadores y asistentes de IA (SEO y GEO)
+
+| Qué | Archivo |
+| --- | --- |
+| Título, descripción, datos estructurados (JSON-LD) y preguntas frecuentes de la landing | `public/landing/index.html` |
+| `robots.txt` y `sitemap.xml` | `src/app/robots.ts` y `src/app/sitemap.ts` |
+| Áreas privadas que no se indexan (`X-Robots-Tag: noindex`) | `AREAS_SIN_INDEXAR` en `src/lib/sitio.ts` |
+| Resumen para asistentes de IA (Google no lo usa) | `public/llms.txt` |
+
+- Al reemplazar la landing por una versión nueva, conservar el `<head>` (sobre todo `robots` y el JSON-LD). `tests/seo.test.ts` lo revisa.
+- `/privacidad` y el cuestionario no se indexan. Cuando el abogado apruebe la política: quitar `robots` de `src/app/privacidad/page.tsx`
+  y `data-nosnippet` de la landing.
+- `/herramientas` se indexa y entra al sitemap sola al abrirse al público (hay que volver a desplegar).
+
 ## Landing bajo axistech.cl (temporal) y cómo pasarla al dominio propio
 
 Mientras no exista el dominio propio, la landing se ve en **https://www.axistech.cl/arquivaloris**. No es una copia: el sitio de Axis

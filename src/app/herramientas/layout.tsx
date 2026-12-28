@@ -3,11 +3,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
 import { Cabecera, Pie } from "@/components/Marca";
-import { exigirHerramientasAbiertas } from "@/lib/gratis/datos";
+import { exigirHerramientasAbiertas, herramientasAbiertas } from "@/lib/gratis/datos";
 
 export const metadata: Metadata = {
   title: "Herramientas gratuitas · Arquivaloris",
   description: "Mide de qué depende tu empresa, qué tan solvente es y cuánto cuesta el capital que te ofrecen.",
+  robots: herramientasAbiertas() ? undefined : { index: false, follow: false },
 };
 
 export default function LayoutHerramientas({ children }: LayoutProps<"/herramientas">) {
