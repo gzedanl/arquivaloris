@@ -1,7 +1,6 @@
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { Cargando } from "@/components/Cargando";
-import { almacenGratis } from "@/lib/gratis/datos";
+import { almacenGratis, exigirHerramientasAbiertas } from "@/lib/gratis/datos";
 import { Encabezado, NoDisponible } from "../Encabezado";
 import { PruebaMapa } from "./PruebaMapa";
 
@@ -14,7 +13,7 @@ export default function MapaSinCuenta() {
 }
 
 async function Contenido() {
-  await connection();
+  await exigirHerramientasAbiertas();
   const c = await almacenGratis().cuestionarioMapa();
   return (
     <div className="space-y-6">
