@@ -11,7 +11,7 @@ export const entorno = {
   supabaseClavePublica: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
   supabaseClaveSecreta: process.env.SUPABASE_SECRET_KEY ?? "",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
-  correoRemitente: process.env.CORREO_REMITENTE ?? "Arquivaloris <diagnostico@arquivaloris.com>",
+  correoRemitente: process.env.CORREO_REMITENTE ?? "Arquivaloris <avisos@arquivaloris.com>",
   /** Correos que reciben el aviso de prospecto calificado si la tabla equipo no tiene a nadie. */
   correosAviso: (process.env.CORREOS_AVISO ?? "").split(",").map((s) => s.trim()).filter(Boolean),
   urlSitio: process.env.NEXT_PUBLIC_URL_SITIO ?? "http://localhost:3000",
