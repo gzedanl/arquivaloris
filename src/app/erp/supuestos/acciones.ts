@@ -4,10 +4,9 @@ import { refresh } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { exigirEquipo } from "@/lib/auth";
-import { almacenEncargos, almacenLiquidaciones, almacenPropuestas, almacenSupuestos } from "@/lib/erp/datos";
+import { almacenEncargos, almacenLiquidaciones, almacenSupuestos } from "@/lib/erp/datos";
 import { hoyChile } from "@/lib/erp/pipeline";
 import { datosSupuestoSchema, supuestoDeEncargo, type DatosSupuesto, type NuevoSupuesto } from "@/lib/erp/supuestos";
-import { ufDelDia } from "@/lib/erp/uf";
 import type { Resultado } from "../_componentes/FormResultado";
 
 const no = (mensaje: string): Resultado => ({ ok: false, mensaje });
@@ -42,15 +41,13 @@ export async function crearSupuesto(_prev: Resultado | null, form: FormData): Pr
     const leer = (k: string) => String(form.get(k) ?? "").trim() || null;
     const c = leerCabecera({ encargoId: leer("encargoId"), proyecto: leer("proyecto"), nombre: leer("nombre") ?? "" });
     if (typeof c === "string") return no(c);
-    const hoy = hoyChile();
-    const uf = (await ufDelDia(hoy)) ?? (await almacenPropuestas().reparto()).sueldos.valorUfClp;
-    let datos: DatosSupuesto = supuestoDeEncargo(hoy, null, [], uf);
+    let datos: DatosSupuesto = supuestoDeEncargo(hoyChile(), null, []);
     if (c.encargoId) {
       const almacen = almacenLiquidaciones();
       const filtro = { encargoId: c.encargoId };
       const [encargo, [acuerdo], items] = await Promise.all([almacenEncargos().obtener(c.encargoId), almacen.acuerdos(filtro), almacen.items(filtro)]);
       if (!encargo) return no("El encargo no existe.");
-      datos = supuestoDeEncargo(encargo.inicio, acuerdo ?? null, items, uf);
+      datos = supuestoDeEncargo(encargo.inicio, acuerdo ?? null, items);
     }
     redirect(`/erp/supuestos/${await almacenSupuestos().crear({ ...c, datos })}`);
   });

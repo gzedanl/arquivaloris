@@ -340,7 +340,9 @@ administradores. No crea ni cambia cobros, pagos ni liquidaciones.
   una por mes.
 - Los gastos salen de la parte de la empresa, como en los pagos reales. Un gasto pagado "entre todos" se descuenta antes de
   repartir, para comparar; si aún no hay cobros que lo cubran, se recupera con los siguientes.
-- Montos sin IVA, en pesos con el valor de la UF guardado en cada escenario.
+- Montos sin IVA, en pesos con la UF del día, salvo que el escenario fije otro valor.
+- La UF del día sale de indicadores.cl y, si no responde, de mindicador.cl (`src/lib/erp/uf.ts`). La usan también los pagos
+  de cada encargo (con la fecha del pago), Reparto y Calculadora.
 - Tabla `erp_supuestos` (`supabase/migrations/20261224000000_erp_supuestos.sql`). Cálculos: `src/lib/erp/supuestos.ts`.
   Pruebas: `tests/erp-supuestos.test.ts` y `tests/erp-rls.test.ts`.
 
