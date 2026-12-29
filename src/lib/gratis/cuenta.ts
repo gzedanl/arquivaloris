@@ -6,11 +6,11 @@ export type Herramienta = (typeof HERRAMIENTAS)[number];
 
 /** Texto que se acepta al crear la cuenta. Si cambia, sube la versión: queda registrada en cada registro. */
 export const CONSENTIMIENTO_CUENTA = {
-  version: "2026-12-cuenta-v1",
+  version: "2026-12-cuenta-v2",
   texto:
     "Autorizo a Arquivaloris a guardar mis datos de contacto y las respuestas o cifras que ingresé, para mostrarme mis resultados y contactarme sobre sus servicios. " +
     "Las ve el equipo de Arquivaloris y las personas a las que mi empresa dé acceso. " +
-    "Puedo pedir que se eliminen cuando quiera escribiendo a contacto@arquivaloris.cl (Ley 21.719).",
+    "Puedo pedir que se eliminen cuando quiera escribiendo a contacto@arquivaloris.com (Ley 21.719).",
 };
 
 export const cuentaSchema = z.object({
