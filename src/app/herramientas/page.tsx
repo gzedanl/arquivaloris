@@ -1,12 +1,19 @@
 import Link from "next/link";
 import { servicioPorId } from "@/lib/servicios/catalogo";
 import { HERRAMIENTAS, type Herramienta } from "@/lib/gratis/cuenta";
+import { metadatosHerramienta } from "./metadatos";
 
 const DETALLE: Record<Herramienta, string> = {
   mapa: "No pide cifras",
   solvencia: "Pide ocho cifras de tu balance",
   capital: "Pide los datos de la oferta que tienes",
 };
+
+export const metadata = metadatosHerramienta(
+  "/herramientas",
+  "Herramientas gratuitas para empresas · Arquivaloris",
+  "Mide gratis de qué depende tu empresa, qué tan solvente es y cuánto te cuesta el capital que te ofrecen. Sin cuenta ves un resumen; con una cuenta gratis, el detalle.",
+);
 
 export default function Herramientas() {
   return (

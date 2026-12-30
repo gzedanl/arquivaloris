@@ -4,6 +4,13 @@ import { hoyChile } from "@/lib/erp/pipeline";
 import { almacenGratis, exigirHerramientasAbiertas } from "@/lib/gratis/datos";
 import { Encabezado, NoDisponible } from "../Encabezado";
 import { PruebaSolvencia } from "./PruebaSolvencia";
+import { metadatosHerramienta } from "../metadatos";
+
+export const metadata = metadatosHerramienta(
+  "/herramientas/solvencia",
+  "Índice de solvencia gratis para tu empresa · Arquivaloris",
+  "Un puntaje de 0 a 100 con ocho cifras de tu balance, sus alertas y cómo cambia de un cierre a otro. Gratis y sin cuenta para empezar.",
+);
 
 export default function SolvenciaSinCuenta() {
   return (
