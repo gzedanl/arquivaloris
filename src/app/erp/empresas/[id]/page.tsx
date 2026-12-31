@@ -98,6 +98,9 @@ async function Contenido({ params }: { params: PageProps<"/erp/empresas/[id]">["
                 Ver diagnóstico{f.puntajeMenor !== null ? ` (menor puntaje ${f.puntajeMenor})` : ""}
               </Link>
             )}
+            <Link href={`/erp/empresas/${f.empresaId}/espacio`} className="underline">
+              Espacio del cliente
+            </Link>
             {f.tieneTablero && (
               <Link href={`/tablero/${f.empresaId}`} className="underline">
                 Tablero de Margen y Caja

@@ -415,6 +415,30 @@ capital (`PLANTILLA_LEVANTAMIENTO` en `src/lib/erp/mesa.ts`): 7 etapas, de Forma
 - **Datos de clientes:** este repositorio es público. La plantilla es genérica; nada de un cliente va en el código.
 - Pruebas: `tests/erp-mesa.test.ts` y `tests/erp-mesa-rls.test.ts`.
 
+### Espacio del cliente
+
+Un lugar por empresa donde el cliente ve cómo va su encargo, en `/cliente/espacio/:empresa` (botón **Mi espacio de trabajo** en su
+portada). El equipo decide qué se muestra en `/erp/empresas/:id/espacio` (enlace **Espacio del cliente** en la ficha), con un botón
+**Ver como cliente** para la vista previa. Nada se le muestra al cliente hasta que el equipo lo marca.
+
+| Qué | Archivo |
+| --- | --- |
+| Los seis ejes, sus pares y promedios | `src/lib/espacio/ejes.ts` |
+| Lectura y escritura | `src/lib/espacio/` (`supabase.ts` y `memoria.ts` para el modo demostración) |
+| Pantalla del cliente | `src/app/cliente/espacio/[empresaId]/` |
+| Pantalla del equipo | `src/app/erp/empresas/[id]/espacio/` |
+| Tablas, permisos y funciones | `supabase/migrations/20261231000000_espacio_cliente.sql` (prefijo `ws_`) |
+
+- **Qué ve el cliente:** los encargos vigentes con su hoja de ruta (nombre y estado de cada etapa de la Mesa), los requerimientos
+  marcados como visibles, los ejes publicados con su hallazgo y los acuerdos visibles. No ve cobros, horas, condiciones de avance,
+  observaciones ni enlaces. No lee las tablas: `ws_mi_espacio` le arma su espacio y rechaza otra empresa.
+- **Entregar documentos:** dueño o editor pega el enlace (Drive, OneDrive, SharePoint o Dropbox) de un requerimiento que espera
+  algo del cliente. `ws_entregar` lo pasa a Recibido, deja el cambio en el historial de la Mesa y una tarea para hoy a quien lo
+  analiza (o al responsable del encargo). Un lector solo mira.
+- **Quién entra:** cualquier persona de la empresa (`miembros_empresa`), es decir, a quien el equipo ya le dio acceso a algún servicio.
+- **Al publicar:** ejecutar la migración antes de desplegar el código.
+- Pruebas: `tests/espacio-ejes.test.ts` y `tests/espacio-rls.test.ts`.
+
 ## Páginas privadas (modelo financiero de Kuponika)
 
 `/financiero-kuponika` muestra el modelo financiero v0.2 de Kuponika (Excel de Fernando) como página interactiva: cuatro

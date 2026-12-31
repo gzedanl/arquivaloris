@@ -47,7 +47,12 @@ function Empresa({ e }: { e: EmpresaPortada }) {
   const otros = CATALOGO.filter((c) => !activos.includes(c));
   return (
     <section className="space-y-6">
-      <h2 className="font-serif text-2xl">{e.nombre}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-serif text-2xl">{e.nombre}</h2>
+        <Link href={`/cliente/espacio/${e.empresaId}`} className="rounded-md border border-tinta px-4 py-1.5 text-sm font-medium">
+          Mi espacio de trabajo
+        </Link>
+      </div>
       {activos.length > 0 && (
         <ul className="grid gap-4 sm:grid-cols-2">
           {activos.map((c) => {
